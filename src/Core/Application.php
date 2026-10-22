@@ -2,47 +2,43 @@
 
 namespace VNSPO\Core;
 
-class Application extends Container
-{
-    protected $providers = [];
-    protected $booted = false;
+class Application extends Container {
 
-    public function __construct()
-    {
-        static::setInstance($this);
-    }
+	protected $providers = array();
+	protected $booted    = false;
 
-    public function register($provider)
-    {
-        if (is_string($provider)) {
-            $provider = new $provider($this);
-        }
+	public function __construct() {
+		static::setInstance( $this );
+	}
 
-        $provider->register();
-        $this->providers[] = $provider;
+	public function register( $provider ) {
+		if ( is_string( $provider ) ) {
+			$provider = new $provider( $this );
+		}
 
-        if ($this->booted) {
-            $this->bootProvider($provider);
-        }
-    }
+		$provider->register();
+		$this->providers[] = $provider;
 
-    public function boot()
-    {
-        if ($this->booted) {
-            return;
-        }
+		if ( $this->booted ) {
+			$this->bootProvider( $provider );
+		}
+	}
 
-        foreach ($this->providers as $provider) {
-            $this->bootProvider($provider);
-        }
+	public function boot() {
+		if ( $this->booted ) {
+			return;
+		}
 
-        $this->booted = true;
-    }
+		foreach ( $this->providers as $provider ) {
+			$this->bootProvider( $provider );
+		}
 
-    protected function bootProvider($provider)
-    {
-        if (method_exists($provider, 'boot')) {
-            $provider->boot();
-        }
-    }
+		$this->booted = true;
+	}
+
+	protected function bootProvider( $provider ) {
+		if ( method_exists( $provider, 'boot' ) ) {
+			$provider->boot();
+		}
+	}
 }

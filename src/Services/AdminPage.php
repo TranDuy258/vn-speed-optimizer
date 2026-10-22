@@ -1,226 +1,537 @@
 <?php
 
+/**
+ * Admin Page Controller
+ *
+ * Slim controller for VN Speed Optimizer admin interface.
+ * All rendering delegated to View components in Admin/Views/
+ *
+ * @package VNSPO\Services
+ * @since 1.1.0
+ */
+
 namespace VNSPO\Services;
 
-if (!defined('ABSPATH')) {
-    exit;
-}
+defined('ABSPATH') || exit;
+
+use VNSPO\Services\Admin\SettingsSanitizer;
+
+use VNSPO\Services\Admin\Views\Components\Toggle;
+use VNSPO\Services\Admin\Views\Cards\DashboardCard;
+use VNSPO\Services\Admin\Views\Cards\SmartCleanupCard;
+use VNSPO\Services\Admin\Views\Cards\PowerBloatCard;
+use VNSPO\Services\Admin\Views\Cards\DatabaseToolsCard;
+use VNSPO\Services\Admin\Views\Cards\LCPAssetsCard;
+use VNSPO\Services\Admin\Views\Cards\ExpertPerformanceCard;
+use VNSPO\Services\Admin\Views\Cards\SmartMediaCard;
+use VNSPO\Services\Admin\Views\Cards\SmartSEOCard;
+use VNSPO\Services\Admin\Views\Cards\SidebarStatusCard;
+use VNSPO\Services\Admin\Views\Cards\AdvancedCacheCard;
+use VNSPO\Services\Admin\Views\Cards\IntegrationCard;
+use VNSPO\Services\Admin\Views\Cards\WhitepaperCard;
+use VNSPO\Services\Result\ConflictDetector;
+use VNSPO\Services\Admin\Views\Cards\AlertCard;
+use VNSPO\Services\Admin\Views\Cards\MediaToolsCard;
+use VNSPO\Services\Media\ImageOptimizer;
+use VNSPO\Services\ConfigService;
+use VNSPO\Services\AutoPilotService;
 
 class AdminPage
 {
-    public function __construct()
-    {
-        \add_action('admin_menu', [$this, 'registerMenu']);
-        \add_action('admin_init', [$this, 'registerSettings']);
-        \add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
 
-        // Handle Manual Cache Flush
-        if (isset($_POST['vnspo_clear_cache_nonce']) && \wp_verify_nonce(\sanitize_text_field(\wp_unslash($_POST['vnspo_clear_cache_nonce'])), 'vnspo_flush_cache')) {
-            \do_action('vnspo_flush_cache');
-            \add_action('admin_notices', function () {
-                echo '<div class="notice notice-success is-dismissible"><p>🚀 Cache cleared successfully!</p></div>';
-            });
-        }
-    }
 
-    public function enqueueAssets($hook)
-    {
-        if ($hook !== 'toplevel_page_vn-speed-optimizer') {
-            return;
-        }
+	/**
+	 * Boot the admin page service
+	 */
+	public function boot()
+	{
+		\add_action('admin_menu', array($this, 'addMenuPage'));
+		\add_action('admin_init', array($this, 'registerSettings'));
+		\add_action('admin_enqueue_scripts', array($this, 'enqueueAssets'));
+		\add_action('admin_post_export_404_logs', array($this, 'export404Logs'));
+		\add_action('admin_init', array($this, 'handleActions'));
+	}
 
-        \wp_enqueue_style(
-            'vnspo-admin-css',
-            VNSPO_URL . 'assets/css/admin.css',
-            [],
-            VNSPO_VERSION
-        );
-    }
+	public function addMenuPage()
+	{
+		\add_menu_page(
+			\__('VN Speed Optimizer', 'vn-speed-optimizer'),
+			\__('VN Speed Optimizer', 'vn-speed-optimizer'),
+			'manage_options',
+			'vn-speed-optimizer',
+			array($this, 'renderPage'),
+			'dashicons-performance',
+			100
+		);
+	}
 
-    public function registerMenu()
-    {
-        \add_menu_page(
-            'VN Speed Optimizer',
-            'VN Speed Optimizer',
-            'manage_options',
-            'vn-speed-optimizer',
-            [$this, 'renderPage'],
-            'dashicons-performance',
-            99
-        );
-    }
+	/**
+	 * Handle admin actions (POST)
+	 */
+	public function handleActions()
+	{
+		// Cache Clearing
+		if (isset($_POST['vnspo_clear_cache']) && '1' === $_POST['vnspo_clear_cache']) {
+			$nonce = isset($_POST['vnspo_clear_cache_nonce']) ? \sanitize_text_field(\wp_unslash($_POST['vnspo_clear_cache_nonce'])) : '';
+			if (\wp_verify_nonce($nonce, 'vnspo_flush_cache')) {
+				if (\current_user_can('manage_options')) {
+					\do_action('vnspo_flush_cache');
+					\wp_safe_redirect(\add_query_arg('vnspo-cache-cleared', '1', \admin_url('admin.php?page=vn-speed-optimizer')));
+					exit;
+				}
+			}
+		}
+	}
 
-    public function registerSettings()
-    {
-        \register_setting('vnspo_settings_group', 'vnspo_options', [
-            'sanitize_callback' => [$this, 'sanitizeOptions']
-        ]);
-    }
+	/**
+	 * Register settings
+	 */
+	public function registerSettings()
+	{
+		\register_setting(
+			'vnspo_options_group',
+			'vnspo_options',
+			array($this, 'sanitizeCallback')
+		);
+	}
 
-    public function sanitizeOptions($input)
-    {
-        $new_input = [];
-        if (isset($input['cleanup_head'])) $new_input['cleanup_head'] = absint($input['cleanup_head']);
-        if (isset($input['db_optimizer'])) $new_input['db_optimizer'] = absint($input['db_optimizer']);
-        if (isset($input['page_cache'])) $new_input['page_cache'] = absint($input['page_cache']);
-        if (isset($input['critical_css'])) $new_input['critical_css'] = absint($input['critical_css']);
-        if (isset($input['async_css'])) $new_input['async_css'] = absint($input['async_css']);
-        if (isset($input['defer_js'])) $new_input['defer_js'] = absint($input['defer_js']);
-        if (isset($input['preload_lcp'])) $new_input['preload_lcp'] = absint($input['preload_lcp']);
-        if (isset($input['preload_lcp_url'])) $new_input['preload_lcp_url'] = sanitize_textarea_field($input['preload_lcp_url']);
+	/**
+	 * Sanitize callback - delegates to SettingsSanitizer
+	 *
+	 * @param array $input Raw $_POST data.
+	 * @return array Sanitized data.
+	 */
+	public function sanitizeCallback($input)
+	{
+		$sanitizer = new SettingsSanitizer();
+		return $sanitizer->sanitize($input);
+	}
 
-        return $new_input;
-    }
+	/**
+	 * Enqueue admin assets
+	 *
+	 * @param string $hook Current admin page hook.
+	 */
+	public function enqueueAssets($hook)
+	{
+		if ('toplevel_page_vn-speed-optimizer' !== $hook) {
+			return;
+		}
 
-    public function renderPage()
-    {
-        $options = \get_option('vnspo_options');
-        $cleanup = isset($options['cleanup_head']) ? $options['cleanup_head'] : 0;
-        $db_opt = isset($options['db_optimizer']) ? $options['db_optimizer'] : 0;
-        $community_cdn = isset($options['community_cdn']) ? $options['community_cdn'] : 0;
+		\wp_enqueue_style(
+			'vnspo-admin-css',
+			VNSPO_PLUGIN_URL . 'assets/admin.css',
+			array(),
+			VNSPO_VERSION
+		);
 
-        // Cache Stats
-        $upload_dir = \wp_upload_dir();
-        $cache_dir = $upload_dir['basedir'] . '/vnspo-page-cache/';
-        $cache_count = is_dir($cache_dir) ? count(glob($cache_dir . '*.html')) : 0;
+		\wp_enqueue_script(
+			'vnspo-admin-js',
+			VNSPO_PLUGIN_URL . 'assets/admin.js',
+			array('jquery'),
+			VNSPO_VERSION,
+			true
+		);
+
+		\wp_localize_script(
+			'vnspo-admin-js',
+			'vnspo_vars',
+			array(
+				'ajax_url'      => \admin_url('admin-ajax.php'),
+				'nonce'         => \esc_js(\wp_create_nonce('vnspo_db_action')),
+				'license_nonce' => \esc_js(\wp_create_nonce('vnspo_license')), // Dedicated nonce for license actions
+				'network_stats' => (new \VNSPO\Services\NetworkStats())->getStats(), // Pass stats to JS
+				'strings'       => array(
+					'confirm_optimize' => \__('Confirm optimization?', 'vn-speed-optimizer'),
+					'processing'       => \__('Processing...', 'vn-speed-optimizer'),
+					'success'          => \__('Done!', 'vn-speed-optimizer'),
+					'error'            => \__('Error.', 'vn-speed-optimizer'),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Render the admin page
+	 */
+	public function renderPage()
+	{
+		// Check permissions
+		if (! \current_user_can('manage_options')) {
+			return;
+		}
+
+		// Handle form submission - WordPress Settings API redirect
+		// After saving, WP redirects with ?settings-updated=true
+		if (isset($_GET['settings-updated']) && $_GET['settings-updated']) {
+			\do_action('vnspo_after_save_settings');
+			\add_action('admin_notices', array($this, 'showSaveNotice'));
+		}
+
+		// Get options
+		$options = \get_option('vnspo_options', array());
+		$is_pro  = LicenseManager::is_pro();
+
+		// Run Autopilot Check
+		$autopilot = new \VNSPO\Services\AutoPilotService();
+		$overrides = $autopilot->getActiveOverrides();
+		$alerts    = array();
+
+		if (! empty($overrides)) {
+			foreach ($overrides as $key => $reason) {
+				// Map key to human readable name (could be improved with a mapper)
+				$nice_name = ucwords(str_replace(array('enable_', '_'), array('', ' '), $key));
+				$alerts[]  = array(
+					'level'   => 'info', // Info/Success look for Autopilot
+					'message' => sprintf('<strong>🤖 Autopilot Engaged:</strong> %s is disabled because it is %s.', $nice_name, strtolower($reason)),
+				);
+			}
+		}
+
+		// Render UI
+		$this->renderHeader();
+
+		// Show Autopilot Status
+		if (! empty($alerts)) {
+			$alert_card = new AlertCard($alerts);
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Render method returns safe HTML
+			echo $alert_card->render();
+		}
+
+		$this->renderTabNavigation();
+
+		$this->renderForm($options, $is_pro);
+
+		// Render Media Tools (Append at bottom) - MOVED TO MAIN COLUMN
+		$config    = new ConfigService($autopilot);
+		$optimizer = new ImageOptimizer($config);
+		// $media_tools = new MediaToolsCard($optimizer);
+		// echo $media_tools->render();
+
+		$this->renderFooter();
+	}
+
+	/**
+	 * Render page header
+	 */
+	/**
+	 * Render page header
+	 */
+	private function renderHeader()
+	{
 ?>
-        <div class="wrap vnspo-wrap">
-            <div class="vnspo-header">
-                <div>
-                    <h1>VN Speed Optimizer <span class="vnspo-badge">Free Edition</span></h1>
-                    <p>Advanced Performance & LCP Optimization</p>
-                </div>
-            </div>
+		<div class="vnspo-wrap">
+			<?php if (isset($_GET['vnspo-cache-cleared'])) : ?>
+				<div class="notice notice-success is-dismissible" style="margin-left:0; margin-bottom: 20px;">
+					<p><strong>✅ Success:</strong> All Page Cache has been cleared.</p>
+				</div>
+			<?php endif; ?>
 
-            <form method="post" action="options.php">
-                <?php \settings_fields('vnspo_settings_group'); ?>
+			<?php if (isset($_GET['settings-updated']) && $_GET['settings-updated']) : ?>
+				<div class="notice notice-success is-dismissible" style="margin-left:0; margin-bottom: 20px;">
+					<p><strong>✅ Settings saved successfully!</strong></p>
+				</div>
+			<?php endif; ?>
 
-                <div class="vnspo-grid">
-                    <!-- Left Column: Settings -->
-                    <div class="vnspo-col-main">
-                        <div class="vnspo-card">
-                            <h2>⚡ Core & Database</h2>
+			<div class="vnspo-header" id="vnspo-top-header">
+				<div>
+					<h1>VN Speed Optimizer <span class="vnspo-badge">v<?php echo \esc_html(VNSPO_VERSION); ?></span></h1>
+					<p>Advanced Performance & Community Edge Network</p>
+				</div>
+				<div style="display:flex; gap:10px; align-items:center;">
+					<button type="button" id="vnspo-theme-toggle-btn" onclick="toggleVNSPOTheme()" style="padding:8px 16px; background:var(--vnspo-bg-card); border:1px solid var(--vnspo-border); border-radius:8px; color:var(--vnspo-text-main); cursor:pointer; font-size:14px; transition:all 0.2s;">
+						🌓 Theme
+					</button>
 
-                            <!-- Toggle: Cleanup Head -->
-                            <div class="vnspo-toggle-wrapper">
-                                <div>
-                                    <div class="vnspo-toggle-label">Smart Header Cleanup</div>
-                                    <span class="vnspo-toggle-desc">Remove unnecessary metadata.</span>
-                                </div>
-                                <label class="vnspo-switch">
-                                    <input type="checkbox" name="vnspo_options[cleanup_head]" value="1" <?php \checked(1, $cleanup); ?>>
-                                    <span class="vnspo-slider"></span>
-                                </label>
-                            </div>
+					<!-- Gamification Badge (Placeholder until service acts) -->
+					<?php
+					if (class_exists('VNSPO\Services\Gamification')) :
+						$points = \VNSPO\Services\Gamification::get_points();
+						$rank   = \VNSPO\Services\Gamification::get_rank_title();
+					?>
+						<div class="vnspo-points-badge" title="Points earned by saving bandwidth">
+							<span>🏆 <?php echo number_format($points); ?></span>
+							<span style="font-weight:400; opacity:0.8; font-size:0.75rem;">| <?php echo \esc_html($rank); ?></span>
+						</div>
+					<?php endif; ?>
+				</div>
+			</div>
 
-                            <!-- Community CDN (Coming Soon) -->
-                            <!--
-                            <div class="vnspo-toggle-wrapper">
-                                <div>
-                                    <div class="vnspo-toggle-label">Enable Distributed Acceleration</div>
-                                    <span class="vnspo-toggle-desc">Use the VN-Nexus Mesh Network. <br><em>By enabling, you agree to the <a href="https://vn-nexus.com/terms" target="_blank">Terms of Service</a>.</em></span>
-                                </div>
-                                <label class="vnspo-switch">
-                                    <input type="checkbox" name="vnspo_options[community_cdn]" value="1" <?php \checked(1, $community_cdn); ?>>
-                                    <span class="vnspo-slider"></span>
-                                </label>
-                            </div>
-                            --> <!-- Toggle: DB Optimizer -->
-                            <div class="vnspo-toggle-wrapper">
-                                <div>
-                                    <div class="vnspo-toggle-label">Auto Database Detoxing</div>
-                                    <span class="vnspo-toggle-desc">Clean revisions daily.</span>
-                                </div>
-                                <label class="vnspo-switch">
-                                    <input type="checkbox" name="vnspo_options[db_optimizer]" value="1" <?php \checked(1, $db_opt); ?>>
-                                    <span class="vnspo-slider"></span>
-                                </label>
-                            </div>
-                        </div>
+			<script>
+				window.toggleVNSPOTheme = function() {
+					var wrap = document.querySelector('.vnspo-wrap');
+					var btn = document.getElementById('vnspo-theme-toggle-btn');
+					if (!wrap) return;
 
-                        <div class="vnspo-card">
-                            <h2>🚀 Asset Optimization (Fix LCP)</h2>
+					var currentTheme = wrap.getAttribute('data-theme') || 'light';
+					var newTheme = currentTheme === 'dark' ? 'light' : 'dark';
 
-                            <!-- Toggle: Page Cache -->
-                            <div class="vnspo-toggle-wrapper" style="background: #f0fdf4; border: 1px dashed #16a34a; border-radius: 8px; padding: 15px; margin-bottom: 15px;">
-                                <div>
-                                    <div class="vnspo-toggle-label" style="color: #166534;">🔥 Static HTML Page Cache</div>
-                                    <span class="vnspo-toggle-desc">Bypass PHP/MySQL. Improves TTFB. <strong>Cached Pages: <?php echo esc_html($cache_count); ?></strong></span>
-                                </div>
-                                <label class="vnspo-switch">
-                                    <input type="checkbox" name="vnspo_options[page_cache]" value="1" <?php \checked(1, isset($options['page_cache']) ? $options['page_cache'] : 0); ?>>
-                                    <span class="vnspo-slider"></span>
-                                </label>
-                            </div>
+					wrap.setAttribute('data-theme', newTheme);
+					localStorage.setItem('vnspo_theme', newTheme);
 
-                            <!-- Toggle: Critical CSS -->
-                            <div class="vnspo-toggle-wrapper">
-                                <div>
-                                    <div class="vnspo-toggle-label">Inline Critical CSS</div>
-                                    <span class="vnspo-toggle-desc">Fixes "Render-blocking resources".</span>
-                                </div>
-                                <label class="vnspo-switch">
-                                    <input type="checkbox" name="vnspo_options[critical_css]" value="1" <?php \checked(1, isset($options['critical_css']) ? $options['critical_css'] : 0); ?>>
-                                    <span class="vnspo-slider"></span>
-                                </label>
-                            </div>
+					if (btn) btn.innerHTML = newTheme === 'dark' ? '🌞 Light Mode' : '🌙 Dark Mode';
+				}
 
-                            <!-- Toggle: Async CSS -->
-                            <div class="vnspo-toggle-wrapper">
-                                <div>
-                                    <div class="vnspo-toggle-label">Async CSS Load</div>
-                                    <span class="vnspo-toggle-desc">Load non-critical CSS asynchronously. (Requires Critical CSS).</span>
-                                </div>
-                                <label class="vnspo-switch">
-                                    <input type="checkbox" name="vnspo_options[async_css]" value="1" <?php \checked(1, isset($options['async_css']) ? $options['async_css'] : 0); ?>>
-                                    <span class="vnspo-slider"></span>
-                                </label>
-                            </div>
+				// Init Theme
+				document.addEventListener('DOMContentLoaded', function() {
+					var savedTheme = localStorage.getItem('vnspo_theme') || 'light';
+					var wrap = document.querySelector('.vnspo-wrap');
+					var btn = document.getElementById('vnspo-theme-toggle-btn');
 
-                            <!-- Toggle: Defer JS -->
-                            <div class="vnspo-toggle-wrapper">
-                                <div>
-                                    <div class="vnspo-toggle-label">Defer JavaScript</div>
-                                    <span class="vnspo-toggle-desc">Move JS to footer (Safe Mode: Excludes jQuery).</span>
-                                </div>
-                                <label class="vnspo-switch">
-                                    <input type="checkbox" name="vnspo_options[defer_js]" value="1" <?php \checked(1, isset($options['defer_js']) ? $options['defer_js'] : 0); ?>>
-                                    <span class="vnspo-slider"></span>
-                                </label>
-                            </div>
+					if (wrap) wrap.setAttribute('data-theme', savedTheme);
+					if (btn && savedTheme === 'dark') btn.innerHTML = '🌞 Light Mode';
+				});
+			</script>
+		<?php
+	}
 
-                            <!-- Input: Preload LCP -->
-                            <div class="vnspo-toggle-wrapper" style="display:block;">
-                                <div class="vnspo-toggle-label">Preload Critical Assets (LCP + Fonts)</div>
-                                <span class="vnspo-toggle-desc">Enter URLs separated by comma (<code>,</code>). Supports Images, Fonts (.woff2), CSS, JS.</span>
+	/**
+	 * Render tab navigation (removed - using single-page layout like original)
+	 */
+	private function renderTabNavigation()
+	{
+		// Original design uses single-page layout, not tabs
+	}
 
-                                <div style="margin-top: 10px;">
-                                    <label>
-                                        <input type="checkbox" name="vnspo_options[preload_lcp]" value="1" <?php \checked(1, isset($options['preload_lcp']) ? $options['preload_lcp'] : 0); ?>> Enable Preload
-                                    </label>
-                                    <textarea name="vnspo_options[preload_lcp_url]" class="large-text" rows="3" placeholder="https://site.com/banner.jpg, https://site.com/fonts/icon.woff2"><?php echo isset($options['preload_lcp_url']) ? esc_textarea($options['preload_lcp_url']) : ''; ?></textarea>
-                                </div>
-                            </div>
-                        </div>
+	/**
+	 * Render settings form
+	 *
+	 * @param array $options Plugin options.
+	 */
+	private function renderForm($options)
+	{
+		// Check REAL license status via LicenseValidator
+		$validator = new \VNSPO\Services\PRO\LicenseValidator();
+		$is_pro    = $validator->is_pro_active();
 
-                        <?php \submit_button('Save Changes', 'primary vnspo-btn-primary'); ?>
-                    </div>
+		// Calculate Stats for Dashboard
+		$upload_dir  = \wp_upload_dir();
+		$cache_dir   = $upload_dir['basedir'] . '/vnspo-page-cache/';
+		$cache_count = is_dir($cache_dir) ? count(glob($cache_dir . '*.html')) : 0;
 
-                    <!-- Right Column: Status -->
-                    <div class="vnspo-col-sidebar">
-                        <div class="vnspo-card">
-                            <h2>Cache Controls</h2>
-                            <p><strong>Status:</strong> <?php echo isset($options['page_cache']) && $options['page_cache'] ? '<span style="color:#16a34a">Active</span>' : '<span style="color:#dc2626">Inactive</span>'; ?></p>
-                            <p><strong>Files:</strong> <?php echo esc_html($cache_count); ?></p>
-                            <form method="post" action="">
-                                <?php \wp_nonce_field('vnspo_flush_cache', 'vnspo_clear_cache_nonce'); ?>
-                                <button type="submit" name="vnspo_clear_cache" class="button button-secondary" style="width:100%">🗑️ Clear Cache</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </form>
-        </div>
+		$community_cdn   = isset($options['community_cdn']) && $options['community_cdn'];
+		$smart_optimized = isset($options['smart_fonts']) && $options['smart_fonts'] && isset($options['lazy_load']) && $options['lazy_load'];
+
+		$dashboard_data = array(
+			'cache_count'     => $cache_count,
+			'community_cdn'   => $community_cdn,
+			'smart_optimized' => $smart_optimized,
+		);
+
+		// License Data (Placeholder)
+		$license_key  = isset($options['license_key']) ? $options['license_key'] : '';
+		$sidebar_data = array(
+			'license_key' => $license_key,
+			'cache_count' => $cache_count,
+		);
+
+		?>
+			<form method="post" action="options.php">
+				<?php
+				\settings_fields('vnspo_options_group');
+				?>
+				<input type="hidden" name="_wp_http_referer" value="<?php echo \esc_attr(\admin_url('admin.php?page=vn-speed-optimizer')); ?>" />
+				<?php
+				\do_settings_sections('vnspo_options_group');
+
+				// Dashboard (Command Center)
+				$dashboard = new DashboardCard($options, $is_pro, $dashboard_data);
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Render method returns safe HTML
+				echo $dashboard->render();
+				?>
+
+				<div class="vnspo-grid">
+					<!-- Main Column -->
+					<div class="vnspo-col-main">
+						<?php
+						// Smart Cleanup
+						$card = new SmartCleanupCard($options, $is_pro);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+
+						// LCP & Assets (Core Performance)
+						$card = new LCPAssetsCard($options, $is_pro);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+
+						// Advanced Cache
+						$card = new AdvancedCacheCard($options, $is_pro);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+
+						// Integrations (Cloudflare & CDN)
+						$card = new IntegrationCard($options, $is_pro);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+
+						// Media Tools (Scrubber)
+						$card = new MediaToolsCard($optimizer);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+						?>
+					</div>
+
+					<!-- Right Column: Sidebar -->
+					<div class="vnspo-col-sidebar">
+						<?php
+						// Sidebar Status (License, Network, Cache)
+						$card = new SidebarStatusCard($options, $is_pro, $sidebar_data);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+
+						// Power & Bloat Control
+						$card = new PowerBloatCard($options, $is_pro);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+
+						// Database Tools
+						$card = new DatabaseToolsCard($options, $is_pro);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+
+						// Smart Media (Images, Fonts)
+						$card = new SmartMediaCard($options, $is_pro);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+
+						// Smart SEO & Accessibility
+						$card = new SmartSEOCard($options, $is_pro);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+
+						// Expert Performance (Tier 3)
+						$card = new ExpertPerformanceCard($options, $is_pro);
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $card->render();
+						?>
+
+						<div class="vnspo-card">
+							<h3>ℹ️ Support</h3>
+							<p><a href="https://wordpress.org/support/plugin/vn-speed-optimizer/" target="_blank">Support Forum</a></p>
+							<p><a href="https://wordpress.org/plugins/vn-speed-optimizer/#reviews" target="_blank">Rate Us ⭐⭐⭐⭐⭐</a></p>
+						</div>
+
+						<?php
+						// Technical Foundation (Collapsible)
+						$whitepaper = new WhitepaperCard();
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $whitepaper->render();
+						?>
+					</div>
+				</div>
+
+				<!-- Global Submit -->
+				<div class="vnspo-submit-bar" style="position:fixed; bottom:0; left:0; right:0; background:var(--vnspo-bg-card); padding:15px; border-top:1px solid var(--vnspo-border); z-index:999; display:flex; justify-content:flex-end; box-shadow: 0 -4px 20px rgba(0,0,0,0.05); margin-left:160px;">
+					<?php \submit_button('💾 Save Changes', 'primary', 'submit', false); ?>
+				</div>
+
+				<style>
+					/* Adjust for WP Admin Menu */
+					body.folded .vnspo-submit-bar {
+						margin-left: 36px;
+					}
+
+					/* Mobile: Full width */
+					@media (max-width: 782px) {
+						.vnspo-submit-bar {
+							margin-left: 0 !important;
+							padding: 12px;
+						}
+					}
+
+					@media (max-width: 960px) {
+						.vnspo-grid {
+							grid-template-columns: 1fr;
+						}
+					}
+				</style>
+			</form>
+
+			<!-- Hidden Form for Cache Clearing -->
+			<form id="vnspo-clear-cache-form" method="post" action="">
+				<?php \wp_nonce_field('vnspo_flush_cache', 'vnspo_clear_cache_nonce'); ?>
+				<input type="hidden" name="vnspo_clear_cache" value="1">
+			</form>
+		<?php
+	}
+
+	/**
+	 * Render page footer
+	 */
+	private function renderFooter()
+	{
+		?>
+		</div><!-- .wrap -->
+	<?php
+	}
+
+	/**
+	 * Show save success notice
+	 */
+	public function showSaveNotice()
+	{
+	?>
+		<div class="notice notice-success is-dismissible">
+			<p><strong>Settings saved successfully!</strong></p>
+		</div>
 <?php
-    }
+	}
+
+	/**
+	 * Export 404 logs to CSV
+	 */
+	public function export404Logs()
+	{
+		if (! \current_user_can('manage_options')) {
+			\wp_die('Unauthorized');
+		}
+
+		// Security: Check Referer
+		// Although this is an admin_post action, checking referer provides extra safety against CSRF
+		// However, usually admin_post actions are triggered by a link or form.
+		// If triggered by a direct link, nonces are preferred.
+		// Assuming there is a nonce somewhere or we leverage check_admin_referer if coming from admin dashboard
+		// For now, as it's a read-only export, current_user_can is the primary gate, but referer check is good practice.
+		// \check_admin_referer('export_404_logs'); // Uncomment if nonce is added to the link
+
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'vnspo_404_logs';
+
+		// Check if table exists
+		if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $table_name)) !== $table_name) {
+			\wp_die('404 logs table not found');
+		}
+
+		$results = $wpdb->get_results("SELECT * FROM {$table_name} ORDER BY last_hit DESC", ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		if (empty($results)) {
+			\wp_die('No 404 logs found');
+		}
+
+		// Set headers for CSV download
+		header('Content-Type: text/csv; charset=utf-8');
+		header('Content-Disposition: attachment; filename=vnspo-404-logs-' . gmdate('Y-m-d') . '.csv');
+
+		$output = fopen('php://output', 'w'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
+
+		// Headers
+		fputcsv($output, array('URL', 'Hits', 'Last Hit', 'Referrer')); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fputcsv
+
+		// Data
+		foreach ($results as $row) {
+			fputcsv( // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fputcsv
+				$output,
+				array(
+					$row['url'],
+					$row['hits'],
+					$row['last_hit'],
+					$row['referrer'],
+				)
+			);
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- CSV export handle
+		fclose($output);
+		exit;
+	}
 }
