@@ -264,7 +264,6 @@ class HtaccessManager {
 		$rules .= "\t\t<IfModule mod_headers.c>\n";
 		$rules .= "\t\t\tHeader set X-Powered-By \"VNSPO/{$version}\"\n";
 		$rules .= "\t\t\tHeader unset Pragma\n";
-		$rules .= "\t\t\tHeader append Cache-Control \"public\"\n";
 		$rules .= "\t\t\tHeader unset Last-Modified\n";
 		$rules .= "\t\t</IfModule>\n";
 		$rules .= "\t</FilesMatch>\n";
@@ -272,7 +271,6 @@ class HtaccessManager {
 		$rules .= "\t<FilesMatch \"\\.(css|htc|js|asf|asx|wax|wmv|wmx|avi|bmp|class|divx|doc|docx|eot|exe|gz|gzip|ico|jpg|jpeg|jpe|json|mdb|mid|midi|mov|qt|mp3|m4a|mp4|m4v|mpeg|mpg|mpe|mpp|otf|odb|odc|odf|odg|odp|ods|odt|ogg|pdf|png|pot|pps|ppt|pptx|ra|ram|svg|svgz|swf|tar|tif|tiff|ttf|ttc|wav|wma|wri|xla|xls|xlsx|xlt|xlw|zip|avif|avifs)$\">\n";
 		$rules .= "\t\t<IfModule mod_headers.c>\n";
 		$rules .= "\t\t\tHeader unset Pragma\n";
-		$rules .= "\t\t\tHeader append Cache-Control \"public\"\n";
 		$rules .= "\t\t</IfModule>\n";
 		$rules .= "\t</FilesMatch>\n";
 		$rules .= "</IfModule>\n";
@@ -438,6 +436,7 @@ class HtaccessManager {
 		$rules .= "<IfModule mod_headers.c>\n";
 		$rules .= "Header always set X-VNSPO-Cache \"HIT-SERVER\" env=VNSPO_CACHE_HIT\n";
 		$rules .= "Header always set X-VNSPO-Cache \"HIT-SERVER\" env=REDIRECT_VNSPO_CACHE_HIT\n";
+		$rules .= "Header always set Cache-Control \"public, max-age=0, must-revalidate\" env=REDIRECT_VNSPO_CACHE_HIT\n";
 		$rules .= "</IfModule>\n\n";
 
 		$rules .= "<IfModule mod_rewrite.c>\n";
@@ -749,11 +748,21 @@ class HtaccessManager {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 
-		$filename   = get_home_path() . '.htaccess';
-		$insertion  = $this->generateAllRules();
-		$insertion  = explode("\n", $insertion);
+		$filename     = get_home_path() . '.htaccess';
+		$raw_rules    = $this->generateAllRules();
 		$start_marker = self::MARKER_START;
 		$end_marker   = self::MARKER_END;
+
+		// Strip outer markers if generateAllRules() already included them so we emit exactly one marker pair.
+		$inner_lines = array();
+		foreach (explode("\n", $raw_rules) as $rline) {
+			$trimmed = trim($rline);
+			if ($trimmed === $start_marker || $trimmed === $end_marker) {
+				continue;
+			}
+			$inner_lines[] = $rline;
+		}
+		$managed_block = array_merge([$start_marker], $inner_lines, [$end_marker]);
 
 		// Read existing file
 		if (! file_exists($filename)) {
@@ -781,72 +790,96 @@ class HtaccessManager {
 
 		flock($pointer, LOCK_EX);
 
-		$lines = [];
-		while (! feof($pointer)) {
-			$lines[] = rtrim(fgets($pointer), "\r\n");
-		}
+		$raw_existing = stream_get_contents($pointer);
+		$lines = $raw_existing !== false && $raw_existing !== ''
+			? preg_split('/\r\n|\r|\n/', $raw_existing)
+			: array();
 
-		$pre_lines      = [];
-		$post_lines     = [];
-		$existing_lines = [];
-		$found_marker   = false;
-		$found_end      = false;
+		$preserved_lines  = array();
+		$first_block_rows = array();
+		$block_count      = 0;
+		$in_vnspo_block   = false;
+
+		$legacy_start = '# BEGIN VN Speed Optimizer';
+		$legacy_end   = '# END VN Speed Optimizer';
 
 		foreach ($lines as $line) {
-			if (! $found_marker && strpos($line, $start_marker) !== false) {
-				$found_marker = true;
+			$trimmed = trim((string) $line);
+			if (strpos($trimmed, $start_marker) !== false || strpos($trimmed, $legacy_start) !== false) {
+				if (! $in_vnspo_block) {
+					$block_count++;
+					$in_vnspo_block = true;
+				}
 				continue;
 			}
-			if (! $found_end && strpos($line, $end_marker) !== false) {
-				$found_end = true;
+			if (strpos($trimmed, $end_marker) !== false || strpos($trimmed, $legacy_end) !== false) {
+				$in_vnspo_block = false;
 				continue;
 			}
-
-			if (! $found_marker) {
-				$pre_lines[] = $line;
-			} elseif ($found_marker && $found_end) {
-				$post_lines[] = $line;
-			} else {
-				$existing_lines[] = $line;
+			if ($in_vnspo_block) {
+				if (1 === $block_count) {
+					$first_block_rows[] = $line;
+				}
+				continue;
 			}
+			$preserved_lines[] = $line;
 		}
 
-		$wordpress_before_vnspo = false;
-		foreach ($pre_lines as $line) {
-			if ('# BEGIN WordPress' === trim($line)) {
-				$wordpress_before_vnspo = true;
+		$wordpress_index = false;
+		foreach ($preserved_lines as $index => $line) {
+			if ('# BEGIN WordPress' === trim((string) $line)) {
+				$wordpress_index = $index;
 				break;
 			}
 		}
 
-		// Keep an existing block only when it is current and precedes WordPress.
-		if ($found_marker && $existing_lines === $insertion && ! $wordpress_before_vnspo) {
+		$wordpress_before_vnspo = false;
+		if (false !== $wordpress_index && 1 === $block_count) {
+			foreach ($lines as $line) {
+				$t = trim((string) $line);
+				if ('# BEGIN WordPress' === $t) {
+					$wordpress_before_vnspo = true;
+					break;
+				}
+				if (strpos($t, $start_marker) !== false) {
+					break;
+				}
+			}
+		}
+
+		// Keep existing single block only when it matches current rules and precedes WordPress.
+		if (1 === $block_count && $first_block_rows === $inner_lines && ! $wordpress_before_vnspo) {
 			flock($pointer, LOCK_UN);
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing flock handle.
 			fclose($pointer);
 			return true;
 		}
 
-		$preserved_lines = array_merge($pre_lines, $post_lines);
-		$wordpress_index = false;
-		foreach ($preserved_lines as $index => $line) {
-			if ('# BEGIN WordPress' === trim($line)) {
-				$wordpress_index = $index;
-				break;
+		// Trim leading empty lines left behind by removed duplicate blocks.
+		while (! empty($preserved_lines) && '' === trim((string) $preserved_lines[0])) {
+			array_shift($preserved_lines);
+		}
+		if (false !== $wordpress_index) {
+			$wordpress_index = false;
+			foreach ($preserved_lines as $index => $line) {
+				if ('# BEGIN WordPress' === trim((string) $line)) {
+					$wordpress_index = $index;
+					break;
+				}
 			}
 		}
 
-		$managed_block = array_merge([$start_marker], $insertion, [$end_marker]);
 		if (false === $wordpress_index) {
-			$final_lines = array_merge($managed_block, $preserved_lines);
+			$final_lines = array_merge($managed_block, array(''), $preserved_lines);
 		} else {
 			$final_lines = array_merge(
 				array_slice($preserved_lines, 0, $wordpress_index),
 				$managed_block,
+				array(''),
 				array_slice($preserved_lines, $wordpress_index)
 			);
 		}
-		$new_data = implode("\n", $final_lines);
+		$new_data = rtrim(implode("\n", $final_lines), "\n") . "\n";
 
 		fseek($pointer, 0);
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Writing under flock(LOCK_EX).

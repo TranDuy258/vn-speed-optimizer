@@ -266,10 +266,12 @@ class ImageOptimizer {
 
 		$quality     = \max( 50, \min( 90, $quality ) );
 		$beforeBytes = (int) \filesize( $fullPath );
-		$tmpPath     = \wp_tempnam( \basename( $fullPath ) );
-		if ( ! $tmpPath ) {
+		$baseTmp     = \wp_tempnam( \basename( $fullPath ) );
+		if ( ! $baseTmp ) {
 			return new \WP_Error( 'tmp_failed', 'Could not create temporary file.' );
 		}
+		@\wp_delete_file( $baseTmp );
+		$tmpPath = $baseTmp . '.' . $ext;
 
 		// Detect dimensions and downscale oversized web images (default max: 1920px Full HD, or 1600px if > 2MB).
 		if ( \function_exists( 'wp_raise_memory_limit' ) ) {
@@ -305,7 +307,10 @@ class ImageOptimizer {
 				}
 				$editor->set_quality( $quality );
 				$saveResult = $editor->save( $tmpPath );
-				if ( ! \is_wp_error( $saveResult ) && \is_file( $tmpPath ) && \filesize( $tmpPath ) > 0 ) {
+				if ( ! \is_wp_error( $saveResult ) && ! empty( $saveResult['path'] ) && \is_file( $saveResult['path'] ) && \filesize( $saveResult['path'] ) > 0 ) {
+					$tmpPath = (string) $saveResult['path'];
+					$ok      = true;
+				} elseif ( ! \is_wp_error( $saveResult ) && \is_file( $tmpPath ) && \filesize( $tmpPath ) > 0 ) {
 					$ok = true;
 				}
 			}

@@ -57,17 +57,8 @@ class AdminServiceProvider extends ServiceProvider {
 		// so its hooks must be registered on both frontend and wp-admin requests.
 		$this->app->make( 'admin.bar_widget' );
 
-		// Register the opt-in asset queue in both web and cron contexts. The
-		// service performs no upload until asset consent and selection exist.
-		$asset_sharing = $this->app->make( 'admin.public_asset_sharing' );
-		if ( $asset_sharing && method_exists( $asset_sharing, 'boot' ) ) {
-			$asset_sharing->boot();
-		}
-
-		$edge_pairing = $this->app->make( 'admin.edge_pairing' );
-		if ( $edge_pairing && method_exists( $edge_pairing, 'boot' ) ) {
-			$edge_pairing->boot();
-		}
+		// Manual public-asset upload & manual Cloudflare Edge pairing UI removed from Free v1.2.1
+		// (automated Edge pairing & asset mirroring live in Pro add-on).
 
 		// Instantiate other admin services only in admin context
 		if ( \is_admin() ) {

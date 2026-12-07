@@ -1,0 +1,1752 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: VN Speed Optimizer 1.2.0\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "%1$s is too long. Maximum %2$d characters allowed."
+msgstr "%1$sが長すぎます。最大%2$d文字までです。"
+
+msgid "%d Accelerators Online"
+msgstr "%d個のアクセラレーターがオンライン"
+
+msgid "%d rollbacks"
+msgstr "%d個のロールバック"
+
+msgid "%d/%d features active"
+msgstr "%d/%d個の機能が有効"
+
+msgid "%s active nodes / requests"
+msgstr "%s個のアクティブノード / リクエスト"
+
+msgid "%s ago"
+msgstr "%s前"
+
+msgid "%s credits"
+msgstr "%sクレジット"
+
+msgid "%s nodes online"
+msgstr "%s個のノードがオンライン"
+
+msgid "%s online nodes • %s offloaded"
+msgstr "%s個のオンラインノード • %sオフロード済み"
+
+msgid "%s opted-in nodes active on Edge"
+msgstr "%s個のオプトインノードがEdgeでアクティブ"
+
+msgid "%s origin requests — enable Pro Smart Delay JS & Edge HTML Cache"
+msgstr "%sオリジンリクエスト — Pro Smart Delay JSとEdge HTML Cacheを有効にしてください"
+
+msgid "/year"
+msgstr "/年"
+
+msgid "1 day ago"
+msgstr "1日前"
+
+msgid "1 starter check"
+msgstr "1スターターチェック"
+
+msgid "1. Before vs After Speed"
+msgstr "1. 速度の比較（適用前 vs 適用後）"
+
+msgid "2 hours ago"
+msgstr "2時間前"
+
+msgid "2. Hosting Resources Saved"
+msgstr "2. 節約されたホスティングリソース"
+
+msgid "3 days ago"
+msgstr "3日前"
+
+msgid "3. Safety & Automation Shield"
+msgstr "3. 安全性と自動化シールド"
+
+msgid "4. Community Offloading & Pro"
+msgstr "4. コミュニティオフロード & Pro"
+
+msgid "404 Monitor"
+msgstr "404モニター"
+
+msgid "AEO Answer Engine"
+msgstr "AEO Answer Engine"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "AI Optimization"
+msgstr "AI最適化"
+
+msgid "AI diagnostics"
+msgstr "AI診断"
+
+msgid "AI performance analysis"
+msgstr "AIパフォーマンス分析"
+
+msgid "AI proposals awaiting review"
+msgstr "レビュー待ちのAI提案"
+
+msgid "AI-powered Quick Answers markup for search engines"
+msgstr "検索エンジン向けのAI搭載クイックアンサーマークアップ"
+
+msgid "AVIF Support"
+msgstr "AVIFサポート"
+
+msgid "Active"
+msgstr "有効"
+
+msgid "Active Nodes by Location"
+msgstr "場所別アクティブノード"
+
+msgid "Active — %d CWV incidents"
+msgstr "有効 — %d件のCWVインシデント"
+
+msgid "Add aria-label to icon-only links"
+msgstr "アイコンのみのリンクにaria-labelを追加"
+
+msgid "Add font-display:swap to prevent Flash of Invisible Text (FOIT)"
+msgstr "FOIT（テキストの非表示）を防ぐためにfont-display:swapを追加"
+
+msgid "Add width/height attributes to prevent CLS"
+msgstr "CLSを防ぐためにwidth/height属性を追加"
+
+msgid "Admin language"
+msgstr "管理画面の言語"
+
+msgid "Admin language: %s"
+msgstr "管理画面の言語: %s"
+
+msgid "Admin request has login cookie; probe below runs anonymously."
+msgstr "管理リクエストにログインCookieが含まれています。以下のプローブは匿名で実行されます。"
+
+msgid "Admin, login, or WooCommerce checkout paths are never cached."
+msgstr "管理画面、ログイン、またはWooCommerceのチェックアウトパスはキャッシュされません。"
+
+msgid "Advanced"
+msgstr "高度な設定"
+
+msgid "Advanced Edge policy, compatibility intelligence, and background analysis are handled by VN-Nexus services only after the related feature is enabled. The plugin never asks site owners for Cloudflare credentials in this build."
+msgstr "高度なEdgeポリシー、互換性インテリジェンス、およびバックグラウンド分析は、関連機能が有効になった後にのみVN-Nexusサービスによって処理されます。このビルドでは、プラグインがサイト所有者にCloudflareの認証情報を求めることはありません。"
+
+msgid "Advanced control over resource loading. May break site if misconfigured."
+msgstr "リソース読み込みの高度な制御。設定を誤るとサイトが壊れる可能性があります。"
+
+msgid "Agency"
+msgstr "エージェンシー"
+
+msgid "Aggregated count from Edge mesh status. Regional coordinates remain hidden until regional rollup is enabled."
+msgstr "Edgeメッシュステータスからの集計数。リージョンロールアップが有効になるまで、リージョン座標は非表示のままです。"
+
+msgid "Aggressive Browser Cache"
+msgstr "強力なブラウザキャッシュ"
+
+msgid "Agree"
+msgstr "同意する"
+
+msgid "AloNet"
+msgstr "AloNet"
+
+msgid "AloNet Workspace"
+msgstr "AloNetワークスペース"
+
+msgid "AloNet account linked for this administrator."
+msgstr "この管理者にAloNetアカウントがリンクされました。"
+
+msgid "AloNet could not confirm this unlink. Your workspace remains linked; retry from AloNet."
+msgstr "AloNetはこのリンク解除を確認できませんでした。ワークスペースはリンクされたままです。AloNetから再試行してください。"
+
+msgid "AloNet could not redeem this one-time link. Try linking again."
+msgstr "AloNetはこのワンタイムリンクを認証できませんでした。再度リンクを試してください。"
+
+msgid "AloNet must confirm room-access revocation before this workspace can be cleared."
+msgstr "このワークスペースをクリアする前に、AloNetでルームアクセスの取り消しを確認する必要があります。"
+
+msgid "Also generate AVIF variants (better compression than WebP)"
+msgstr "AVIFバリアントも生成する (WebPより高圧縮)"
+
+msgid "Anonymous HEAD probe could not reach the public URL."
+msgstr "匿名HEADプローブが公開URLに到達できませんでした。"
+
+msgid "Apply HSTS policy to all subdomains"
+msgstr "すべてのサブドメインにHSTSポリシーを適用する"
+
+msgid "Approximate node regions"
+msgstr "おおよそのノードリージョン"
+
+msgid "Are you sure?"
+msgstr "よろしいですか？"
+
+msgid "Asset Organizer"
+msgstr "アセットオーガナイザー"
+
+msgid "Async CSS Loading"
+msgstr "CSSの非同期読み込み"
+
+msgid "Auto Drafts"
+msgstr "自動下書き"
+
+msgid "Auto Meta Description"
+msgstr "メタ記述の自動生成"
+
+msgid "Auto WebP Conversion"
+msgstr "WebPへの自動変換"
+
+msgid "Auto-Convert on Upload"
+msgstr "アップロード時に自動変換"
+
+msgid "Auto-Drafts"
+msgstr "自動下書き"
+
+msgid "Auto-Revisions"
+msgstr "自動リビジョン"
+
+msgid "Auto-Rollback Shield:"
+msgstr "自動ロールバックシールド:"
+
+msgid "Auto-Spam"
+msgstr "自動スパム処理"
+
+msgid "Auto-Transients"
+msgstr "自動トランジェント"
+
+msgid "Auto-Trash"
+msgstr "自動ゴミ箱"
+
+msgid "Auto-Trigger Delay (seconds)"
+msgstr "自動トリガー遅延 (秒)"
+
+msgid "Auto-compress and cache images via Cloud CDN"
+msgstr "Cloud CDN経由で画像を自動圧縮・キャッシュ"
+
+msgid "Auto-detect external domains in HTML and add preconnect hints for 50+ services"
+msgstr "HTML内の外部ドメインを自動検出し、50以上のサービスにpreconnectヒントを追加"
+
+msgid "Auto-mark comments as spam and delete spam"
+msgstr "コメントを自動的にスパムとしてマークし、削除する"
+
+msgid "Auto-purge items in trash"
+msgstr "ゴミ箱内のアイテムを自動削除"
+
+msgid "Automatically clean post revisions on schedule"
+msgstr "スケジュールに従って投稿リビジョンを自動クリーンアップ"
+
+msgid "Automatically convert uploads to WebP format"
+msgstr "アップロードされたファイルを自動的にWebP形式に変換"
+
+msgid "Automatically generate meta descriptions from content"
+msgstr "コンテンツからメタ記述を自動生成"
+
+msgid "Automatically purge Varnish cache when content changes"
+msgstr "コンテンツ変更時にVarnishキャッシュを自動パージ"
+
+msgid "Automatically trigger delayed JS after this many seconds (default: 10)"
+msgstr "指定した秒数後に遅延JSを自動実行 (デフォルト: 10)"
+
+msgid "Avatar of %s"
+msgstr "%sのアバター"
+
+msgid "Avg TTFB"
+msgstr "平均TTFB"
+
+msgid "BYPASS: personalized path"
+msgstr "バイパス: パーソナライズされたパス"
+
+msgid "BYPASS: query string"
+msgstr "バイパス: クエリ文字列"
+
+msgid "Background analysis only creates proposals. Review the current and proposed values before approving. Approved changes are checked after 24 hours only when at least 10 comparable administrator diagnostic samples exist for the required signals; otherwise they remain Applied. Verified means stable in those administrator checks, not a guarantee across visitor traffic. Rollback is available for seven days unless the setting changes again. Informational findings require manual investigation."
+msgstr "バックグラウンド分析は提案のみを作成します。承認前に現在値と提案値を確認してください。承認された変更は、必要なシグナルに対して少なくとも10個の比較可能な管理者診断サンプルが存在する場合にのみ、24時間後にチェックされます。それ以外の場合は「適用済み」のままとなります。「検証済み」とは、管理者チェックで安定していることを意味し、訪問者のトラフィック全体を保証するものではありません。設定が再度変更されない限り、7日間はロールバックが可能です。情報提供のみの所見については、手動での調査が必要です。"
+
+msgid "Bandwidth Saved"
+msgstr "節約された帯域幅"
+
+msgid "Bandwidth Saved:"
+msgstr "節約された帯域幅:"
+
+msgid "Batch Size"
+msgstr "バッチサイズ"
+
+msgid "Block XML-RPC pingbacks and trackbacks for security"
+msgstr "セキュリティのためXML-RPCのピンバックとトラックバックをブロック"
+
+msgid "Browser Cache"
+msgstr "ブラウザキャッシュ"
+
+msgid "Business"
+msgstr "ビジネス"
+
+msgid "Cache"
+msgstr "キャッシュ"
+
+msgid "Cache & Preload"
+msgstr "キャッシュとプリロード"
+
+msgid "Cache HTML pages to disk for instant delivery"
+msgstr "即時配信のためにHTMLページをディスクにキャッシュ"
+
+msgid "Cache Hit Rate"
+msgstr "キャッシュヒット率"
+
+msgid "Cache Preloader"
+msgstr "キャッシュプリローダー"
+
+msgid "Cache avatars locally to reduce DNS lookups"
+msgstr "DNSルックアップを減らすためにアバターをローカルにキャッシュ"
+
+msgid "Cache cleared"
+msgstr "キャッシュをクリアしました"
+
+msgid "Cache: checking…"
+msgstr "キャッシュ: 確認中…"
+
+msgid "Cache: unverified"
+msgstr "キャッシュ: 未検証"
+
+msgid "Cached (Warm Hit)"
+msgstr "キャッシュ済み (ウォームヒット)"
+
+msgid "Cached Pages"
+msgstr "キャッシュ済みページ"
+
+msgid "Cached pages"
+msgstr "キャッシュ済みページ"
+
+msgid "Cached performance recommendations"
+msgstr "キャッシュされたパフォーマンス推奨事項"
+
+msgid "Cached response is above 150 ms — enable Zero-PHP (.htaccess) or Drop-in (advanced-cache.php) to bypass WordPress boot."
+msgstr "キャッシュのレスポンスが150ミリ秒を超えています。WordPressの起動をバイパスするために、Zero-PHP (.htaccess) または Drop-in (advanced-cache.php) を有効にしてください。"
+
+msgid "Category"
+msgstr "カテゴリ"
+
+msgid "Change the WordPress user language in your profile"
+msgstr "プロフィールでWordPressのユーザー言語を変更する"
+
+msgid "Checking JavaScript errors…"
+msgstr "JavaScriptエラーを確認中…"
+
+msgid "Choose a matching property where this Google account is a verified owner."
+msgstr "このGoogleアカウントが所有権を確認済みの、一致するプロパティを選択してください。"
+
+msgid "Choose an image or WOFF2 font"
+msgstr "画像またはWOFF2フォントを選択"
+
+msgid "Chưa kích hoạt bản quyền: HMAC secret trống. Vui lòng activate license trước khi dùng AEO."
+msgstr "ライセンスが有効化されていません：HMACシークレットが空です。AEOを使用する前にライセンスを有効化してください。"
+
+msgid "Clean expired transients automatically"
+msgstr "期限切れのTransientを自動的にクリーンアップ"
+
+msgid "Cleaned %s MB"
+msgstr "cleaned %s MB"
+
+msgid "Cleanup"
+msgstr "クリーンアップ"
+
+msgid "Cleanup & Optimization"
+msgstr "クリーンアップと最適化"
+
+msgid "Clear Cache"
+msgstr "キャッシュをクリア"
+
+msgid "Click \"Measure Speed Now\" above"
+msgstr "上の「今すぐ速度を測定」をクリック"
+
+msgid "Cloudflare Edge"
+msgstr "Cloudflare Edge"
+
+msgid "Cloudflare Edge Pairing"
+msgstr "Cloudflare Edge ペアリング"
+
+msgid "Cloudflare Edge could not be reached. Local optimization is unchanged."
+msgstr "Cloudflare Edgeに接続できませんでした。ローカルの最適化設定は変更されていません。"
+
+msgid "Cloudflare Edge could not be reached. Local optimization is unchanged; verify the endpoint and try again with a fresh code."
+msgstr "Cloudflare Edgeに接続できませんでした。ローカルの最適化設定は変更されていません。エンドポイントを確認し、新しいコードで再試行してください。"
+
+msgid "Cloudflare Edge could not be reached. The local asset was not changed."
+msgstr "Cloudflare Edgeに接続できませんでした。ローカルアセットは変更されませんでした。"
+
+msgid "Cloudflare Edge did not confirm the sharing choice. The previous choice remains active."
+msgstr "Cloudflare Edgeが共有設定を確認できませんでした。以前の設定が引き続き有効です。"
+
+msgid "Cloudflare Edge did not confirm the sharing choice. The saved choice is unchanged."
+msgstr "Cloudflare Edgeが共有設定を確認できませんでした。保存された設定は変更されていません。"
+
+msgid "Cloudflare Edge rejected this pairing code. It may be expired or already used."
+msgstr "Cloudflare Edgeがこのペアリングコードを拒否しました。期限切れか、既に使用されている可能性があります。"
+
+msgid "Cloudflare Edge returned an unsupported consent response. The saved choice is unchanged."
+msgstr "Cloudflare Edgeがサポートされていない同意レスポンスを返しました。保存された設定は変更されていません。"
+
+msgid "Cloudflare Edge returned an unsupported response. Local optimization is unchanged."
+msgstr "Cloudflare Edgeがサポートされていないレスポンスを返しました。ローカルの最適化設定は変更されていません。"
+
+msgid "Cloudflare Zone \"%s\" does not match site domain \"%s\"."
+msgstr "Cloudflareゾーン「%s」がサイトドメイン「%s」と一致しません。"
+
+msgid "Cloudflare could not confirm revocation. The local credential remains so you can retry."
+msgstr "Cloudflareが失効を確認できませんでした。再試行できるようにローカルの認証情報は保持されます。"
+
+msgid "Collaborative Edge"
+msgstr "Collaborative Edge"
+
+msgid "Combine CSS/JS Files"
+msgstr "CSS/JSファイルの結合"
+
+msgid "Community"
+msgstr "コミュニティ"
+
+msgid "Community Acceleration"
+msgstr "コミュニティアクセラレーション"
+
+msgid "Community Mesh:"
+msgstr "コミュニティメッシュ:"
+
+msgid "Community network"
+msgstr "コミュニティネットワーク"
+
+msgid "Community resource sharing"
+msgstr "コミュニティリソース共有"
+
+msgid "Community sharing covers anonymous aggregate metrics and separately selected public static assets. It does not enable AI processing. Each file requires administrator selection and confirmation of redistribution rights."
+msgstr "コミュニティ共有には、匿名の集計指標と個別に選択された公開静的アセットが含まれます。AI処理は有効になりません。各ファイルには管理者の選択と再配布権限の確認が必要です。"
+
+msgid "Compatibility"
+msgstr "互換性"
+
+msgid "Concurrent Requests"
+msgstr "同時リクエスト"
+
+msgid "Connect Search Console before continuing."
+msgstr "続行する前にSearch Consoleを連携してください。"
+
+msgid "Connect a Google Ads account before requesting a report."
+msgstr "レポートをリクエストする前にGoogle広告アカウントを連携してください。"
+
+msgid "Connected"
+msgstr "接続済み"
+
+msgid "Connected to VN-Nexus Edge — %dms latency"
+msgstr "VN-Nexus Edgeに接続済み — レイテンシ %dms"
+
+msgid "Connected:"
+msgstr "接続済み:"
+
+msgid "Connection"
+msgstr "接続"
+
+msgid "Connection not checked."
+msgstr "接続は確認されていません。"
+
+msgid "Connection not checked. Refresh status to begin."
+msgstr "接続は確認されていません。ステータスを更新して開始してください。"
+
+msgid "Content-Security-Policy (CSP)"
+msgstr "Content-Security-Policy (CSP)"
+
+msgid "Control browser features (camera, mic, geolocation, payments)"
+msgstr "ブラウザ機能（カメラ、マイク、位置情報、決済）の制御"
+
+msgid "Convert images to WebP immediately on media upload"
+msgstr "メディアのアップロード時に画像を即座にWebPに変換"
+
+msgid "Core optimization continues to run locally even when Edge is unavailable."
+msgstr "Edgeが利用できない場合でも、コアの最適化はローカルで実行され続けます。"
+
+msgid "Core optimization on your hosting (local)"
+msgstr "ホスティングでのコア最適化 (ローカル)"
+
+msgid "Could not reach site URLs for loopback measurement."
+msgstr "ループバック測定用のサイトURLにアクセスできませんでした。"
+
+msgid "Could not record preview errors. The site settings were not changed."
+msgstr "プレビューエラーを記録できませんでした。サイト設定は変更されていません。"
+
+msgid "Critical CSS Generation"
+msgstr "クリティカルCSSの生成"
+
+msgid "Current"
+msgstr "現在"
+
+msgid "Current configuration is delivering fast cached responses without conflicting bottlenecks."
+msgstr "現在の設定は、競合するボトルネックなしで高速なキャッシュレスポンスを提供しています。"
+
+msgid "Customer ID"
+msgstr "顧客ID"
+
+msgid "DNS Prefetch"
+msgstr "DNSプリフェッチ"
+
+msgid "DNS Prefetch Enhancer"
+msgstr "DNSプリフェッチ拡張"
+
+msgid "Daily analysis creates proposals for administrator review. Only explicitly approved settings change; server files and theme files are never rewritten by this analysis."
+msgstr "日次の分析により、管理者確認用の提案が作成されます。明示的に承認された設定のみが変更され、サーバーファイルやテーマファイルがこの分析によって書き換えられることはありません。"
+
+msgid "Dashboard"
+msgstr "ダッシュボード"
+
+msgid "Data Saver Aware"
+msgstr "データセーバー対応"
+
+msgid "Database"
+msgstr "データベース"
+
+msgid "Database Size"
+msgstr "データベースサイズ"
+
+msgid "Database Size:"
+msgstr "データベースサイズ:"
+
+msgid "Database optimized"
+msgstr "データベースを最適化しました"
+
+msgid "Database size"
+msgstr "データベースサイズ"
+
+msgid "Database-backed persistent queue for preloading pages via sitemap"
+msgstr "サイトマップ経由でページをプリロードするためのデータベース駆動型永続キュー"
+
+msgid "Defer JavaScript"
+msgstr "JavaScriptの遅延読み込み (Defer)"
+
+msgid "Delay Non-Critical JS"
+msgstr "非クリティカルJSの遅延実行 (Delay)"
+
+msgid "Delay non-critical JS until user interaction with automatic fallback"
+msgstr "ユーザーの操作まで非クリティカルなJSを遅延させます（自動フォールバック付き）"
+
+msgid "Direct test: uncached Origin vs Page Cache"
+msgstr "直接テスト: キャッシュなしオリジン vs ページキャッシュ"
+
+msgid "Disable Block CSS"
+msgstr "ブロックCSSの無効化"
+
+msgid "Disable Dashicons"
+msgstr "Dashiconsの無効化"
+
+msgid "Disable Embeds"
+msgstr "埋め込みの無効化"
+
+msgid "Disable Emojis"
+msgstr "絵文字の無効化"
+
+msgid "Disable RSS Feeds"
+msgstr "RSSフィードの無効化"
+
+msgid "Disable XML-RPC"
+msgstr "XML-RPCの無効化"
+
+msgid "Disable jQuery Migrate"
+msgstr "jQuery Migrateの無効化"
+
+msgid "Disable site feeds to save CPU cycles"
+msgstr "サイトフィードを無効にしてCPUサイクルを節約"
+
+msgid "Disabled"
+msgstr "無効"
+
+msgid "Disabled until administrator opts in"
+msgstr "管理者がオプトインするまで無効"
+
+msgid "Disconnect deletes this site’s encrypted token and cached reports. It does not revoke the Google application grant, which may be shared with other sites. No Google Ads write API is exposed."
+msgstr "切断すると、このサイトの暗号化されたトークンとキャッシュされたレポートが削除されます。他のサイトと共有されている可能性のあるGoogleアプリケーションの権限は取り消されません。Google広告の書き込みAPIは公開されません。"
+
+msgid "Disconnect removes this site’s encrypted tokens and reports from Edge. It does not revoke the Google application grant, which may be shared by other sites. To revoke that grant, review third-party access in your Google Account. Google data is not added to community telemetry or AI prompts."
+msgstr "切断すると、このサイトの暗号化されたトークンとレポートがEdgeから削除されます。他のサイトで共有されている可能性のあるGoogleアプリケーションの権限は取り消されません。権限を取り消すには、Googleアカウントのサードパーティによるアクセスを確認してください。GoogleのデータがコミュニティのテレメトリやAIプロンプトに追加されることはありません。"
+
+msgid "Download and self-host Google Fonts to eliminate external requests"
+msgstr "外部リクエストを排除するためにGoogle Fontsをダウンロードしてセルフホストする"
+
+msgid "Drafts use aggregate report metrics only and stay in this screen. Invalid or unavailable AI output falls back to rule-based review notes. No campaign changes are ever applied automatically."
+msgstr "下書きは集計レポートの指標のみを使用し、この画面に留まります。無効または利用不可なAI出力は、ルールベースのレビューノートにフォールバックされます。キャンペーンの変更が自動的に適用されることはありません。"
+
+msgid "Drop-in (advanced-cache.php)"
+msgstr "ドロップイン (advanced-cache.php)"
+
+msgid "Eager load first 3 above-the-fold images for faster LCP"
+msgstr "LCPを高速化するために、ファーストビューの最初の3つの画像を先行読み込みする"
+
+msgid "Edge"
+msgstr "Edge"
+
+msgid "Edge Cache Headers"
+msgstr "Edgeキャッシュヘッダー"
+
+msgid "Edge Warm Queue"
+msgstr "Edgeウォームキュー"
+
+msgid "Edge asset"
+msgstr "Edgeアセット"
+
+msgid "Edge did not confirm the uploaded asset hash. The local asset was not changed."
+msgstr "Edgeがアップロードされたアセットのハッシュを確認できませんでした。ローカルアセットは変更されていません。"
+
+msgid "Edge enhanced mode is active."
+msgstr "Edge拡張モードが有効です。"
+
+msgid "Edge returned an invalid Google Ads authorization link."
+msgstr "Edgeが無効なGoogle広告認証リンクを返しました。"
+
+msgid "Edge returned an invalid Google Ads report."
+msgstr "Edgeが無効なGoogle広告レポートを返しました。"
+
+msgid "Edge returned an invalid authorization link."
+msgstr "Edgeが無効な認証リンクを返しました。"
+
+msgid "Edge returned invalid Google Ads review drafts."
+msgstr "Edgeが無効なGoogle広告レビューの下書きを返しました。"
+
+msgid "Edge returned no inspection diagnostics."
+msgstr "Edgeから検査診断結果が返されませんでした。"
+
+msgid "Edge services"
+msgstr "Edgeサービス"
+
+msgid "Eliminate render-blocking CSS by inlining critical styles"
+msgstr "クリティカルCSSをインライン化してレンダリングを妨げるCSSを排除"
+
+msgid "Enable All"
+msgstr "すべて有効化"
+
+msgid "Enable HSTS"
+msgstr "HSTSを有効化"
+
+msgid "Enable Security Headers"
+msgstr "セキュリティヘッダーを有効化"
+
+msgid "Enable Self-Host CDN"
+msgstr "セルフホストCDNを有効化"
+
+msgid "Enable Smart Eyes to use enhanced policy recommendations"
+msgstr "Smart Eyesを有効にして拡張ポリシーの推奨事項を使用する"
+
+msgid "Enable background performance analysis"
+msgstr "バックグラウンドでのパフォーマンス分析を有効化"
+
+msgid "Enable community asset sharing first."
+msgstr "最初にコミュニティアセット共有を有効にしてください。"
+
+msgid "Enable the relevant Edge or telemetry setting before requesting remote recommendations."
+msgstr "リモートの推奨事項をリクエストする前に、関連するEdgeまたはテレメトリ設定を有効にしてください。"
+
+msgid "Enabled by administrator"
+msgstr "管理者によって有効化済み"
+
+msgid "English"
+msgstr "英語"
+
+msgid "Enhanced Lazy Load v2"
+msgstr "拡張Lazy Load v2"
+
+msgid "Enter a valid Google Ads customer ID and report period."
+msgstr "有効なGoogle Ads顧客IDとレポート期間を入力してください。"
+
+msgid "Error"
+msgstr "エラー"
+
+msgid "Error & Accessibility"
+msgstr "エラーとアクセシビリティ"
+
+msgid "Example host"
+msgstr "ホストの例"
+
+msgid "Example name"
+msgstr "名前の例"
+
+msgid "Expand small clickable areas for mobile accessibility"
+msgstr "モバイルアクセシビリティ向上のため、小さなクリック領域を拡大"
+
+msgid "Extend cache duration for images, fonts, and media files"
+msgstr "画像、フォント、メディアファイルのキャッシュ期間を延長"
+
+msgid "External connections: %s"
+msgstr "外部接続: %s"
+
+msgid "Failing scripts are excluded from this administrator preview only. Reload to check the result."
+msgstr "失敗したスクリプトはこの管理者プレビューからのみ除外されます。再読み込みして結果を確認してください。"
+
+msgid "Fallback behavior"
+msgstr "フォールバック動作"
+
+msgid "Fallback to original if WebP conversion fails"
+msgstr "WebP変換に失敗した場合はオリジナルにフォールバック"
+
+msgid "Fix Cumulative Layout Shift from font loading"
+msgstr "フォント読み込みによるCumulative Layout Shiftを修正"
+
+msgid "Fix Empty Links"
+msgstr "空のリンクを修正"
+
+msgid "Fix Image Dimensions"
+msgstr "画像のサイズを修正"
+
+msgid "Font CLS Fix"
+msgstr "フォントCLS修正"
+
+msgid "Font Display Swap"
+msgstr "Font Display Swap"
+
+msgid "Fonts"
+msgstr "フォント"
+
+msgid "Fonts & CDN Assets"
+msgstr "フォントとCDNアセット"
+
+msgid "For each selected file, Cloudflare may fetch the same public file from this site’s HTTPS uploads server as a peer source, verify its SHA-256, and cache it at Edge. Turning sharing off blocks future Edge delivery after consent is updated, but bytes already fetched, browser-cached, or copied cannot be recalled."
+msgstr "選択された各ファイルについて、CloudflareはこのサイトのHTTPSアップロードサーバーから同じ公開ファイルをピアソースとして取得し、SHA-256を検証してEdgeにキャッシュする場合があります。共有をオフにすると、同意の更新後に将来のEdge配信がブロックされますが、既に取得、ブラウザキャッシュ、またはコピーされたバイトを呼び戻すことはできません。"
+
+msgid "Force browsers to connect via HTTPS only. Only enable if your site is fully HTTPS."
+msgstr "ブラウザにHTTPS経由のみの接続を強制します。サイトが完全にHTTPS化されている場合のみ有効にしてください。"
+
+msgid "Free"
+msgstr "無料"
+
+msgid "Free core"
+msgstr "無料コア"
+
+msgid "Free core: Active locally"
+msgstr "無料コア: ローカルでアクティブ"
+
+msgid "Full prerender of next likely page (uses more bandwidth)"
+msgstr "次に可能性の高いページを完全にプリレンダリング（より多くの帯域幅を使用）"
+
+msgid "Generate Low Quality Image Placeholders to prevent CLS during lazy load"
+msgstr "Lazy Load中のCLSを防ぐために低品質画像プレースホルダーを生成"
+
+msgid "Generate critical CSS for above-the-fold content"
+msgstr "ファーストビュー（above-the-fold）コンテンツのクリティカルCSSを生成"
+
+msgid "Global Node Distribution"
+msgstr "グローバルノード配信"
+
+msgid "Google Ads authorization expired or was revoked. Connect again."
+msgstr "Google Adsの認証期限が切れたか、取り消されました。再度接続してください。"
+
+msgid "Google Ads did not confirm this operation. Refresh status and retry."
+msgstr "Google Adsはこの操作を確認できませんでした。ステータスを更新して再試行してください。"
+
+msgid "Google Ads integration is not configured on Edge."
+msgstr "Google Ads連携がEdgeで設定されていません。"
+
+msgid "Google Ads is unavailable. Local optimization continues."
+msgstr "Google Adsは利用できません。ローカルの最適化を継続します。"
+
+msgid "Google Ads reports"
+msgstr "Google Adsレポート"
+
+msgid "Google Search Console"
+msgstr "Google Search Console"
+
+msgid "Google authorization expired or was revoked. Connect again."
+msgstr "Googleの認証期限が切れたか、取り消されました。再度接続してください。"
+
+msgid "Granted"
+msgstr "許可済み"
+
+msgid "Group assets by source (core, theme, plugins) and type"
+msgstr "アセットをソース（コア、テーマ、プラグイン）とタイプ別にグループ化"
+
+msgid "Group by Category"
+msgstr "カテゴリ別にグループ化"
+
+msgid "Hide X-Powered-By"
+msgstr "X-Powered-Byを非表示"
+
+msgid "Homepage"
+msgstr "ホームページ"
+
+msgid "Hover Delay (ms)"
+msgstr "ホバー遅延 (ms)"
+
+msgid "I agree to contribute anonymous metrics and allow separately selected public static assets to be shared with the VN-Nexus community."
+msgstr "匿名メトリクスの提供に同意し、個別に選択された公開静的アセットを VN-Nexus コミュニティと共有することを許可します。"
+
+msgid "I confirm I have the right to redistribute this selected public image file to participating sites."
+msgstr "選択した公開画像ファイルを参加サイトに再配布する権利があることを確認します。"
+
+msgid "If you enable telemetry, the plugin sends only aggregated optimization and cache metrics. It does not send your domain, URLs, page content, or customer data through telemetry."
+msgstr "テレメトリを有効にすると、プラグインは集計された最適化およびキャッシュメトリクスのみを送信します。ドメイン、URL、ページ内容、顧客データがテレメトリを通じて送信されることはありません。"
+
+msgid "If you use VN-Nexus managed CDN, point your asset subdomain to the managed endpoint provided in your VN-Nexus account."
+msgstr "VN-Nexus 管理 CDN を使用する場合は、アセットのサブドメインを VN-Nexus アカウントで提供されている管理エンドポイントに向けてください。"
+
+msgid "Image file, WOFF2 font, or generated image size"
+msgstr "画像ファイル、WOFF2 フォント、または生成された画像のサイズ"
+
+msgid "Immutable Cache Headers"
+msgstr "不変キャッシュヘッダー"
+
+msgid "Immutable Static Assets"
+msgstr "不変の静的アセット"
+
+msgid "Include Subdomains"
+msgstr "サブドメインを含める"
+
+msgid "Included services"
+msgstr "含まれるサービス"
+
+msgid "Incorrect Cloudflare Zone ID."
+msgstr "Incorrect Cloudflare Zone ID."
+
+msgid "Incorrect Cloudflare email or API key."
+msgstr "Cloudflare のメールアドレスまたは API キーが正しくありません。"
+
+msgid "Initial Baseline:"
+msgstr "初期ベースライン:"
+
+msgid "Inline Critical CSS"
+msgstr "クリティカル CSS のインライン化"
+
+msgid "Inline Threshold (bytes)"
+msgstr "インライン化のしきい値 (バイト)"
+
+msgid "Inline small CSS/JS files below this size (default: 500)"
+msgstr "このサイズ以下の小さな CSS/JS ファイルをインライン化します (デフォルト: 500)"
+
+msgid "Inspect indexed version"
+msgstr "インデックス登録されたバージョンを検査"
+
+msgid "Inspected URL does not share the site origin."
+msgstr "検査された URL はサイトのオリジンを共有していません。"
+
+msgid "Install object-cache.php drop-in for persistent object caching"
+msgstr "永続的なオブジェクトキャッシュのために object-cache.php ドロップインをインストール"
+
+msgid "Instant Touch"
+msgstr "インスタントタッチ"
+
+msgid "Instant page navigation on hover using Chrome's native Speculation Rules API"
+msgstr "Chrome ネイティブの Speculation Rules API を使用し、ホバー時にページを即座にナビゲーション"
+
+msgid "Invalid Google Ads connection request."
+msgstr "無効な Google Ads 接続リクエストです。"
+
+msgid "Invalid Google Ads input."
+msgstr "無効な Google Ads 入力です。"
+
+msgid "Invalid Google Ads operation."
+msgstr "無効な Google Ads 操作です。"
+
+msgid "Invalid Search Console input."
+msgstr "無効な Search Console 入力です。"
+
+msgid "Invalid Search Console operation."
+msgstr "無効な Search Console 操作です。"
+
+msgid "Invalid URL"
+msgstr "無効な URL"
+
+msgid "Invalid or expired link request."
+msgstr "無効または期限切れのリンク要求です。"
+
+msgid "Iron Dome"
+msgstr "Iron Dome"
+
+msgid "Just now"
+msgstr "たった今"
+
+msgid "LCP (Real User / CWV):"
+msgstr "LCP (実ユーザー / CWV):"
+
+msgid "LCP Preload URL"
+msgstr "LCP プリロード URL"
+
+msgid "LQIP Placeholders"
+msgstr "LQIP プレースホルダー"
+
+msgid "Last Edge registration"
+msgstr "最終 Edge 登録"
+
+msgid "Latest Post"
+msgstr "最新の投稿"
+
+msgid "Lazy Images"
+msgstr "画像の遅延読み込み"
+
+msgid "Lazy Load Backgrounds"
+msgstr "背景の遅延読み込み"
+
+msgid "Lazy Load Iframes"
+msgstr "iframe の遅延読み込み"
+
+msgid "Lazy Load Images"
+msgstr "画像の遅延読み込み"
+
+msgid "Lazy load CSS background-image with IntersectionObserver"
+msgstr "IntersectionObserver を使用して CSS の background-image を遅延読み込み"
+
+msgid "Lazy load all iframes (video embeds, widgets)"
+msgstr "すべての iframe (動画埋め込み、ウィジェット) を遅延読み込み"
+
+msgid "Lazy load all images including background images and picture sources"
+msgstr "背景画像や picture ソースを含むすべての画像を遅延読み込み"
+
+msgid "Learn about Pro"
+msgstr "Pro 版について"
+
+msgid "Link my AloNet account"
+msgstr "AloNet アカウントをリンク"
+
+msgid "Link your personal AloNet account to use your authorized Matrix rooms here. Your Matrix session and keys stay on the AloNet origin."
+msgstr "個人の AloNet アカウントをリンクして、承認された Matrix ルームをここで使用します。Matrix セッションとキーは AloNet オリジンに残ります。"
+
+msgid "Live aggregate count from Edge; IP addresses and domains are never exposed."
+msgstr "Edge からのライブ集計数。IP アドレスとドメインが公開されることはありません。"
+
+msgid "Live aggregate node distribution from Edge PoPs & opted-in sites; visitor IPs are never exposed."
+msgstr "Edge PoP およびオプトインサイトからのライブ集計ノード分布。訪問者の IP が公開されることはありません。"
+
+msgid "Load campaign report"
+msgstr "キャンペーンレポートを読み込む"
+
+msgid "Load images only when scrolled into viewport using IntersectionObserver"
+msgstr "IntersectionObserver を使用して、ビューポート内にスクロールされたときにのみ画像を読み込む"
+
+msgid "Load properties first"
+msgstr "プロパティを先に読み込む"
+
+msgid "Load stylesheets asynchronously to eliminate render-blocking (preload+onload pattern)"
+msgstr "レンダリングブロックを解消するためスタイルシートを非同期で読み込む (preload+onload パターン)"
+
+msgid "Local CDN: Font Awesome"
+msgstr "ローカル CDN: Font Awesome"
+
+msgid "Local CDN: Google Fonts"
+msgstr "ローカル CDN: Google Fonts"
+
+msgid "Local CDN: cdnjs"
+msgstr "ローカル CDN: cdnjs"
+
+msgid "Local CDN: jsDelivr"
+msgstr "ローカル CDN: jsDelivr"
+
+msgid "Local Gravatar Cache"
+msgstr "ローカル Gravatar キャッシュ"
+
+msgid "Local caching and optimization continue if Cloudflare is unavailable. Recommendation requests contain only allowlisted versions, enabled feature names, and performance metrics."
+msgstr "Cloudflare が利用できない場合でも、ローカルキャッシュと最適化は継続されます。推奨リクエストには、許可リストに登録されたバージョン、有効な機能名、パフォーマンス指標のみが含まれます。"
+
+msgid "Local mode is active."
+msgstr "ローカルモードが有効です。"
+
+msgid "Local performance snapshot"
+msgstr "ローカルパフォーマンスのスナップショット"
+
+msgid "Local-first optimization with optional Edge services"
+msgstr "オプションの Edge サービスを利用したローカル優先の最適化"
+
+msgid "Manager ID (optional)"
+msgstr "マネージャー ID (任意)"
+
+msgid "Mark versioned assets as immutable to prevent unnecessary revalidation"
+msgstr "不要な再検証を防ぐため、バージョン管理されたアセットを不変 (immutable) としてマークする"
+
+msgid "Mark versioned assets as long-lived for faster repeat visits"
+msgstr "再訪問時の高速化のため、バージョン管理されたアセットの有効期限を長く設定する"
+
+msgid "Master toggle for all HTTP security headers"
+msgstr "すべての HTTP セキュリティヘッダーの一括切り替え"
+
+msgid "Measure Speed Now"
+msgstr "今すぐ速度を測定"
+
+msgid "Measuring..."
+msgstr "測定中..."
+
+msgid "Media"
+msgstr "メディア"
+
+msgid "Media & Images"
+msgstr "メディアと画像"
+
+msgid "Merge multiple CSS/JS files into single requests for HTTP/1.x optimization"
+msgstr "HTTP/1.x 最適化のため、複数の CSS/JS ファイルを単一のリクエストに結合する"
+
+msgid "Minify HTML"
+msgstr "HTML を縮小化"
+
+msgid "Mirror Font Awesome locally"
+msgstr "Font Awesome をローカルにミラーリング"
+
+msgid "Mirror Google Fonts locally"
+msgstr "Google Fonts をローカルにミラーリング"
+
+msgid "Mirror cdnjs assets locally"
+msgstr "cdnjs アセットをローカルにミラーリング"
+
+msgid "Mirror jsDelivr assets locally"
+msgstr "jsDelivr アセットをローカルにミラーリング"
+
+msgid "Missed Edge Acceleration:"
+msgstr "Edge Acceleration 未適用:"
+
+msgid "Missing Cloudflare Zone ID."
+msgstr "Cloudflare ゾーン ID がありません。"
+
+msgid "Mobile Touch Targets"
+msgstr "モバイルのタッチターゲット"
+
+msgid "Move non-critical JS to footer"
+msgstr "非クリティカルな JS をフッターに移動"
+
+msgid "Native Lazy Render"
+msgstr "ネイティブ Lazy Render"
+
+msgid "No cached recommendations are available yet. Recommendations are requested in the background only after AI diagnostic consent is enabled."
+msgstr "キャッシュされた推奨事項はまだありません。AI 診断の同意が有効になった後、バックグラウンドで推奨事項がリクエストされます。"
+
+msgid "No current proposals."
+msgstr "現在の提案はありません。"
+
+msgid "No live node locations reported yet"
+msgstr "稼働中のノードの場所はまだ報告されていません"
+
+msgid "No participant counts or locations are shown until verified aggregate data is available."
+msgstr "検証済みの集計データが利用可能になるまで、参加者数や場所は表示されません。"
+
+msgid "No real measurement recorded yet. Click \"Measure Speed Now\" to compare uncached Origin vs cached response time across your pages."
+msgstr "実際の測定値はまだ記録されていません。「今すぐ速度を測定」をクリックして、サイト全体のキャッシュなしのオリジンとキャッシュ済みのレスポンスタイムを比較してください。"
+
+msgid "No real measurement recorded yet. Click \"Measure Speed Now\" to compare uncached Origin vs cached response time on your homepage."
+msgstr "実際の測定値はまだ記録されていません。「今すぐ速度を測定」をクリックして、ホームページのキャッシュなしのオリジンとキャッシュ済みのレスポンスタイムを比較してください。"
+
+msgid "No real optimization activity recorded yet."
+msgstr "最適化のアクティビティはまだ記録されていません。"
+
+msgid "No script errors detected during this preview."
+msgstr "このプレビュー中にスクリプトエラーは検出されませんでした。"
+
+msgid "No, thanks"
+msgstr "いいえ、結構です"
+
+msgid "Node map"
+msgstr "ノードマップ"
+
+msgid "Not connected"
+msgstr "未接続"
+
+msgid "Not granted"
+msgstr "許可されていません"
+
+msgid "Not measured"
+msgstr "未測定"
+
+msgid "Not paired"
+msgstr "ペアリングされていません"
+
+msgid "Not participating"
+msgstr "不参加"
+
+msgid "Not registered yet"
+msgstr "未登録"
+
+msgid "Object Cache (Redis/Memcached)"
+msgstr "オブジェクトキャッシュ (Redis/Memcached)"
+
+msgid "Off"
+msgstr "オフ"
+
+msgid "Offline"
+msgstr "オフライン"
+
+msgid "On"
+msgstr "オン"
+
+msgid "One-time pairing code"
+msgstr "ワンタイムペアリングコード"
+
+msgid "Online"
+msgstr "オンライン"
+
+msgid "Only opted-in participants can appear here. Locations are grouped by broad region after privacy checks."
+msgstr "オプトインした参加者のみがここに表示されます。場所はプライバシーチェック後、広域地域ごとにグループ化されます。"
+
+msgid "Only prefetch when user has not enabled data saver mode"
+msgstr "ユーザーがデータセーバーモードを有効にしていない場合のみプリフェッチする"
+
+msgid "Only public images and WOFF2 fonts can be shared."
+msgstr "公開画像とWOFF2フォントのみ共有可能です。"
+
+msgid "Only the selected public image or WOFF2 font file is shared. Its public HTTPS uploads URL may serve as a peer source for Edge cache fills. JavaScript, CSS, page content, customer data, and visitor devices are not shared by this control. You can select an original image, one generated responsive size, or an uploaded WOFF2 font."
+msgstr "選択された公開画像またはWOFF2フォントファイルのみが共有されます。その公開HTTPSアップロードURLは、Edgeキャッシュを埋めるためのピアソースとして機能する場合があります。JavaScript、CSS、ページコンテンツ、顧客データ、訪問者のデバイスはこのコントロールによって共有されません。元の画像、生成されたレスポンシブサイズ、またはアップロードされたWOFF2フォントを選択できます。"
+
+msgid "Open full AloNet client"
+msgstr "AloNetクライアントをフルで開く"
+
+msgid "Opt-in required"
+msgstr "オプトインが必要です"
+
+msgid "Opted in"
+msgstr "オプトイン済み"
+
+msgid "Optimization score"
+msgstr "最適化スコア"
+
+msgid "Optimize Tables"
+msgstr "テーブルを最適化"
+
+msgid "Optimize embedded content (videos, maps, social posts)"
+msgstr "埋め込みコンテンツ（動画、地図、SNS投稿）を最適化"
+
+msgid "Optimizer Dashboard"
+msgstr "最適化ダッシュボード"
+
+msgid "Optional"
+msgstr "オプション"
+
+msgid "Optional Managed CDN"
+msgstr "オプションのマネージドCDN"
+
+msgid "Optional read-only connection for this site. Choose a matching verified-owner property. URL Inspection describes Google’s indexed version; it cannot force indexing or promise a ranking change. Local optimization continues if Google or Edge is unavailable."
+msgstr "このサイトのオプションの読み取り専用接続です。一致する確認済みの所有者プロパティを選択してください。URL検査はGoogleのインデックス登録済みバージョンを表示します。インデックス登録を強制したり、ランキングの変更を保証したりすることはできません。GoogleまたはEdgeが利用できない場合でも、ローカルの最適化は継続されます。"
+
+msgid "Optional read-only reporting. Google’s OAuth scope can authorize writes, but VN Speed exposes only fixed report queries. Campaigns, bids, budgets, targeting and spend are never changed. AI drafts receive only opted-in aggregate performance metrics; customer and campaign identifiers, campaign names and raw reports are excluded. Data is not sent to community telemetry."
+msgstr "オプションの読み取り専用レポートです。GoogleのOAuthスコープで書き込みを許可できますが、VN Speedは固定のレポートクエリのみを公開します。キャンペーン、入札、予算、ターゲティング、費用が変更されることはありません。AIドラフトはオプトインされた集計パフォーマンス指標のみを受け取り、顧客やキャンペーンの識別子、キャンペーン名、未加工のレポートは除外されます。データがコミュニティテレメトリに送信されることはありません。"
+
+msgid "Optional, privacy-conscious sharing of public static assets."
+msgstr "公開静的アセットの、プライバシーに配慮したオプションの共有。"
+
+msgid "Origin %d ms / Cached %d ms"
+msgstr "オリジン %d ms / キャッシュ済み %d ms"
+
+msgid "Origin (Uncached)"
+msgstr "オリジン（未キャッシュ）"
+
+msgid "Origin did not return a recognized X-VNSPO-Cache header."
+msgstr "オリジンが認識可能な X-VNSPO-Cache ヘッダーを返しませんでした。"
+
+msgid "Overview"
+msgstr "概要"
+
+msgid "PHP Page Cache"
+msgstr "PHPページキャッシュ"
+
+msgid "PHP/DB Requests Avoided:"
+msgstr "回避されたPHP/DBリクエスト:"
+
+msgid "Page Cache disabled"
+msgstr "ページキャッシュ無効"
+
+msgid "Page Cache is currently off — enable Page Cache to serve static HTML directly."
+msgstr "ページキャッシュは現在オフです。静的HTMLを直接配信するにはページキャッシュを有効にしてください。"
+
+msgid "Page cache, asset optimization, lazy load, database cleanup, and safe presets remain available without any external service."
+msgstr "ページキャッシュ、アセットの最適化、遅延読み込み、データベースのクリーンアップ、および安全なプリセットは、外部サービスなしで引き続き利用可能です。"
+
+msgid "Pair this WordPress site with its dedicated Cloudflare credential. The one-time pairing code is issued by an authorized VN-Nexus Edge operator."
+msgstr "このWordPressサイトを専用のCloudflare認証情報とペアリングします。ワンタイムペアリングコードは、認定されたVN-Nexus Edgeオペレーターによって発行されます。"
+
+msgid "Pair this site with Cloudflare Edge before changing community sharing consent."
+msgstr "コミュニティ共有の同意を変更する前に、このサイトをCloudflare Edgeとペアリングしてください。"
+
+msgid "Pair this site with Cloudflare Edge before sharing assets."
+msgstr "アセットを共有する前に、このサイトをCloudflare Edgeとペアリングしてください。"
+
+msgid "Pair this site with Edge before connecting Google Ads."
+msgstr "Google Adsを接続する前に、このサイトをEdgeとペアリングしてください。"
+
+msgid "Pair this site with Edge before connecting Search Console."
+msgstr "Search Consoleを接続する前に、このサイトをEdgeとペアリングしてください。"
+
+msgid "Pair with Cloudflare Edge"
+msgstr "Cloudflare Edgeとペアリング"
+
+msgid "Paired"
+msgstr "ペアリング済み"
+
+msgid "Pairing failed. Check that the code is valid, unused, and not expired."
+msgstr "ペアリングに失敗しました。コードが有効で、未使用であり、期限切れでないことを確認してください。"
+
+msgid "Pairing was not sent because this server cannot encrypt the site credential. Enable PHP OpenSSL and configure WordPress authentication salts."
+msgstr "このサーバーはサイトの認証情報を暗号化できないため、ペアリングは送信されませんでした。PHP OpenSSLを有効にし、WordPress認証用ソルトを設定してください。"
+
+msgid "Participation on"
+msgstr "参加中"
+
+msgid "Peer delivery: %s"
+msgstr "ピア配信: %s"
+
+msgid "Performance"
+msgstr "パフォーマンス"
+
+msgid "Period"
+msgstr "期間"
+
+msgid "Permissions-Policy"
+msgstr "Permissions-Policy"
+
+msgid "Personalized cookie bypasses cache; probe below sends no cookies."
+msgstr "パーソナライズされたCookieはキャッシュをバイパスします。以下のプローブはCookieを送信しません。"
+
+msgid "Plans"
+msgstr "プラン"
+
+msgid "Plugin activated"
+msgstr "プラグインが有効化されました"
+
+msgid "Post Revisions"
+msgstr "投稿リビジョン"
+
+msgid "Pre-establish TCP/TLS connections to third-party origins"
+msgstr "サードパーティのオリジンへのTCP/TLS接続を事前に確立する"
+
+msgid "Pre-resolve DNS for external domains to speed up connections"
+msgstr "接続を高速化するために外部ドメインのDNSを事前解決する"
+
+msgid "Preconnect Hints"
+msgstr "Preconnectヒント"
+
+msgid "Predict likely next pages and prepare navigation without exposing infrastructure details"
+msgstr "インフラストラクチャの詳細を公開せずに、次に表示される可能性の高いページを予測し、ナビゲーションを準備する"
+
+msgid "Prefetch links currently in or near the viewport"
+msgstr "現在ビューポート内またはその近くにあるリンクをプリフェッチする"
+
+msgid "Prefetch next page when user hovers a link for zero-latency navigation"
+msgstr "リンクホバー時に次ページをプリフェッチし、遅延ゼロのナビゲーションを実現"
+
+msgid "Prefetch pages based on hover intent, viewport visibility, and data-saver mode"
+msgstr "ホバーの意図、ビューポートの可視性、データセーバーモードに基づいてページをプリフェッチ"
+
+msgid "Preload Queue"
+msgstr "プリロードキュー"
+
+msgid "Preload the LCP (largest contentful paint) image URL for faster LCP"
+msgstr "LCPを高速化するためにLCP（largest contentful paint）画像のURLをプリロード"
+
+msgid "Prepare copy drafts for review"
+msgstr "レビュー用のコピー下書きを準備"
+
+msgid "Prerender Next Page"
+msgstr "次ページをプリレンダリング"
+
+msgid "Prevent MIME-type sniffing (nosniff)"
+msgstr "MIMEタイプスニッフィングを防止 (nosniff)"
+
+msgid "Prevent others from embedding your site (oEmbed)"
+msgstr "他サイトによる埋め込みを防止 (oEmbed)"
+
+msgid "Preview"
+msgstr "プレビュー"
+
+msgid "Preview on site"
+msgstr "サイトでプレビュー"
+
+msgid "Preview only. No settings have been saved."
+msgstr "プレビューのみ。設定は保存されていません。"
+
+msgid "Primary navigation"
+msgstr "プライマリナビゲーション"
+
+msgid "Privacy by design"
+msgstr "プライバシー・バイ・デザイン"
+
+msgid "Pro"
+msgstr "Pro"
+
+msgid "Pro Edge HTML Cache & Smart Delay JS active"
+msgstr "Pro Edge HTML Cache & Smart Delay JS 有効"
+
+msgid "Pro add-on: %s"
+msgstr "Proアドオン: %s"
+
+msgid "Proposal"
+msgstr "提案"
+
+msgid "Protected (Cart, Checkout, Account)"
+msgstr "保護済み (カート、チェックアウト、アカウント)"
+
+msgid "Purge All Page Cache"
+msgstr "すべてのページキャッシュを削除"
+
+msgid "Purge Cloudflare Edge Cache"
+msgstr "Cloudflare Edgeキャッシュを削除"
+
+msgid "Purge This Page Cache"
+msgstr "このページのキャッシュを削除"
+
+msgid "Query string is not in the normalized tracking allowlist."
+msgstr "クエリ文字列が正規化されたトラッキング許可リストにありません。"
+
+msgid "Quick Actions"
+msgstr "クイックアクション"
+
+msgid "RSS Feeds are disabled on this site."
+msgstr "このサイトではRSSフィードが無効になっています。"
+
+msgid "Rate"
+msgstr "評価"
+
+msgid "Re-order and group CSS/JS by dependency for optimal loading sequence"
+msgstr "最適な読み込み順序のため、依存関係に基づいてCSS/JSを並べ替え・グループ化"
+
+msgid "Read X-VNSPO-Cache from anonymous HEAD response."
+msgstr "匿名HEADレスポンスからX-VNSPO-Cacheを読み取る。"
+
+msgid "Ready (No-cache rules active)"
+msgstr "準備完了 (ノーキャッシュルール有効)"
+
+msgid "Real Homepage Speed (TTFB)"
+msgstr "ホームページの実際の速度 (TTFB)"
+
+msgid "Real Site Speed (Multi-Page TTFB)"
+msgstr "サイトの実際の速度 (マルチページ TTFB)"
+
+msgid "Recent Activity"
+msgstr "最近のアクティビティ"
+
+msgid "Recommended Setup"
+msgstr "推奨設定"
+
+msgid "Recommended safe optimizations enabled"
+msgstr "推奨される安全な最適化が有効"
+
+msgid "Recommended setup applied"
+msgstr "推奨設定を適用しました"
+
+msgid "Reload preview"
+msgstr "プレビューを再読み込み"
+
+msgid "Remove Gutenberg block library CSS if using Page Builder"
+msgstr "ページビルダーを使用している場合、GutenbergブロックライブラリのCSSを削除"
+
+msgid "Remove Shortlink, RSD, WLW manifest, and Windows Live Writer tags"
+msgstr "Shortlink、RSD、WLW manifest、Windows Live Writerタグを削除"
+
+msgid "Remove Unused CSS (RUCSS)"
+msgstr "未使用のCSSを削除 (RUCSS)"
+
+msgid "Remove auto-drafts periodically"
+msgstr "自動下書きを定期的に削除"
+
+msgid "Remove dashicons.min.css from frontend"
+msgstr "フロントエンドからdashicons.min.cssを削除"
+
+msgid "Remove legacy jQuery migration script"
+msgstr "レガシーなjQuery移行スクリプトを削除"
+
+msgid "Remove server signature from HTTP headers"
+msgstr "HTTPヘッダーからサーバー署名を削除"
+
+msgid "Remove unused CSS rules from stylesheets to reduce file size"
+msgstr "ファイルサイズを削減するため、スタイルシートから未使用のCSSルールを削除"
+
+msgid "Remove whitespace and HTML comments from page output"
+msgstr "ページ出力から空白とHTMLコメントを削除"
+
+msgid "Remove wp-emoji.js from frontend to save bandwidth"
+msgstr "帯域幅を節約するため、フロントエンドからwp-emoji.jsを削除"
+
+msgid "Replace Google Maps with clickable preview"
+msgstr "Google Mapsをクリック可能なプレビューに置き換え"
+
+msgid "Replace iframes with clickable preview thumbnail (privacy-enhanced)"
+msgstr "iframeをクリック可能なプレビューサムネイルに置き換え (プライバシー強化)"
+
+msgid "Review drafts"
+msgstr "下書きをレビュー"
+
+msgid "Review manually; no plugin settings are changed."
+msgstr "手動で確認してください。プラグインの設定は変更されません。"
+
+msgid "Review sharing settings"
+msgstr "共有設定を確認"
+
+msgid "Review the plugins listed below for overlapping features. VNSPO only yields page-cache ownership when a supported page-cache plugin is active; it does not deactivate or delete other plugins."
+msgstr "重複する機能がないか、以下のプラグインを確認してください。VNSPOは、サポートされているページキャッシュプラグインが有効な場合にのみページキャッシュの所有権を譲ります。他のプラグインを無効化または削除することはありません。"
+
+msgid "Revoke and disconnect this site"
+msgstr "サイトの登録解除と切断"
+
+msgid "Runs on this hosting"
+msgstr "このホスティングで実行中"
+
+msgid "SEO"
+msgstr "SEO"
+
+msgid "Safe 100%"
+msgstr "安全性 100%"
+
+msgid "Safety Shield"
+msgstr "セーフティシールド"
+
+msgid "Save community sharing choice"
+msgstr "コミュニティ共有設定を保存"
+
+msgid "Saved"
+msgstr "保存済み"
+
+msgid "Script & CSS Manager"
+msgstr "スクリプト＆CSSマネージャー"
+
+msgid "Search Console did not confirm this operation. Refresh its status and retry."
+msgstr "Search Consoleで操作を確認できませんでした。ステータスを更新して再試行してください。"
+
+msgid "Search Console is not configured on Edge yet."
+msgstr "Search ConsoleはまだEdgeで設定されていません。"
+
+msgid "Search Console is unavailable. Local optimization continues."
+msgstr "Search Consoleを利用できません。ローカルでの最適化を継続します。"
+
+msgid "Secure credential storage is unavailable on this server. Request a new pairing code after resolving the server configuration."
+msgstr "このサーバーでは安全な資格情報ストレージを利用できません。サーバー設定を解決した後、新しいペアリングコードをリクエストしてください。"
+
+msgid "Secure credential storage is unavailable. Enable PHP OpenSSL and configure WordPress authentication salts before pairing."
+msgstr "安全な資格情報ストレージを利用できません。ペアリングの前にPHP OpenSSLを有効にし、WordPressの認証用ソルトを設定してください。"
+
+msgid "Security"
+msgstr "セキュリティ"
+
+msgid "Security & Headers"
+msgstr "セキュリティとヘッダー"
+
+msgid "Select public media to share"
+msgstr "共有する公開メディアを選択"
+
+msgid "Self-host remote assets (fonts, icons) locally to eliminate external requests"
+msgstr "リモートアセット（フォント、アイコン）をローカルでセルフホストし、外部リクエストを排除します"
+
+msgid "Send cache-friendly headers for static HTML and edge accelerators"
+msgstr "静的HTMLとエッジアクセラレータ用にキャッシュフレンドリーなヘッダーを送信します"
+
+msgid "Separately allow VN-Nexus AI to analyze the plugin version, enabled optimization features, coarse performance metrics, and one-way theme/plugin fingerprints to return recommendations."
+msgstr "推奨事項を提示するため、VN-Nexus AIがプラグインのバージョン、有効な最適化機能、大まかなパフォーマンス指標、およびテーマ/プラグインの不可逆なフィンガープリントを分析することを個別に許可します。"
+
+msgid "Serve cached content immediately while fetching updates in background"
+msgstr "バックグラウンドで更新を取得している間、キャッシュされたコンテンツを即座に提供します"
+
+msgid "Set Cache-Control and Expires headers via .htaccess for static assets"
+msgstr ".htaccess経由で静的アセットのCache-ControlおよびExpiresヘッダーを設定します"
+
+msgid "Setting updated"
+msgstr "設定を更新しました"
+
+msgid "Settings saved"
+msgstr "設定を保存しました"
+
+msgid "Shared assets on this site"
+msgstr "このサイトの共有アセット"
+
+msgid "Sharing is off until an administrator opts in."
+msgstr "管理者がオプトインするまで共有はオフです。"
+
+msgid "Shop"
+msgstr "ショップ"
+
+msgid "Simultaneous preload requests (default: 3)"
+msgstr "同時プリロードリクエスト数（デフォルト: 3）"
+
+msgid "Smart Embeds"
+msgstr "スマート埋め込み"
+
+msgid "Smart Eyes"
+msgstr "スマートアイ"
+
+msgid "Smart Fonts (Local Google Fonts)"
+msgstr "スマートフォント（ローカルGoogleフォント）"
+
+msgid "Smart Head Cleanup"
+msgstr "スマートヘッドクリーンアップ"
+
+msgid "Smart Image CDN"
+msgstr "スマート画像CDN"
+
+msgid "Smart Maps (Click-to-Load)"
+msgstr "スマートマップ（クリックで読み込み）"
+
+msgid "Smart Prefetch"
+msgstr "スマートプリフェッチ"
+
+msgid "Smart WooCommerce"
+msgstr "スマート WooCommerce"
+
+msgid "Spam Comments"
+msgstr "スパムコメント"
+
+msgid "Speakable Schema"
+msgstr "Speakableスキーマ"
+
+msgid "Special handling for WooCommerce asset loading order"
+msgstr "WooCommerceのアセット読み込み順序の特別処理"
+
+msgid "Speculation Rules API"
+msgstr "Speculation Rules API"
+
+msgid "Speed Improvement"
+msgstr "速度向上"
+
+msgid "Stale-While-Revalidate"
+msgstr "Stale-While-Revalidate"
+
+msgid "Static Page Cache"
+msgstr "静的ページキャッシュ"
+
+msgid "Status / action"
+msgstr "ステータス / アクション"
+
+msgid "Support"
+msgstr "サポート"
+
+msgid "TTFB benchmark measured"
+msgstr "TTFBベンチマーク測定済み"
+
+msgid "TTFB:"
+msgstr "TTFB:"
+
+msgid "Telemetry consent"
+msgstr "テレメトリの同意"
+
+msgid "The Google Ads report budget is exhausted. Retry later."
+msgstr "Google Adsレポートの予算が使い果たされました。後で再試行してください。"
+
+msgid "The code expires after a short time and can be used once. It is sent directly from this server to Cloudflare over HTTPS."
+msgstr "コードは短時間で期限切れになり、1回のみ使用可能です。このサーバーからHTTPS経由でCloudflareに直接送信されます。"
+
+msgid "The inspection budget is exhausted. Use cached results and retry later."
+msgstr "検査バジェットを使い果たしました。キャッシュされた結果を使用し、後で再試行してください。"
+
+msgid "The map does not expose IP addresses, domains, or exact coordinates."
+msgstr "マップは IP アドレス、ドメイン、または正確な座標を公開しません。"
+
+msgid "The pairing code is invalid."
+msgstr "ペアリングコードが無効です。"
+
+msgid "The selected asset could not be read or hashed."
+msgstr "選択されたアセットを読み取ることができないか、ハッシュ化できませんでした。"
+
+msgid "The selected asset was not shared. Check the consent, file type, and Edge connection."
+msgstr "選択されたアセットは共有されませんでした。同意、ファイル形式、Edge 接続を確認してください。"
+
+msgid "The selected file must be a readable file inside wp-content."
+msgstr "選択されたファイルは wp-content 内の読み取り可能なファイルである必要があります。"
+
+msgid "The selected file must be between 1 byte and 5 MiB."
+msgstr "選択されたファイルは 1 バイトから 5 MiB の間である必要があります。"
+
+msgid "The selected public asset is verified and available through VN-Nexus Edge."
+msgstr "選択された公開アセットは検証済みで、VN-Nexus Edge を通じて利用可能です。"
+
+msgid "The server did not respond after 3 attempts. Image rewriting was paused automatically to protect the site."
+msgstr "3 回試行してもサーバーが応答しませんでした。サイト保護のため、画像の書き換えを自動的に一時停止しました。"
+
+msgid "The site credential could not be saved securely. Request a new pairing code after resolving the server storage issue."
+msgstr "サイトの認証情報を安全に保存できませんでした。サーバーのストレージ問題を解決した後、新しいペアリングコードをリクエストしてください。"
+
+msgid "The site credential was revoked in Cloudflare and removed locally."
+msgstr "サイトの認証情報が Cloudflare で取り消され、ローカルから削除されました。"
+
+msgid "This Edge credential is bound to a different site origin. Ask the Edge operator to review the site binding."
+msgstr "この Edge 認証情報は別のサイトオリジンに紐付けられています。Edge オペレーターにサイトの紐付けを確認するよう依頼してください。"
+
+msgid "This does not send page content, customer data, visitor identifiers, or raw plugin/theme names. AI processing is off until this box is selected; disabling it also clears cached remote recommendations."
+msgstr "ページ内容、顧客データ、訪問者識別子、または生のプラグイン/テーマ名は送信されません。このボックスを選択するまで AI 処理はオフになります。無効にすると、キャッシュされたリモート推奨事項も消去されます。"
+
+msgid "This indicates a local credential exists; it does not claim the Worker is currently reachable."
+msgstr "これはローカル認証情報が存在することを示しており、Worker が現在到達可能であることを保証するものではありません。"
+
+msgid "This site is not paired with Cloudflare Edge."
+msgstr "このサイトは Cloudflare Edge とペアリングされていません。"
+
+msgid "This site is paired with Cloudflare Edge. The credential is stored server-side."
+msgstr "このサイトは Cloudflare Edge とペアリングされています。認証情報はサーバー側に保存されています。"
+
+msgid "This workspace changed during unlink. Reload and retry from AloNet."
+msgstr "リンク解除中にワークスペースが変更されました。再読み込みして AloNet から再試行してください。"
+
+msgid "Tools"
+msgstr "ツール"
+
+msgid "Tools & SEO"
+msgstr "ツールと SEO"
+
+msgid "Track and log 404 errors for analysis"
+msgstr "分析のために 404 エラーを追跡およびログ記録"
+
+msgid "Tracking query was stripped from probe; status reflects canonical URL."
+msgstr "追跡クエリがプローブから削除されました。ステータスは正規 URL を反映しています。"
+
+msgid "Transients"
+msgstr "トランジェント"
+
+msgid "Trashed Comments"
+msgstr "ゴミ箱のコメント"
+
+msgid "Trashed Posts"
+msgstr "ゴミ箱の投稿"
+
+msgid "URL Inspection"
+msgstr "URL 検査"
+
+msgid "URLs to preload per batch (default: 10)"
+msgstr "1バッチあたりにプリロードする URL 数 (デフォルト: 10)"
+
+msgid "Unauthorized"
+msgstr "認証されていません"
+
+msgid "Uncached Origin TTFB exceeds 600 ms — enable Preload Queue so first-time visitors hit warm cache."
+msgstr "キャッシュされていないオリジンの TTFB が 600 ms を超えています。初回訪問者がウォームキャッシュにヒットするように、プリロードキューを有効にしてください。"
+
+msgid "Unlink this AloNet workspace"
+msgstr "この AloNet ワークスペースのリンクを解除"
+
+msgid "Unload WooCommerce scripts and styles on non-shop pages"
+msgstr "ショップ以外のページで WooCommerce のスクリプトとスタイルをアンロードする"
+
+msgid "Use CSS content-visibility:auto to skip rendering off-screen elements"
+msgstr "CSS の content-visibility:auto を使用して画面外要素のレンダリングをスキップする"
+
+msgid "Use native lazy loading with IntersectionObserver fallback for older browsers"
+msgstr "ネイティブの遅延読み込みを使用し、古いブラウザ向けに IntersectionObserver フォールバックを使用する"
+
+msgid "Use property"
+msgstr "プロパティを使用"
+
+msgid "User avatar"
+msgstr "ユーザーアバター"
+
+msgid "VN Speed Optimizer"
+msgstr "VN Speed Optimizer"
+
+msgid "VN Speed Optimizer Settings"
+msgstr "VN Speed Optimizer 設定"
+
+msgid "VN Speed Optimizer optimizes website delivery and caching. By default, it does not collect or share any personal visitor data."
+msgstr "VN Speed Optimizer はウェブサイトの配信とキャッシュを最適化します。デフォルトでは、訪問者の個人データを収集または共有しません。"
+
+msgid "VN Speed Optimizer works locally without a paid license. Connecting VN-Nexus only enables managed policy sync, support diagnostics, and edge-assisted services when the site owner opts in."
+msgstr "VN Speed Optimizer は有料ライセンスなしでローカルで動作します。VN-Nexus への接続は、サイト所有者がオプトインした場合にのみ、管理ポリシーの同期、サポート診断、および Edge 支援サービスを有効にします。"
+
+msgid "VN Speed Optimizer — Consent for anonymous data sharing"
+msgstr "VN Speed Optimizer — 匿名データ共有への同意"
+
+msgid "VN Speed Optimizer — Edge network paused"
+msgstr "VN Speed Optimizer — Edge ネットワーク一時停止中"
+
+msgid "VN Speed Optimizer — Edge-powered performance"
+msgstr "VN Speed Optimizer — Edge によるパフォーマンス向上"
+
+msgid "VN Speed Optimizer: Autoptimize detected. Disable one of the plugins to avoid conflicts."
+msgstr "VN Speed Optimizer: Autoptimize が検出されました。競合を避けるために、いずれかのプラグインを無効にしてください。"
+
+msgid "VN Speed Optimizer: overlapping optimization plugins"
+msgstr "VN Speed Optimizer: 重複する最適化プラグイン"
+
+msgid "VN-Nexus Edge"
+msgstr "VN-Nexus Edge"
+
+msgid "VN-Nexus Edge Network"
+msgstr "VN-Nexus Edge ネットワーク"
+
+msgid "VN-Nexus Edge is a managed acceleration layer. This WordPress.org build does not require customers to enter Cloudflare account credentials, API tokens, R2 keys, KV IDs, or zone settings."
+msgstr "VN-Nexus Edge は管理された高速化レイヤーです。この WordPress.org ビルドでは、Cloudflare アカウントの認証情報、API トークン、R2 キー、KV ID、またはゾーン設定を入力する必要はありません。"
+
+msgid "Varnish Auto-Purge"
+msgstr "Varnish 自動パージ"
+
+msgid "Verified property"
+msgstr "検証済みプロパティ"
+
+msgid "Verifies header from an anonymous request; never guesses from PHP cache."
+msgstr "匿名リクエストからのヘッダーを検証します。PHP キャッシュから推測することはありません。"
+
+msgid "Verify and share selected file"
+msgstr "選択したファイルを検証して共有"
+
+msgid "Vietnamese"
+msgstr "ベトナム語"
+
+msgid "Viewport Images Priority (VPI)"
+msgstr "Viewport Images Priority (VPI)"
+
+msgid "Viewport Prefetch"
+msgstr "Viewport プリフェッチ"
+
+msgid "Visitor devices never participate in the network."
+msgstr "訪問者のデバイスがネットワークに参加することはありません。"
+
+msgid "Voice search optimization markup"
+msgstr "音声検索最適化マークアップ"
+
+msgid "Wait this many ms after hover before prefetching (default: 200)"
+msgstr "ホバー後、プリフェッチを開始するまでの待機ミリ秒数 (デフォルト: 200)"
+
+msgid "Waiting for Edge node distribution data."
+msgstr "Edge ノードの配信データを待機中。"
+
+msgid "Waiting for Smart Eyes RUM"
+msgstr "Smart Eyes RUM を待機中"
+
+msgid "Waiting for traffic"
+msgstr "トラフィックを待機中"
+
+msgid "Warm important pages gradually so repeat visitors hit hot cache sooner"
+msgstr "重要なページを段階的にウォームアップし、リピーターがより早くキャッシュを利用できるようにします"
+
+msgid "Warm up page cache by crawling your XML sitemap automatically"
+msgstr "XML サイトマップを自動的にクロールしてページキャッシュをウォームアップします"
+
+msgid "Warmup Cache Now"
+msgstr "今すぐキャッシュをウォームアップ"
+
+msgid "WebP Fallback"
+msgstr "WebP フォールバック"
+
+msgid "Website service status"
+msgstr "ウェブサイトのサービスステータス"
+
+msgid "When anonymous telemetry or Community Acceleration is enabled with administrator consent, only public static assets (CSS, JS, images, fonts) and aggregate performance metrics are processed. No personally identifiable information (PII) is collected or stored."
+msgstr "管理者の同意を得て匿名テレメトリまたは Community Acceleration が有効化されている場合、公開されている静的アセット (CSS、JS、画像、フォント) と集計されたパフォーマンス指標のみが処理されます。個人を特定できる情報 (PII) が収集または保存されることはありません。"
+
+msgid "WooCommerce Optimization"
+msgstr "WooCommerce 最適化"
+
+msgid "WooCommerce Safe Bypass:"
+msgstr "WooCommerce セーフバイパス:"
+
+msgid "Working..."
+msgstr "処理中..."
+
+msgid "World map with %d active community nodes"
+msgstr "%d 個のアクティブなコミュニティノードを表示した世界地図"
+
+msgid "World map with no live node locations reported yet"
+msgstr "ライブノードの場所がまだ報告されていない世界地図"
+
+msgid "X-Content-Type-Options"
+msgstr "X-Content-Type-Options"
+
+msgid "You are not allowed to manage Edge pairing."
+msgstr "Edge ペアリングを管理する権限がありません。"
+
+msgid "You are not allowed to manage this workspace."
+msgstr "このワークスペースを管理する権限がありません。"
+
+msgid "You do not have permission to access this page."
+msgstr "このページにアクセスする権限がありません。"
+
+msgid "YouTube Lazy Load"
+msgstr "YouTube 遅延読み込み"
+
+msgid "Your community sharing choice was confirmed by Cloudflare Edge."
+msgstr "コミュニティ共有の選択が Cloudflare Edge によって確認されました。"
+
+msgid "Zero-PHP (.htaccess)"
+msgstr "Zero-PHP (.htaccess)"
+
+msgid "Zero-PHP Hit Rate:"
+msgstr "Zero-PHP ヒット率:"
+
+msgid "original"
+msgstr "オリジナル"
+
+msgid "pages"
+msgstr "ページ"
+
+msgid "temporary preview"
+msgstr "一時プレビュー"
+

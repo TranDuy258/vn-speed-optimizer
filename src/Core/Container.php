@@ -79,6 +79,25 @@ class Container
     }
 
     /**
+     * Check if an abstract type is bound or resolved (PSR-11 compatible).
+     */
+    public function has($abstract)
+    {
+        if (isset($this->aliases[$abstract])) {
+            $abstract = $this->aliases[$abstract];
+        }
+        return isset($this->bindings[$abstract]) || isset($this->instances[$abstract]);
+    }
+
+    /**
+     * Alias of make() for PSR-11 compatibility.
+     */
+    public function get($abstract)
+    {
+        return $this->make($abstract);
+    }
+
+    /**
      * Get singleton instance
      */
     public static function getInstance()

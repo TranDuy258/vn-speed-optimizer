@@ -34,11 +34,6 @@ class AIServiceProvider extends ServiceProvider {
 
 	public function boot() {
 
-		// Keep review/rollback and opt-in admin integrations available independently
-		// from whether background AI optimization is enabled on this site.
-		(new \VNSPO\Services\AI\ReviewQueue())->boot();
-		(new \VNSPO\Services\Admin\SearchConsoleController())->boot();
-
 		self::ensureDefaultAiFlags();
 		$opts = \get_option( 'vnspo_options', array() );
 

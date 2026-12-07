@@ -3,7 +3,7 @@
  * Plugin Name: VN Speed Optimizer
  * Plugin URI: https://vn-nexus.com/vnspo-pro
  * Description: Local-first WordPress performance tools for page cache, asset optimization, lazy loading, and technical diagnostics.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: TranDuy258
  * Author URI: https://profiles.wordpress.org/tranduy258
  * License: GPL v2 or later
@@ -25,7 +25,7 @@ namespace {
     }
 
     // Plugin version
-    define('VNSPEED_VERSION', '1.2.0');
+    define('VNSPEED_VERSION', '1.2.1');
 
     // Edge API URL (configurable)
     if (! defined('VNSPO_EDGE_API_URL')) {
@@ -458,7 +458,7 @@ namespace {
             'upload_max_width'       => 2560,
             'page_cache'             => 1,
             'browser_cache'          => 1,
-            'minify_html'            => 1,
+            'minify_html'            => 0,
             'font_display_swap'      => 1,
             'lazy_load'              => 1,
             'lazy_iframes'           => 1,
@@ -588,14 +588,71 @@ namespace {
         (new \VNSPO\Services\Optimization\System\HtaccessManager())->removeRules();
         \flush_rewrite_rules();
 
-        // Warm homepage cache non-blocking on activation so PageSpeed hits warm HTML immediately
-        if (function_exists('wp_remote_get')) {
-            \wp_remote_get(\home_url('/'), ['timeout' => 2, 'blocking' => false]);
-        }
         foreach (['vnspo_daily_maintenance', 'vnspo_hourly_event', 'vnspo_hive_mind_daily_tune'] as $hook) {
             \wp_clear_scheduled_hook($hook);
         }
     });
+
+    // Handle plugin-level EN/VI/DE/FR/ES/JA switcher and load bundled .mo translation fallback for direct ZIP installs.
+    add_action('init', function () {
+        $lang_map = array(
+            'en' => array('locale' => 'en_US', 'mo' => ''),
+            'vi' => array('locale' => 'vi',    'mo' => 'vn-speed-optimizer-vi.mo'),
+            'de' => array('locale' => 'de_DE', 'mo' => 'vn-speed-optimizer-de_DE.mo'),
+            'fr' => array('locale' => 'fr_FR', 'mo' => 'vn-speed-optimizer-fr_FR.mo'),
+            'es' => array('locale' => 'es_ES', 'mo' => 'vn-speed-optimizer-es_ES.mo'),
+            'ja' => array('locale' => 'ja',    'mo' => 'vn-speed-optimizer-ja.mo'),
+        );
+
+        if (\is_admin() && isset($_GET['vnspo_lang'], $_GET['_wpnonce']) && \current_user_can('manage_options')) {
+            $nonce = \sanitize_text_field(\wp_unslash($_GET['_wpnonce']));
+            $req_lang = \sanitize_key(\wp_unslash($_GET['vnspo_lang']));
+            if (\wp_verify_nonce($nonce, 'vnspo_switch_lang') && isset($lang_map[$req_lang])) {
+                \update_user_meta(\get_current_user_id(), 'vnspo_admin_lang', $req_lang);
+                $redirect_url = \remove_query_arg(array('vnspo_lang', '_wpnonce'));
+                \wp_safe_redirect($redirect_url ? $redirect_url : \admin_url('admin.php?page=vn-speed-optimizer'));
+                exit;
+            }
+        }
+
+        $forced_lang = (\is_admin() && \function_exists('get_current_user_id') && \get_current_user_id() > 0)
+            ? (string) \get_user_meta(\get_current_user_id(), 'vnspo_admin_lang', true)
+            : '';
+
+        $active_wp_locale = \function_exists('determine_locale') ? (string) \determine_locale() : (string) \get_locale();
+
+        if ('en' === $forced_lang) {
+            \unload_textdomain('vn-speed-optimizer');
+            return;
+        }
+
+        if (isset($lang_map[$forced_lang]) && '' !== $lang_map[$forced_lang]['mo']) {
+            $forced_mo = VNSPEED_PATH . 'languages/' . $lang_map[$forced_lang]['mo'];
+            if (\is_file($forced_mo)) {
+                \unload_textdomain('vn-speed-optimizer');
+                \load_textdomain('vn-speed-optimizer', $forced_mo, $active_wp_locale);
+                return;
+            }
+        }
+
+        $locale = \function_exists('determine_locale') ? \determine_locale() : \get_locale();
+        $wp_lang_mo = \defined('WP_LANG_DIR')
+            ? WP_LANG_DIR . '/plugins/vn-speed-optimizer-' . \sanitize_file_name((string) $locale) . '.mo'
+            : '';
+        if ($wp_lang_mo && \is_file($wp_lang_mo)) {
+            return;
+        }
+        $mo_file = VNSPEED_PATH . 'languages/vn-speed-optimizer-' . \sanitize_file_name((string) $locale) . '.mo';
+        if (!\is_file($mo_file)) {
+            $short = substr((string) $locale, 0, 2);
+            if (isset($lang_map[$short]) && '' !== $lang_map[$short]['mo']) {
+                $mo_file = VNSPEED_PATH . 'languages/' . $lang_map[$short]['mo'];
+            }
+        }
+        if (\is_file($mo_file)) {
+            \load_textdomain('vn-speed-optimizer', $mo_file, (string) $locale);
+        }
+    }, 1);
 
     // Daily maintenance
     add_action('vnspo_daily_maintenance', function () {

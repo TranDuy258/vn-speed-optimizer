@@ -1592,6 +1592,48 @@ class OptionsRegistry
 			'label'   => 'Stale-While-Revalidate',
 			'desc'    => 'Serve stale content while revalidating in background (faster perceived load).',
 		),
+		'disable_xmlrpc' => array(
+			'default' => false,
+			'type'    => 'bool',
+			'risk'    => 'safe',
+			'tab'     => 'cleanup',
+			'label'   => 'Disable XML-RPC',
+			'desc'    => 'Block XML-RPC pingbacks and trackbacks for security.',
+		),
+		'google_maps_lazy' => array(
+			'default' => false,
+			'type'    => 'bool',
+			'risk'    => 'safe',
+			'tab'     => 'media',
+			'label'   => 'Smart Maps (Click-to-Load)',
+			'desc'    => 'Replace Google Maps embeds with clickable preview.',
+		),
+		'html_cache_headers' => array(
+			'default' => false,
+			'type'    => 'bool',
+			'risk'    => 'safe',
+			'tab'     => 'cloud',
+			'label'   => 'Edge Cache Headers',
+			'desc'    => 'Send cache-friendly headers for static HTML and edge accelerators.',
+		),
+		'vnspeed_edge_metrics_consent' => array(
+			'default'    => false,
+			'type'       => 'bool',
+			'risk'       => 'safe',
+			'tab'        => 'community',
+			'standalone' => true,
+			'label'      => 'Speed Radar (Opt-in)',
+			'desc'       => 'Opt in to fetch aggregate Edge PoP metrics.',
+		),
+		'community_threat_shield_enabled' => array(
+			'default'    => false,
+			'type'       => 'bool',
+			'risk'       => 'safe',
+			'tab'        => 'community',
+			'standalone' => true,
+			'label'      => 'Community Threat Shield',
+			'desc'       => 'Opt in to receive community-verified malicious IP blocklist updates.',
+		),
 	);
 
 	/**

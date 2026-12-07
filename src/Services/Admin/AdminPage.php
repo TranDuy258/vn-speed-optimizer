@@ -67,6 +67,7 @@ class AdminPage
             'htaccess_expires',
             'htaccess_etag',
             'woo_optimize',
+            'security_headers_enabled',
         );
 
         $registry = OptionsRegistry::all();
@@ -301,9 +302,9 @@ class AdminPage
             $has_edge_cred = '' !== (string) \get_option('vnspeed_edge_site_credential', '');
             $is_opt_in = 1 === $value;
 
-            // Opt-in is fail-closed: do not enable local sharing until Edge confirms it.
-            if ($is_opt_in && !$has_edge_cred) {
-                \wp_send_json_error(array('message' => __('Pair this site with Cloudflare Edge before enabling community sharing.', 'vn-speed-optimizer')));
+            // Asset sharing still requires Edge pairing; public metrics radar can be toggled independently.
+            if ($is_opt_in && 'vnspeed_edge_asset_consent' === $option && !$has_edge_cred) {
+                \wp_send_json_error(array('message' => __('Pair this site with Cloudflare Edge before enabling community asset sharing.', 'vn-speed-optimizer')));
             }
 
             if ('vnspeed_edge_metrics_consent' === $option) {
@@ -356,7 +357,7 @@ class AdminPage
         }
 
         $allowed_options = array_fill_keys(
-            array('vnspeed_edge_metrics_consent', 'vnspeed_edge_asset_consent'),
+            array('vnspeed_edge_metrics_consent', 'vnspeed_edge_asset_consent', 'community_threat_shield_enabled'),
             true
         );
         foreach (OptionsRegistry::all() as $registered_option => $definition) {
@@ -374,6 +375,9 @@ class AdminPage
 
         // Handle special options & keep community opt-in state mirrored cleanly
         $options[$option] = $value;
+        if ('security_headers_enabled' === $option) {
+            $options['smart_security_headers'] = $value;
+        }
         \update_option('vnspo_options', $options);
 
         if (in_array($option, array('vnspeed_edge_metrics_consent', 'vnspeed_edge_asset_consent', 'community_acceleration', 'community_cdn'), true)) {
@@ -777,6 +781,7 @@ class AdminPage
         foreach ($this->getScoreOptionKeys() as $key) {
             $all_settings[$key] = 1;
         }
+        $all_settings['smart_security_headers'] = 1;
 
         \update_option('vnspo_options', $all_settings);
         \do_action('vnspo_flush_cache');
@@ -1183,19 +1188,25 @@ class AdminPage
         $cache_dir   = $upload_dir['basedir'] . '/vnspo-cache/';
         $cache_count = is_dir($cache_dir) ? count(glob($cache_dir . '*.html')) : 0;
 
-        global $wpdb;
-        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only query trên information_schema, không có input.
-        $db_size = $wpdb->get_var("SELECT ROUND(SUM(data_length) / 1024 / 1024, 2) FROM information_schema.tables WHERE table_schema = DATABASE()");
-        if (!$db_size) $db_size = 0;
+        $db_size = $this->getDatabaseSizeMb();
 
         $eyes_active = class_exists('VNSPO\\Services\\AI\\SmartEyes') && (bool) \get_option('vnspo_smart_eyes_enabled');
         $plugin_header = function_exists('get_file_data')
             ? \get_file_data(VNSPEED_PLUGIN_FILE, array('Version' => 'Version'), 'plugin')
             : array();
         $display_version = ! empty($plugin_header['Version']) ? $plugin_header['Version'] : '1.2.0';
-        $admin_locale = function_exists('get_user_locale') ? \get_user_locale() : \determine_locale();
-        $language_code = 0 === strpos((string) $admin_locale, 'vi') ? 'VI' : 'EN';
-        $language_label = 'VI' === $language_code ? __('Vietnamese', 'vn-speed-optimizer') : __('English', 'vn-speed-optimizer');
+        $supported_langs = array('en', 'vi', 'de', 'fr', 'es', 'ja');
+        $forced_lang = (\function_exists('get_current_user_id') && \get_current_user_id() > 0)
+            ? (string) \get_user_meta(\get_current_user_id(), 'vnspo_admin_lang', true)
+            : '';
+        if (in_array($forced_lang, $supported_langs, true)) {
+            $language_code = strtoupper($forced_lang);
+        } else {
+            $admin_locale = function_exists('get_user_locale') ? \get_user_locale() : \determine_locale();
+            $short_loc = substr(strtolower((string) $admin_locale), 0, 2);
+            $language_code = in_array($short_loc, $supported_langs, true) ? strtoupper($short_loc) : 'EN';
+        }
+        $lang_base_url = \admin_url('admin.php?page=vn-speed-optimizer&tab=' . rawurlencode($active_tab));
         $community_enabled = ! empty($options['vnspeed_edge_asset_consent']);
         $edge_connected = (bool) \get_option('vnspo_gateway_registered', false);
         $external_connections_enabled = $community_enabled
@@ -1247,9 +1258,14 @@ class AdminPage
     </div>
     <div class="vnspo-header-actions">
         <span class="vnspo-version-badge">v<?php echo esc_html($display_version); ?></span>
-        <span class="vnspo-language-switch" role="group" aria-label="<?php echo esc_attr__('Admin language', 'vn-speed-optimizer'); ?>" title="<?php echo esc_attr__('Change the WordPress user language in your profile', 'vn-speed-optimizer'); ?>">
-            <a class="<?php echo 'EN' === $language_code ? 'is-active' : ''; ?>"<?php echo 'EN' === $language_code ? ' aria-current="true"' : ''; ?> href="<?php echo esc_url($profile_url); ?>">EN</a>
-            <a class="<?php echo 'VI' === $language_code ? 'is-active' : ''; ?>"<?php echo 'VI' === $language_code ? ' aria-current="true"' : ''; ?> href="<?php echo esc_url($profile_url); ?>">VI</a>
+        <span class="vnspo-language-switch" role="group" aria-label="<?php echo esc_attr__('Admin language', 'vn-speed-optimizer'); ?>" title="<?php echo esc_attr__('Switch plugin interface language', 'vn-speed-optimizer'); ?>">
+            <?php foreach ($supported_langs as $lang_slug) :
+                $lang_upper = strtoupper($lang_slug);
+                $is_cur_lang = $lang_upper === $language_code;
+                $switch_url = \wp_nonce_url(\add_query_arg('vnspo_lang', $lang_slug, $lang_base_url), 'vnspo_switch_lang');
+            ?>
+                <a class="<?php echo $is_cur_lang ? 'is-active' : ''; ?>"<?php echo $is_cur_lang ? ' aria-current="true"' : ''; ?> href="<?php echo esc_url($switch_url); ?>"><?php echo esc_html($lang_upper); ?></a>
+            <?php endforeach; ?>
         </span>
         <button type="button" class="vnspo-btn-ghost" id="btn-clear-cache" title="Clear Cache">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
@@ -1271,7 +1287,7 @@ $navigation_groups = array(
     'media'         => array('label' => __('Media', 'vn-speed-optimizer'), 'default' => 'media', 'tabs' => array('media')),
     'images'        => array('label' => __('Image Optimizer', 'vn-speed-optimizer'), 'default' => 'images', 'tabs' => array('images')),
     'compatibility' => array('label' => __('Compatibility', 'vn-speed-optimizer'), 'default' => 'cleanup', 'tabs' => array('cleanup', 'security', 'advanced')),
-    'cloudflare'    => array('label' => __('Edge services', 'vn-speed-optimizer'), 'default' => 'cloudflare', 'tabs' => array('cloudflare', 'ai')),
+    'cloudflare'    => array('label' => __('Edge services', 'vn-speed-optimizer'), 'default' => 'cloudflare', 'tabs' => array('cloudflare')),
     'community'     => array('label' => __('Community', 'vn-speed-optimizer'), 'default' => 'community', 'tabs' => array('community')),
     'alonet'        => array('label' => __('AloNet', 'vn-speed-optimizer'), 'default' => 'alonet', 'tabs' => array('alonet')),
     'tools'         => array('label' => __('Tools', 'vn-speed-optimizer'), 'default' => 'tools', 'tabs' => array('tools', 'database')),
@@ -1306,7 +1322,7 @@ foreach ($navigation_groups as $group_id => $group) {
                             $sub_url = admin_url('admin.php?page=vn-speed-optimizer&tab=' . $tab_id);
                         ?>
                             <a href="<?php echo esc_url($sub_url); ?>" role="menuitem" class="vnspo-tab-sublink <?php echo $active_tab === $tab_id ? 'active' : ''; ?>"<?php echo $active_tab === $tab_id ? ' aria-current="page"' : ''; ?>>
-                                <?php echo esc_html($tab_name); ?>
+                                <?php echo esc_html($this->tr($tab_name)); ?>
                             </a>
                         <?php endforeach; ?>
                     </div>
@@ -1329,7 +1345,7 @@ foreach ($navigation_groups as $group_id => $group) {
 <div class="vnspo-release-statuses" aria-label="<?php echo esc_attr__('Website service status', 'vn-speed-optimizer'); ?>">
     <div class="vnspo-release-status is-local"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><strong><?php echo esc_html__('Free core: Active locally', 'vn-speed-optimizer'); ?></strong></div>
     <div class="vnspo-release-status <?php /* translators: Dynamic value placeholder. */ echo $pro_active ? 'is-connected' : 'is-optional'; ?>"><span class="dashicons dashicons-admin-links" aria-hidden="true"></span><strong><?php echo esc_html(sprintf(__('Pro add-on: %s', 'vn-speed-optimizer'), $pro_active ? __('Active', 'vn-speed-optimizer') : __('Not connected', 'vn-speed-optimizer'))); ?></strong></div>
-    <div class="vnspo-release-status is-neutral"><span class="dashicons dashicons-translation" aria-hidden="true"></span><strong><?php /* translators: Dynamic value placeholder. */ echo esc_html(sprintf(__('Admin language: %s', 'vn-speed-optimizer'), $language_label)); ?></strong></div>
+    <div class="vnspo-release-status is-neutral"><span class="dashicons dashicons-translation" aria-hidden="true"></span><strong><?php /* translators: Dynamic value placeholder. */ echo esc_html(sprintf(__('Admin language: %s', 'vn-speed-optimizer'), $language_label ?? strtoupper(substr((string) determine_locale(), 0, 2)))); ?></strong></div>
 </div>
 
 <!-- PRODUCT CAPABILITIES: each community and AI status appears once -->
@@ -1879,6 +1895,21 @@ foreach ($navigation_groups as $group_id => $group) {
         }
     }
 
+    private function isVietnameseLocale()
+    {
+        if (\function_exists('get_current_user_id') && \get_current_user_id() > 0) {
+            $forced_lang = (string) \get_user_meta(\get_current_user_id(), 'vnspo_admin_lang', true);
+            if ('vi' === $forced_lang) {
+                return true;
+            }
+            if ('en' === $forced_lang) {
+                return false;
+            }
+        }
+        $locale = \function_exists('get_user_locale') ? \get_user_locale() : \determine_locale();
+        return 0 === \strpos((string) $locale, 'vi');
+    }
+
     private function tabPro($options)
     {
         unset($options);
@@ -1888,23 +1919,29 @@ foreach ($navigation_groups as $group_id => $group) {
             return (string) ob_get_clean();
         }
 
-        $locale = \function_exists('get_user_locale') ? \get_user_locale() : \determine_locale();
-        $is_vi  = 0 === \strpos((string) $locale, 'vi');
-        return $this->renderProComparisonAndPlans($is_vi);
+        return $this->renderProComparisonAndPlans($this->isVietnameseLocale());
     }
 
     /**
-     * Render availability notice for the planned Pro add-on.
+     * Render Pro add-on activation status and overview link.
      *
      * @param bool $is_vi Whether admin locale is Vietnamese.
      * @return string
      */
     private function renderProComparisonAndPlans($is_vi)
     {
-        $title = $is_vi ? 'Gói Pro chưa được phát hành' : 'Pro add-on is not available yet';
-        $message = $is_vi
-            ? 'Bản Pro đang được phát triển. Giá, tính năng và thời điểm phát hành chưa được công bố trong plugin này.'
-            : 'The Pro add-on is in development. Pricing, features, and release timing are not published in this plugin.';
+        $is_pro_active = (bool) \apply_filters('vnspo_is_pro_active', false);
+        if ($is_pro_active) {
+            $title = $is_vi ? 'Gói Pro đang hoạt động' : 'Pro add-on is active';
+            $message = $is_vi
+                ? 'License Pro đã được kích hoạt trên website này. Các tính năng mở rộng (Bulk AVIF, RUCSS, Smart Delay JS, SEO & Ads Booster) đang sẵn sàng.'
+                : 'Your Pro license is active on this website. Extended modules (Bulk AVIF, RUCSS, Smart Delay JS, SEO & Ads Booster) are enabled.';
+        } else {
+            $title = $is_vi ? 'Gói Pro chưa được kích hoạt' : 'Pro add-on is not activated';
+            $message = $is_vi
+                ? 'Website này đang chạy bản Free. Cài đặt add-on Pro và kích hoạt license để mở khóa Bulk AVIF, RUCSS, Smart Delay JS và SEO & Ads Booster.'
+                : 'This website is running the Free edition. Install the Pro add-on and activate a license to unlock Bulk AVIF, RUCSS, Smart Delay JS, and SEO & Ads Booster.';
+        }
         $product_url = 'https://vn-nexus.com/vnspo-pro';
 
         ob_start();
@@ -1912,10 +1949,19 @@ foreach ($navigation_groups as $group_id => $group) {
         <section class="vnspo-release-plans" aria-labelledby="vnspo-plans-title">
             <h2 id="vnspo-plans-title"><?php echo esc_html($title); ?></h2>
             <p><?php echo esc_html($message); ?></p>
-            <p><a class="button button-secondary" href="<?php echo esc_url($product_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($is_vi ? 'Xem thông tin phát hành' : 'Check release information'); ?></a></p>
+            <p><a class="button button-secondary" href="<?php echo esc_url($product_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($is_vi ? 'Xem thông tin gói Pro' : 'Explore VNSPO Pro'); ?></a></p>
         </section>
         <?php
         return (string) ob_get_clean();
+    }
+
+    private function tr($text)
+    {
+        $text = (string) $text;
+        if ('' !== $text && \function_exists('translate')) {
+            return (string) \translate($text, 'vn-speed-optimizer');
+        }
+        return $text;
     }
 
     private function toggleHtml($option, $label, $desc, $options)
@@ -1924,8 +1970,8 @@ foreach ($navigation_groups as $group_id => $group) {
         $id = 'opt-' . $option;
         return '<div class="vnspo-row">' .
             '<div class="vnspo-row-info">' .
-                '<label for="' . $id . '" class="vnspo-row-label">' . esc_html($label) . '</label>' .
-                '<span class="vnspo-row-desc">' . esc_html($desc) . '</span>' .
+                '<label for="' . $id . '" class="vnspo-row-label">' . esc_html($this->tr($label)) . '</label>' .
+                '<span class="vnspo-row-desc">' . esc_html($this->tr($desc)) . '</span>' .
             '</div>' .
             '<label class="vnspo-switch">' .
                 '<input type="checkbox" id="' . $id . '" class="vnspo-toggle-cb" data-option="' . esc_attr($option) . '" value="1" ' . $checked . '>' .
@@ -1940,8 +1986,8 @@ foreach ($navigation_groups as $group_id => $group) {
         $id = 'opt-' . $option;
         return '<div class="vnspo-row">' .
             '<div class="vnspo-row-info">' .
-                '<label for="' . $id . '" class="vnspo-row-label">' . esc_html($label) . '</label>' .
-                '<span class="vnspo-row-desc">' . esc_html($desc) . '</span>' .
+                '<label for="' . $id . '" class="vnspo-row-label">' . esc_html($this->tr($label)) . '</label>' .
+                '<span class="vnspo-row-desc">' . esc_html($this->tr($desc)) . '</span>' .
             '</div>' .
             '<input type="number" id="' . $id . '" name="vnspo_options[' . esc_attr($option) . ']" ' .
                 'value="' . esc_attr($value) . '" min="' . $min . '" max="' . $max . '" step="' . $step . '" ' .
@@ -1956,8 +2002,8 @@ foreach ($navigation_groups as $group_id => $group) {
         $id    = 'opt-' . $option;
         return '<div class="vnspo-row">' .
             '<div class="vnspo-row-info">' .
-                '<label for="' . $id . '" class="vnspo-row-label">' . esc_html($label) . '</label>' .
-                '<span class="vnspo-row-desc">' . esc_html($desc) . '</span>' .
+                '<label for="' . $id . '" class="vnspo-row-label">' . esc_html($this->tr($label)) . '</label>' .
+                '<span class="vnspo-row-desc">' . esc_html($this->tr($desc)) . '</span>' .
             '</div>' .
             '<input type="url" id="' . $id . '" name="vnspo_options[' . esc_attr($option) . ']" data-option="' . esc_attr($option) . '" ' .
                 'value="' . esc_attr($value) . '" placeholder="' . esc_attr($placeholder) . '" ' .
@@ -1974,7 +2020,7 @@ foreach ($navigation_groups as $group_id => $group) {
             '<div class="' . esc_attr($header_class) . '">' .
                 '<div class="vnspo-card-title-row">' .
                     '<div class="vnspo-card-icon">' . $icon_svg . '</div>' .
-                    '<h3 class="vnspo-card-title">' . esc_html($title) . '</h3>' .
+                    '<h3 class="vnspo-card-title">' . esc_html($this->tr($title)) . '</h3>' .
                 '</div>' .
                 $chevron .
             '</div>' .
@@ -2103,12 +2149,6 @@ foreach ($navigation_groups as $group_id => $group) {
             '<option value="maxresdefault"' . ($yt_quality === 'maxresdefault' ? ' selected' : '') . '>Max Resolution</option>' .
             '</select></div>';
 
-        $content .= '<div class="vnspo-section-title">Image Conversion</div>';
-        $content .= $this->toggleHtml('webp_converter', 'Auto WebP Conversion', 'Automatically convert uploads to WebP format', $options);
-        $content .= $this->toggleHtml('webp_auto_convert', 'Auto-Convert on Upload', 'Convert images to WebP immediately on media upload', $options);
-        $content .= $this->toggleHtml('webp_avif', 'AVIF Support', 'Also generate AVIF variants (better compression than WebP)', $options);
-        $content .= $this->toggleHtml('webp_backup', 'WebP Fallback', 'Fallback to original if WebP conversion fails', $options);
-
         $content .= '<div class="vnspo-section-title">Other Media</div>';
         $content .= $this->toggleHtml('smart_images', 'Smart Image Priority & Local WebP', 'Prioritize hero image (fetchpriority=high) and serve local .webp files when available on disk', $options);
         $content .= $this->toggleHtml('google_maps_lazy', 'Smart Maps (Click-to-Load)', 'Replace Google Maps with clickable preview', $options);
@@ -2187,14 +2227,16 @@ foreach ($navigation_groups as $group_id => $group) {
         }
         $scanner .= '</div>';
 
-        $settings  = '<div class="vnspo-section-title">' . esc_html__('Automatic WebP & AVIF Settings', 'vn-speed-optimizer') . '</div>';
-        $settings .= $this->toggleHtml('webp_converter', 'Auto WebP Conversion', 'Automatically convert uploads to WebP format', $options);
-        $settings .= $this->toggleHtml('webp_auto_convert', 'Auto-Convert on Upload', 'Convert images to WebP immediately on media upload', $options);
-        $settings .= $this->toggleHtml('webp_avif', 'AVIF Support', 'Also generate AVIF variants (better compression than WebP)', $options);
-        $settings .= $this->toggleHtml('webp_backup', 'WebP Fallback', 'Fallback to original if WebP conversion fails', $options);
+        if ($is_pro_licensed) {
+            $settings  = '<p style="margin:0;">' . esc_html__('Automatic WebP/AVIF conversion on upload, bulk compression, and frontend AVIF delivery are active via VNSPO Pro.', 'vn-speed-optimizer') . ' ';
+            $settings .= '<a href="' . esc_url(admin_url('admin.php?page=vn-speed-optimizer&tab=pro')) . '">' . esc_html__('Configure in Pro Engine →', 'vn-speed-optimizer') . '</a></p>';
+        } else {
+            $settings  = '<p style="margin:0;">' . esc_html__('The Free edition provides manual per-image scanning and compression above. Automatic compression on upload, bulk library optimization, and AVIF generation require VNSPO Pro.', 'vn-speed-optimizer') . ' ';
+            $settings .= '<a href="' . esc_url('https://vn-nexus.com/vnspo-pro') . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Learn more about VNSPO Pro →', 'vn-speed-optimizer') . '</a></p>';
+        }
 
         return $this->card('Image Optimizer (Scanner & Compressor)', $icon, $scanner) .
-            $this->card('Image Format Settings', $icon, $settings);
+            $this->card('Automatic WebP & AVIF (Pro)', $icon, $settings);
     }
 
     private function tabCache($options)
@@ -2331,16 +2373,6 @@ foreach ($navigation_groups as $group_id => $group) {
         return $this->card('Advanced', $icon, $html);
     }
 
-    private function tabAi($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-        $content = '<p class="description">The WordPress.org package keeps optimization local. Advanced AI analysis is not included here; the review queue below remains available for changes that require administrator approval.</p>';
-        $content .= (new \VNSPO\Services\AI\ReviewQueue())->render();
-        $content .= (new \VNSPO\Services\Admin\SearchConsoleController())->render();
-
-        return $this->card('AI Optimization', $icon, $content);
-    }
-
     private function tabCloudflare($options)
     {
         $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
@@ -2385,6 +2417,7 @@ foreach ($navigation_groups as $group_id => $group) {
     private function getCommunityMeshStatus()
     {
         $default = array(
+            'opted_in'       => false,
             'online_nodes'   => 0,
             'edge_requests'  => null,
             'mesh_available' => false,
@@ -2395,12 +2428,11 @@ foreach ($navigation_groups as $group_id => $group) {
 
         $options = \get_option('vnspo_options', array());
         $opted_in = !empty($options['vnspeed_edge_metrics_consent'])
-            || !empty($options['vnspeed_edge_asset_consent'])
-            || (bool) \get_option('vnspeed_edge_metrics_consent', false)
-            || (bool) \get_option('vnspeed_edge_asset_consent', false);
+            || (bool) \get_option('vnspeed_edge_metrics_consent', false);
         if (!$opted_in) {
             return $default;
         }
+        $default['opted_in'] = true;
 
         $cached = \get_transient('vnspo_community_mesh_status_v3');
         if (is_array($cached) && !empty($cached['online_nodes']) && !empty($cached['edge_pops'])) {
@@ -2408,36 +2440,26 @@ foreach ($navigation_groups as $group_id => $group) {
         }
 
         $data = null;
-        if (class_exists('\VNSPO\Services\Cloud\LocalHubResponder')) {
-            \VNSPO\Services\Cloud\LocalHubResponder::registerLocalNodeHeartbeat(true);
-            $local_data = \VNSPO\Services\Cloud\LocalHubResponder::getMeshStatusPayload();
-            if (is_array($local_data) && !empty($local_data['online_peers'])) {
-                $data = $local_data;
-            }
-        }
-
-        if (!is_array($data)) {
-            $endpoint = (string) \apply_filters(
-                'vnspo_edge_endpoint',
-                \get_option('vnspo_edge_endpoint', 'https://vn-nexus.com')
-            );
-            $endpoint = rtrim($endpoint, '/');
-            if (!empty($endpoint)) {
-                $host = (string) \wp_parse_url($endpoint, PHP_URL_HOST);
-                if (!$host || !function_exists('gethostbyname') || @gethostbyname($host) !== $host) {
-                    $response = \wp_remote_get(
-                        $endpoint . '/api/v1/mesh/status',
-                        array(
-                            'timeout'   => 4,
-                            'sslverify' => true,
-                            'user-agent' => 'VN-Speed-Optimizer/' . (\defined('VNSPEED_VERSION') ? (string) VNSPEED_VERSION : '1.2.0'),
-                        )
-                    );
-                    if (!\is_wp_error($response) && 200 === (int) \wp_remote_retrieve_response_code($response)) {
-                        $decoded = json_decode((string) \wp_remote_retrieve_body($response), true);
-                        if (is_array($decoded)) {
-                            $data = $decoded;
-                        }
+        $endpoint = (string) \apply_filters(
+            'vnspo_edge_endpoint',
+            \get_option('vnspo_edge_endpoint', 'https://edge.vn-nexus.com')
+        );
+        $endpoint = rtrim($endpoint, '/');
+        if (!empty($endpoint)) {
+            $host = (string) \wp_parse_url($endpoint, PHP_URL_HOST);
+            if (!$host || !function_exists('gethostbyname') || @gethostbyname($host) !== $host) {
+                $response = \wp_remote_get(
+                    $endpoint . '/api/v1/mesh/status',
+                    array(
+                        'timeout'    => 4,
+                        'sslverify'  => true,
+                        'user-agent' => 'VN-Speed-Optimizer/' . (\defined('VNSPEED_VERSION') ? (string) VNSPEED_VERSION : '1.2.1'),
+                    )
+                );
+                if (!\is_wp_error($response) && 200 === (int) \wp_remote_retrieve_response_code($response)) {
+                    $decoded = json_decode((string) \wp_remote_retrieve_body($response), true);
+                    if (is_array($decoded)) {
+                        $data = $decoded;
                     }
                 }
             }
@@ -2519,6 +2541,18 @@ foreach ($navigation_groups as $group_id => $group) {
             'global' => array('lat' => 20.0, 'lon' => 0.0, 'label' => 'Global Edge'),
         );
 
+        // Public Cloudflare Data Center (IATA) coordinates for map pins (contains zero visitor/origin PII).
+        $colo_latlon = array(
+            'SIN' => array(1.35, 103.82), 'SGN' => array(10.82, 106.63), 'HAN' => array(21.03, 105.85),
+            'HKG' => array(22.31, 114.17), 'NRT' => array(35.76, 140.39), 'KIX' => array(34.43, 135.24),
+            'ICN' => array(37.46, 126.44), 'TPE' => array(25.08, 121.23), 'BKK' => array(13.69, 100.75),
+            'IAD' => array(38.95, -77.45), 'EWR' => array(40.69, -74.17), 'CMH' => array(40.00, -82.89),
+            'ATL' => array(33.64, -84.43), 'DFW' => array(32.90, -97.04), 'SJC' => array(37.36, -121.93),
+            'LAX' => array(33.94, -118.41), 'ORD' => array(41.97, -87.90), 'SEA' => array(47.45, -122.31),
+            'LHR' => array(51.47, -0.45),  'FRA' => array(50.03, 8.56),   'AMS' => array(52.31, 4.76),
+            'CDG' => array(49.01, 2.55),   'SYD' => array(-33.94, 151.18), 'BOM' => array(19.09, 72.87),
+        );
+
         // Merge Edge PoPs and Opt-in WordPress regions into unified global node list
         $unified_nodes = array();
         $total_hits_or_nodes = 0;
@@ -2528,6 +2562,10 @@ foreach ($navigation_groups as $group_id => $group) {
             if (!$colo || $cnt <= 0) continue;
             $lat = isset($pop['lat']) && is_numeric($pop['lat']) ? (float) $pop['lat'] : null;
             $lon = isset($pop['lon']) && is_numeric($pop['lon']) ? (float) $pop['lon'] : null;
+            if (($lat === null || $lon === null) && isset($colo_latlon[$colo])) {
+                $lat = $colo_latlon[$colo][0];
+                $lon = $colo_latlon[$colo][1];
+            }
             $country = isset($pop['country']) ? strtoupper((string) $pop['country']) : '';
             $city = isset($pop['city']) ? (string) $pop['city'] : '';
             $has_coordinates = $lat !== null && $lon !== null
@@ -2589,14 +2627,21 @@ foreach ($navigation_groups as $group_id => $group) {
                     <h3 id="vnspo-node-map-title"><?php echo esc_html__('Global Node Distribution', 'vn-speed-optimizer'); ?></h3>
                     <span>
                         <?php
-                        /* translators: 1: number of peers, 2: number of Edge PoP requests */
-                        echo !isset($mesh_status['edge_requests'])
-                            /* translators: %s: number of registered peers. */
-                            ? esc_html(sprintf(__('%s registered peers; Edge PoP data unavailable', 'vn-speed-optimizer'), \number_format_i18n($display_peers)))
-                            : ($has_live_nodes
+                        $is_vi = function_exists('get_user_locale') && 0 === strpos((string) \get_user_locale(), 'vi');
+                        if (empty($mesh_status['opted_in']) && !$enabled) {
+                            echo esc_html($is_vi
+                                ? 'Chưa bật Speed Radar'
+                                : __('Speed Radar is off', 'vn-speed-optimizer'));
+                        } elseif (!isset($mesh_status['edge_requests']) || null === $mesh_status['edge_requests']) {
+                            echo esc_html($is_vi
+                                ? sprintf('%s node đã đăng ký • Không lấy được số liệu Edge', \number_format_i18n($display_peers))
+                                : sprintf(__('%s registered peers • Could not fetch Edge metrics', 'vn-speed-optimizer'), \number_format_i18n($display_peers)));
+                        } elseif ($has_live_nodes || 0 === $display_requests) {
                             /* translators: Dynamic value placeholder. */
-                            ? esc_html(sprintf(__('%1$s registered peers • %2$s Edge PoP requests', 'vn-speed-optimizer'), \number_format_i18n($display_peers), \number_format_i18n($display_requests)))
-                            : esc_html__('Node map', 'vn-speed-optimizer'));
+                            echo esc_html(sprintf(__('%1$s registered peers • %2$s Edge PoP requests', 'vn-speed-optimizer'), \number_format_i18n($display_peers), \number_format_i18n($display_requests)));
+                        } else {
+                            echo esc_html__('Node map', 'vn-speed-optimizer');
+                        }
                         ?>
                     </span>
                 </div>
@@ -2676,26 +2721,30 @@ foreach ($navigation_groups as $group_id => $group) {
             <div class="vnspo-community-layout">
 
                 <?php
-                $loc   = \function_exists('get_user_locale') ? \get_user_locale() : \determine_locale();
-                $is_vi = 0 === \strpos((string) $loc, 'vi');
+                $is_vi = $this->isVietnameseLocale();
                 ?>
                 <aside class="vnspo-community-panel vnspo-community-privacy">
                     <h3><?php echo esc_html($is_vi ? 'Tùy chọn chia sẻ cộng đồng' : __('Community sharing choices', 'vn-speed-optimizer')); ?></h3>
 
                     <div class="vnspo-community-toggle-box" style="margin-bottom: 14px;">
                         <?php
-                        $metrics_title = $is_vi ? 'Chia sẻ số liệu hiệu năng tổng hợp' : 'Share aggregate performance metrics';
-                        $metrics_desc  = $is_vi ? 'RUM cục bộ cần được bật riêng. Khi bật quyền chia sẻ này và ghép nối Edge, plugin chỉ gửi tối đa một số liệu LCP cấp website mỗi ngày. Edge nhận phiên bản plugin, mã site ghép nối và metadata kết nối thông thường, kể cả IP máy chủ gốc; không nhận URL, nội dung trang, dữ liệu khách hàng hay IP khách truy cập.' : 'Local RUM must be enabled separately. With this sharing consent and Edge pairing, the plugin sends at most one site-level LCP summary per day. Edge receives the plugin version, paired-site reference, and ordinary connection metadata including the origin server IP; it does not receive URLs, page content, customer data, or visitor IPs.';
                         $rum_title     = $is_vi ? 'Thu thập số liệu hiệu năng cục bộ' : 'Collect local performance samples';
                         $rum_desc      = $is_vi ? 'Tắt mặc định. Khi bật, trình duyệt gửi các mẫu hiệu năng đã cấu hình về website này để hiển thị trong quản trị; plugin không lưu URL. Chia sẻ số liệu cấp website với Edge cần bật quyền riêng bên dưới.' : 'Off by default. When enabled, configured performance samples are sent to this site for the admin dashboard; URLs are not stored. Sharing site-level metrics with Edge requires the separate consent below.';
-                        $asset_title   = $is_vi ? 'Cho phép chia sẻ tài nguyên tĩnh công khai' : 'Allow public asset sharing';
-                        $asset_desc    = $is_vi ? 'Sau khi bật, hãy chọn riêng từng ảnh raster hoặc tệp WOFF2 công khai mà bạn có quyền phân phối. Plugin chỉ tải các tệp đã chọn lên VN-Nexus Edge; không chia sẻ HTML, cookie, dữ liệu riêng tư hay tài nguyên từ trình duyệt khách.' : 'After enabling this permission, select each public raster image or WOFF2 file you have the right to redistribute. The plugin uploads only selected files to VN-Nexus Edge. It does not share HTML, cookies, private data, or visitor-browser resources.';
+                        $metrics_title = $is_vi ? 'Speed Radar (Số liệu Edge công khai & Telemetry)' : 'Speed Radar (Public Edge Metrics & Telemetry)';
+                        $metrics_desc  = $is_vi ? 'Mặc định tắt. Khi bật, dashboard đọc số liệu Edge PoP công khai từ Edge; việc gửi telemetry cấp website (tối đa 1 mẫu LCP/ngày, không có URL/PII) yêu cầu ghép nối Edge riêng và chỉ tính là đã gửi khi Edge xác nhận. Có thể tắt bất cứ lúc nào.' : 'Off by default. When enabled, the dashboard reads public Edge PoP totals; sending site-level telemetry (at most one LCP summary per day, zero URLs/PII) requires separate Edge pairing and is only counted after Edge confirmation.';
+                        $shield_title  = $is_vi ? 'Community Threat Shield (Lá chắn WAF Cộng đồng)' : 'Community Threat Shield (Crowdsourced WAF)';
+                        $shield_bl     = \get_transient('vnspo_community_threat_blacklist');
+                        $shield_active = !empty($options['community_threat_shield_enabled']) && is_array($shield_bl) && !empty($shield_bl);
+                        $shield_state  = $shield_active
+                            ? ($is_vi ? ' [Đang tự chặn ' . count($shield_bl) . ' IP]' : ' [Active: ' . count($shield_bl) . ' IPs]')
+                            : '';
+                        $shield_desc   = $is_vi ? 'Mặc định tắt. Khi bật, website tải danh sách IP tấn công đã được xác thực từ Edge và chỉ gửi báo cáo IP khi phát hiện >= 5 lần đăng nhập sai trong 5 phút. Có thể tắt bất cứ lúc nào.' : 'Off by default. When enabled, the site fetches verified attacker IPs from Edge and reports an IP only after >= 5 failed logins within 5 minutes.';
                         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside toggleHtml().
                         echo $this->toggleHtml('rum_enabled', $rum_title, $rum_desc, $options);
                         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside toggleHtml().
                         echo $this->toggleHtml('vnspeed_edge_metrics_consent', $metrics_title, $metrics_desc, $options);
                         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside toggleHtml().
-                        echo $this->toggleHtml('vnspeed_edge_asset_consent', $asset_title, $asset_desc, $options);
+                        echo $this->toggleHtml('community_threat_shield_enabled', $shield_title . $shield_state, $shield_desc, $options);
                         ?>
                     </div>
                     <h3><?php echo esc_html($is_vi ? 'Quyền riêng tư mặc định' : __('Privacy by design', 'vn-speed-optimizer')); ?></h3>
@@ -2729,8 +2778,7 @@ foreach ($navigation_groups as $group_id => $group) {
         $content .= $this->toggleHtml('aeo_engine', 'AEO Answer Engine', 'AI-powered Quick Answers markup for search engines', $options);
         $content .= $this->toggleHtml('aeo_speakable', 'Speakable Schema', 'Voice search optimization markup', $options);
 
-        return $this->card('Tools & SEO', $icon, $content) .
-            $this->renderSettingsImporterCard();
+        return $this->card('Tools & SEO', $icon, $content);
     }
 
     /**
@@ -2738,8 +2786,7 @@ foreach ($navigation_groups as $group_id => $group) {
      */
     private function renderSettingsImporterCard()
     {
-        $locale = \function_exists('get_user_locale') ? \get_user_locale() : \determine_locale();
-        $is_vi  = 0 === \strpos((string) $locale, 'vi');
+        $is_vi  = $this->isVietnameseLocale();
         $icon   = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
 
         $title      = $is_vi ? 'Chuyển đổi cấu hình 1-Click từ Plugin Tăng tốc khác' : __('1-Click Switch from Other Speed Plugins', 'vn-speed-optimizer');
@@ -2759,6 +2806,23 @@ foreach ($navigation_groups as $group_id => $group) {
         $importer_html .= '</div>';
 
         return $this->card($title, $icon, $importer_html);
+    }
+
+    /**
+     * Get cached database size in MB (5-minute transient to avoid repeated information_schema scans).
+     */
+    private function getDatabaseSizeMb()
+    {
+        $cached = \get_transient('vnspo_db_size_mb_v1');
+        if (false !== $cached && is_numeric($cached)) {
+            return (float) $cached;
+        }
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only aggregate cached via transient.
+        $db_size = $wpdb->get_var("SELECT ROUND(SUM(data_length) / 1024 / 1024, 2) FROM information_schema.tables WHERE table_schema = DATABASE()");
+        $val = $db_size ? (float) $db_size : 0.0;
+        \set_transient('vnspo_db_size_mb_v1', $val, 5 * MINUTE_IN_SECONDS);
+        return $val;
     }
 
     /**
@@ -3056,10 +3120,7 @@ foreach ($navigation_groups as $group_id => $group) {
         $cache_file_status = __('Off', 'vn-speed-optimizer');
     }
 
-    global $wpdb;
-    // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only query
-    $db_size = $wpdb->get_var("SELECT ROUND(SUM(data_length) / 1024 / 1024, 2) FROM information_schema.tables WHERE table_schema = DATABASE()");
-    if (!$db_size) $db_size = 0;
+    $db_size = $this->getDatabaseSizeMb();
     $db_cleaned_mb = (float) \get_option('vnspo_db_cleaned_mb', 0);
 
     $rum_lcp_ms = (int) \get_option('vnspo_rum_lcp_ms', 0);
@@ -3131,17 +3192,28 @@ foreach ($navigation_groups as $group_id => $group) {
             </div>
             <div class="vnspo-card-glass-body" style="font-size: 0.875rem; line-height: 1.7;">
                 <div><strong><?php echo esc_html__('Edge service status:', 'vn-speed-optimizer'); ?></strong>
-                    <?php if ($community_on) : ?>
-                        <?php /* translators: Dynamic value placeholder. */ echo esc_html(sprintf(__('%s online nodes', 'vn-speed-optimizer'), \number_format_i18n((int) $mesh_status['online_nodes']))); ?>
-                    <?php else : ?>
+                    <?php if (!$community_on) : ?>
                         <?php echo esc_html__('Off (Opt-in required)', 'vn-speed-optimizer'); ?>
+                    <?php elseif (empty($mesh_status['mesh_available'])) : ?>
+                        <?php echo esc_html__('Edge metrics unavailable', 'vn-speed-optimizer'); ?>
+                    <?php else : ?>
+                        <?php /* translators: 1: registered peers count, 2: edge PoP requests count */
+                        echo esc_html(sprintf(__('%1$s registered peers • %2$s Edge PoP requests', 'vn-speed-optimizer'), \number_format_i18n((int) $mesh_status['online_nodes']), \number_format_i18n((int) ($mesh_status['edge_pop_requests'] ?? 0)))); ?>
                     <?php endif; ?>
                 </div>
                 <div><strong><?php echo esc_html__('Edge Delivery:', 'vn-speed-optimizer'); ?></strong>
-                    <?php echo $pro_active
-                        ? esc_html__('Pro add-on installed; Edge delivery is not measured here.', 'vn-speed-optimizer')
-                        : esc_html__('Not measured', 'vn-speed-optimizer'); ?>
+                    <?php echo esc_html__('Not measured', 'vn-speed-optimizer'); ?>
                 </div>
+                <?php if (empty($pro_licensed) && 'active' !== get_option('vnspo_pro_license_status', '')) : ?>
+                    <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--v-border, #e2e8f0);">
+                        <strong><?php echo esc_html__('Pro Add-on:', 'vn-speed-optimizer'); ?></strong>
+                        <?php if ($pro_active) : ?>
+                            <a href="<?php echo esc_url(admin_url('admin.php?page=vn-speed-optimizer&tab=pro')); ?>"><?php echo esc_html__('Installed — Activate License', 'vn-speed-optimizer'); ?></a>
+                        <?php else : ?>
+                            <a href="<?php echo esc_url('https://vn-nexus.com/vnspo-pro'); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Available (Bulk AVIF, Edge RUCSS, SEO & Ads Booster) →', 'vn-speed-optimizer'); ?></a>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
     </div>

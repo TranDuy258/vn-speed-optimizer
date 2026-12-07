@@ -20,6 +20,24 @@ class SecurityServiceProvider extends ServiceProvider {
 		$securityHeaders = new SecurityHeadersService();
 		$securityHeaders->boot();
 
+		$options = \get_option( 'vnspo_options', array() );
+		if ( \is_array( $options ) && ! empty( $options['disable_xmlrpc'] ) ) {
+			\add_filter( 'xmlrpc_enabled', '__return_false' );
+			\add_filter( 'xmlrpc_methods', '__return_empty_array' );
+			\add_filter( 'wp_headers', static function ( $headers ) {
+				if ( \is_array( $headers ) && isset( $headers['X-Pingback'] ) ) {
+					unset( $headers['X-Pingback'] );
+				}
+				return $headers;
+			} );
+			\add_action( 'init', static function () {
+				if ( \defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) {
+					\status_header( 403 );
+					exit( 'XML-RPC is disabled.' );
+				}
+			}, 0 );
+		}
+
 		$this->app->make( 'security.threat_shield' );
 	}
 }

@@ -26,7 +26,11 @@ class SecurityHeadersService {
      * Boot the service.
      */
     public function boot() {
-        if (!empty($this->options['security_headers_enabled'])) {
+        $enabled = array_key_exists('smart_security_headers', $this->options)
+            ? !empty($this->options['smart_security_headers'])
+            : !empty($this->options['security_headers_enabled']);
+
+        if ($enabled) {
             add_action('send_headers', [$this, 'addSecurityHeaders']);
         }
     }

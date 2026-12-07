@@ -302,10 +302,6 @@ class OptimizationServiceProvider extends ServiceProvider {
 			$this->app->make( \VNSPO\Services\Optimization\Rendering\NativeLazyRender::class );
 		}
 
-		if ( $config->isEnabled( 'interaction_delay_v2' ) || $config->isEnabled( 'enable_interaction_delay' ) ) {
-			$this->app->make( \VNSPO\Services\Optimization\Assets\InteractionDelay::class );
-		}
-
 		if ( $config->isEnabled( 'critical_css' ) ) {
 			$this->app->make( \VNSPO\Services\Optimization\Rendering\CriticalCSS::class );
 		}
@@ -398,6 +394,12 @@ class OptimizationServiceProvider extends ServiceProvider {
 
 		if ( function_exists( 'do_action' ) ) {
 			\do_action( 'vnspo_boot_pro_assets', $config );
+		}
+
+		if ( ( $config->isEnabled( 'interaction_delay_v2' ) || $config->isEnabled( 'enable_interaction_delay' ) )
+			&& ! \apply_filters( 'vnspo_enhanced_delay_js_active', false )
+		) {
+			$this->app->make( \VNSPO\Services\Optimization\Assets\InteractionDelay::class );
 		}
 
 		if ( $config->isEnabled( 'youtube_lazy' ) ) {
