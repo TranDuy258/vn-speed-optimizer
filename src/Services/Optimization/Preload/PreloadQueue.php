@@ -69,6 +69,10 @@ class PreloadQueue {
 	 * Ensure the preload queue table exists
 	 */
 	private function ensureQueueTable() {
+		if (function_exists('get_option') && get_option('vnspo_preload_queue_table_created')) {
+			return;
+		}
+
 		global $wpdb;
 
 		$table = $wpdb->prefix . 'vnspo_preload_queue';
@@ -124,6 +128,74 @@ class PreloadQueue {
 
 		// Option changes that affect sitemap
 		add_action('update_option_vnspo_options', [$this, 'onOptionsChange'], 10, 2);
+
+		// Auto-prioritize hot/slow RUM paths into PreloadQueue
+		add_action('vnspo_rum_path_recorded', [$this, 'onRumPathRecorded'], 10, 2);
+	}
+
+	/**
+	 * Compute adaptive batch size based on 1-minute server load average.
+	 */
+	public static function computeAdaptiveBatchSize($requested_batch, $load_1m = null) {
+		$batch = max(1, (int) $requested_batch);
+		if (null === $load_1m && function_exists('sys_getloadavg')) {
+			$loads = @sys_getloadavg();
+			$load_1m = (is_array($loads) && isset($loads[0])) ? (float) $loads[0] : 0.0;
+		}
+		$load = (float) ($load_1m ?? 0.0);
+		if ($load > 4.0) {
+			return 1;
+		}
+		if ($load > 2.5) {
+			return min(2, $batch);
+		}
+		return $batch;
+	}
+
+	/**
+	 * Decide whether the queue should back off after a slow or failed preload request.
+	 */
+	public static function shouldBackoffAfterRequest($elapsed_sec, $succeeded) {
+		return ! $succeeded || ((float) $elapsed_sec > 2.5);
+	}
+
+	/**
+	 * Enqueue top recorded RUM hot paths at highest preload priority (1).
+	 */
+	public function enqueueRumHotPaths($limit = 10) {
+		$hot = get_option('vnspo_rum_hot_paths', []);
+		if (!is_array($hot) || empty($hot)) {
+			return 0;
+		}
+		$paths = array_slice(array_keys($hot), 0, max(1, (int) $limit));
+		$urls  = [];
+		foreach ($paths as $path) {
+			if (is_string($path) && '' !== $path && '/' === $path[0]) {
+				$urls[] = home_url($path);
+			}
+		}
+		if (empty($urls)) {
+			return 0;
+		}
+		return $this->addUrls($urls, 1);
+	}
+
+	/**
+	 * Auto-queue hot or slow RUM paths when preloader is enabled.
+	 */
+	public function onRumPathRecorded($path, $sample = []) {
+		$options = get_option('vnspo_options', []);
+		if (empty($options['preloader_enabled'])) {
+			return 0;
+		}
+		$ttfb = (float) ($sample['ttfb'] ?? 0);
+		if ($ttfb < 600) {
+			return 0;
+		}
+		if (!is_string($path) || '' === $path || '/' !== $path[0]) {
+			return 0;
+		}
+		return $this->addUrls([home_url($path)], 1);
 	}
 
 	/**
@@ -357,8 +429,9 @@ class PreloadQueue {
 		global $wpdb;
 		$table = $wpdb->prefix . 'vnspo_preload_queue';
 
-		// Get pending URLs (oldest first, respect priority)
-		$limit = absint($batch_size);
+		// Get pending URLs (oldest first, respect priority) throttled by host load
+		$limit = self::computeAdaptiveBatchSize($batch_size);
+		$throttled = false;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
@@ -399,7 +472,9 @@ class PreloadQueue {
 			);
 
 			// Perform the preload request
+			$t0 = microtime(true);
 			$result = $this->preloadUrl($row['url'], $row['device']);
+			$elapsed = microtime(true) - $t0;
 
 			if ($result === true) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
@@ -439,12 +514,17 @@ class PreloadQueue {
 				}
 				$stats['failed']++;
 			}
+
+			if (self::shouldBackoffAfterRequest($elapsed, true === $result)) {
+				$throttled = true;
+				break;
+			}
 		}
 
-		// Schedule next batch if there are more items
+		// Schedule next batch if there are more items (with adaptive backoff when host is slow)
 		$remaining = $this->countPending();
 		if ($remaining > 0) {
-			$this->scheduleProcessing(60); // Process next batch in 60 seconds
+			$this->scheduleProcessing($throttled ? 180 : 60);
 		}
 
 		return $stats;

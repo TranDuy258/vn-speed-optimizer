@@ -9,7 +9,7 @@ if (! defined('ABSPATH')) {
 /**
  * Class ScriptManager
  *
- * Advanced Bloat Control & Script Manager (Perfmatters / Asset CleanUp competitor).
+ * Script and Asset Loading Manager.
  * Allows granular un-enqueuing of JavaScript and CSS assets per URL, Post Type, or sitewide.
  *
  * @package VNSPO\Services\Optimization\Assets

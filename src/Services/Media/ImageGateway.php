@@ -9,12 +9,12 @@ defined('ABSPATH') || exit;
 /**
  * Class ImageGateway
  *
- * Implements Multi-Tenant Image Gateway logic (Whitepaper Section 2.2).
+ * Implements optional remote Image Gateway URL rewriting.
  * Rewrites local image URLs to serve via the VN-Nexus Edge Network.
  *
  * Architecture:
  * Local URL: https://mysite.com/wp-content/uploads/img.jpg
- * Edge URL: https://edge-uplink.com/vn-opt/https://mysite.com/wp-content/uploads/img.jpg
+ * Gateway URL: https://edge.vn-nexus.com/opt/https://mysite.com/wp-content/uploads/img.jpg
  *
  * @since 1.2.0
  */
@@ -178,7 +178,7 @@ class ImageGateway
             }
 
             if ($this->should_rewrite($src, $site_url)) {
-                $new_src = $this->gateway_base . $src; // Simple Append Strategy per Whitepaper 2.2
+                $new_src = $this->gateway_base . $src; // Append source image URL to configured gateway prefix.
                 $tags->set_attribute('src', $new_src);
                 $tags->set_attribute('data-vnspo-opt', '1'); // Mark as optimized
                 // Lưu URL gốc để fallback khi edge fail — tránh gãy ảnh toàn site.

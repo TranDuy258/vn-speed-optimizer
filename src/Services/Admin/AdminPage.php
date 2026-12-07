@@ -13,6 +13,8 @@ use VNSPO\Services\Admin\Views\Cards\SmartCleanupCard;
 
 class AdminPage
 {
+    use AdminPageTabsTrait;
+
     private $tabs = array(
         'dashboard'   => 'Dashboard',
         'performance'=> 'Performance',
@@ -33,7 +35,7 @@ class AdminPage
 
     /**
      * Get all option keys from OptionsRegistry.
-     * This replaces the hardcoded $all_options array.
+     * This replaces the static $all_options array.
      *
      * @return array
      */
@@ -120,6 +122,13 @@ class AdminPage
         \add_action('wp_ajax_vnspo_import_competitor_settings', array($this, 'ajaxImportCompetitorSettings'));
         \add_action('wp_ajax_vnspo_rum_beacon', array($this, 'ajaxRumBeacon'));
         \add_action('wp_ajax_nopriv_vnspo_rum_beacon', array($this, 'ajaxRumBeacon'));
+        \add_action('wp_ajax_vnspo_rollback_latest', array($this, 'ajaxRollbackLatest'));
+        \add_action('wp_ajax_vnspo_cwv_report', array($this, 'ajaxCwvReport'));
+        \add_action('wp_ajax_vnspo_preview_url', array($this, 'ajaxPreviewUrl'));
+        \add_action('wp_ajax_vnspo_apply_preset', array($this, 'ajaxApplyPreset'));
+        \add_action('wp_ajax_vnspo_toggle_ui_mode', array($this, 'ajaxToggleUiMode'));
+        \add_action('wp_ajax_vnspo_clear_auto_heal_exclusions', array($this, 'ajaxClearAutoHealExclusions'));
+        \add_action('wp_ajax_vnspo_reset_priority_elements', array($this, 'ajaxResetPriorityElements'));
         \add_action('wp_footer', array($this, 'renderFrontendRumBeacon'), 99);
         \add_action('vnspo_ota_policy_cron', array($this, 'syncOtaPolicyFromEdge'));
         // Older releases scheduled this external request without an opt-in.
@@ -130,9 +139,10 @@ class AdminPage
 
     public function addAdminMenu()
     {
+        $menu_title = (string) \apply_filters('vnspo_menu_title', __('VN Speed Optimizer', 'vn-speed-optimizer'));
         \add_menu_page(
-            __('VN Speed Optimizer', 'vn-speed-optimizer'),
-            __('VN Speed Optimizer', 'vn-speed-optimizer'),
+            $menu_title,
+            $menu_title,
             'manage_options',
             'vn-speed-optimizer',
             array($this, 'renderPage'),
@@ -243,7 +253,7 @@ class AdminPage
             } else {
                 // string — select, text, textarea
                 $options[$key] = isset($_POST['vnspo_options'][$key])
-                    ? \sanitize_text_field($_POST['vnspo_options'][$key])
+                    ? \sanitize_text_field((string) \wp_unslash($_POST['vnspo_options'][$key]))
                     : (isset($def['default']) ? $def['default'] : '');
             }
         }
@@ -372,6 +382,9 @@ class AdminPage
         }
 
         $options = \get_option('vnspo_options', array());
+        if (\is_array($options) && 1 === (int) $value && \in_array($option, array('delay_js', 'rucss', 'minify_js', 'minify_css', 'defer_js'), true)) {
+            SafePreviewRollback::saveCheckpoint($options, $option);
+        }
 
         // Handle special options & keep community opt-in state mirrored cleanly
         $options[$option] = $value;
@@ -381,11 +394,6 @@ class AdminPage
         \update_option('vnspo_options', $options);
 
         if (in_array($option, array('vnspeed_edge_metrics_consent', 'vnspeed_edge_asset_consent', 'community_acceleration', 'community_cdn'), true)) {
-            $is_any_opted_in = (bool) \get_option('vnspeed_edge_metrics_consent', false)
-                || (bool) \get_option('vnspeed_edge_asset_consent', false);
-            if (class_exists('\VNSPO\Services\Cloud\LocalHubResponder')) {
-                \VNSPO\Services\Cloud\LocalHubResponder::registerLocalNodeHeartbeat($is_any_opted_in);
-            }
             \delete_transient('vnspo_community_mesh_status_v3');
         }
 
@@ -978,6 +986,16 @@ class AdminPage
     }
 
     /**
+     * Detect cache hit headers emitted by VNSPO Free, LiteSpeed, or Cloudflare.
+     */
+    public static function isCacheHitHeader(string $vnspo_hdr, string $ls_hdr = '', string $cf_hdr = ''): bool
+    {
+        return (0 === stripos(trim($vnspo_hdr), 'HIT'))
+            || (0 === strcasecmp(trim($ls_hdr), 'hit'))
+            || (0 === strcasecmp(trim($cf_hdr), 'HIT'));
+    }
+
+    /**
      * Measure real multi-page TTFB: Origin (nocache) vs Warm Cache (2nd hit).
      */
     public function ajaxMeasureTtfb()
@@ -992,6 +1010,10 @@ class AdminPage
         $pages = array();
         $sum_origin = 0;
         $sum_cached = 0;
+        $last_cache_header = '';
+        $last_vary_header  = '';
+        $sum_origin_bytes  = 0;
+        $sum_cached_bytes  = 0;
 
         foreach ($targets as $target) {
             $url = $target['url'];
@@ -1008,6 +1030,7 @@ class AdminPage
             if (\is_wp_error($res_origin)) {
                 continue;
             }
+            $origin_bytes = strlen((string) \wp_remote_retrieve_body($res_origin));
 
             // Warm once then measure cached hit
             \wp_remote_get($url, array('timeout' => 10, 'sslverify' => true, 'redirection' => 2));
@@ -1017,13 +1040,20 @@ class AdminPage
             if (\is_wp_error($res_cached)) {
                 continue;
             }
+            $cached_bytes = strlen((string) \wp_remote_retrieve_body($res_cached));
 
             $vnspo_hdr = (string) \wp_remote_retrieve_header($res_cached, 'x-vnspo-cache');
             $ls_hdr    = (string) \wp_remote_retrieve_header($res_cached, 'x-litespeed-cache');
             $cf_hdr    = (string) \wp_remote_retrieve_header($res_cached, 'cf-cache-status');
-            $cache_hit = (0 === strcasecmp($vnspo_hdr, 'HIT'))
-                || (0 === strcasecmp($ls_hdr, 'hit'))
-                || (0 === strcasecmp($cf_hdr, 'HIT'));
+            $vary_hdr  = (string) \wp_remote_retrieve_header($res_cached, 'vary');
+            $cache_hit = self::isCacheHitHeader($vnspo_hdr, $ls_hdr, $cf_hdr);
+            $resolved_hdr = $vnspo_hdr ?: ($ls_hdr ?: $cf_hdr);
+            if ('' !== $resolved_hdr) {
+                $last_cache_header = $resolved_hdr;
+            }
+            if ('' !== $vary_hdr) {
+                $last_vary_header = $vary_hdr;
+            }
 
             $saved = max(0, $origin_ms - $cached_ms);
             $pct = $origin_ms > 0 ? (int) round(($saved / $origin_ms) * 100) : 0;
@@ -1033,12 +1063,16 @@ class AdminPage
                 'label'           => $target['label'],
                 'origin_ms'       => $origin_ms,
                 'cached_ms'       => $cached_ms,
+                'origin_bytes'    => $origin_bytes,
+                'cached_bytes'    => $cached_bytes,
                 'improvement_pct' => $pct,
                 'cache_hit'       => $cache_hit,
-                'cache_header'    => $vnspo_hdr ?: ($ls_hdr ?: $cf_hdr),
+                'cache_header'    => $resolved_hdr,
             );
             $sum_origin += $origin_ms;
             $sum_cached += $cached_ms;
+            $sum_origin_bytes += $origin_bytes;
+            $sum_cached_bytes += $cached_bytes;
         }
 
         if (empty($pages)) {
@@ -1050,6 +1084,7 @@ class AdminPage
         $avg_cached_ms = (int) round($sum_cached / $count);
         $saved_ms = max(0, $avg_origin_ms - $avg_cached_ms);
         $improvement_pct = $avg_origin_ms > 0 ? (int) round(($saved_ms / $avg_origin_ms) * 100) : 0;
+        $speedup_factor  = $avg_cached_ms > 0 ? round($avg_origin_ms / $avg_cached_ms, 1) : 0.0;
 
         $options = \get_option('vnspo_options', array());
         $cache_layer = $this->getCacheLayerStatus($options);
@@ -1061,6 +1096,11 @@ class AdminPage
             'cached_ms'       => $avg_cached_ms,
             'saved_ms'        => $saved_ms,
             'improvement_pct' => $improvement_pct,
+            'speedup_factor'  => $speedup_factor,
+            'cache_header'    => $last_cache_header,
+            'vary_header'     => $last_vary_header,
+            'origin_bytes'    => (int) round($sum_origin_bytes / $count),
+            'cached_bytes'    => (int) round($sum_cached_bytes / $count),
             'pages_count'     => $count,
             'pages'           => $pages,
             'tip_keys'        => $tip_keys,
@@ -1112,20 +1152,22 @@ class AdminPage
     {
         if ('toplevel_page_vn-speed-optimizer' !== $hook) return;
 
-        $plugin_dir = defined('VNSPEED_PATH') ? VNSPEED_PATH : dirname(__DIR__, 3) . '/';
-        $css_ver = VNSPEED_VERSION . '-' . (string) (@filemtime($plugin_dir . 'assets/admin.css') ?: '0');
-        $js_ver  = VNSPEED_VERSION . '-' . (string) (@filemtime($plugin_dir . 'assets/admin.js') ?: '0');
+        $plugin_dir = defined('VNSPO_PATH') ? VNSPO_PATH : (defined('VNSPEED_PATH') ? VNSPEED_PATH : dirname(__DIR__, 3) . '/');
+        $plugin_url = defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
+        $version    = defined('VNSPO_VERSION') ? VNSPO_VERSION : (defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.2');
+        $css_ver    = $version . '-' . (string) (@filemtime($plugin_dir . 'assets/admin.css') ?: '0');
+        $js_ver     = $version . '-' . (string) (@filemtime($plugin_dir . 'assets/admin.js') ?: '0');
 
         \wp_enqueue_style(
             'vnspo-admin-css',
-            VNSPEED_PLUGIN_URL . 'assets/admin.css',
+            $plugin_url . 'assets/admin.css',
             array(),
             $css_ver
         );
 
         \wp_enqueue_script(
             'vnspo-admin-js',
-            VNSPEED_PLUGIN_URL . 'assets/admin.js',
+            $plugin_url . 'assets/admin.js',
             array('jquery'),
             $js_ver,
             true
@@ -1190,11 +1232,13 @@ class AdminPage
 
         $db_size = $this->getDatabaseSizeMb();
 
-        $eyes_active = class_exists('VNSPO\\Services\\AI\\SmartEyes') && (bool) \get_option('vnspo_smart_eyes_enabled');
+        $plugin_file = defined('VNSPO_PLUGIN_FILE')
+            ? VNSPO_PLUGIN_FILE
+            : (defined('VNSPEED_PLUGIN_FILE') ? VNSPEED_PLUGIN_FILE : dirname(__DIR__, 3) . '/vn-speed-optimizer.php');
         $plugin_header = function_exists('get_file_data')
-            ? \get_file_data(VNSPEED_PLUGIN_FILE, array('Version' => 'Version'), 'plugin')
+            ? \get_file_data($plugin_file, array('Version' => 'Version'), 'plugin')
             : array();
-        $display_version = ! empty($plugin_header['Version']) ? $plugin_header['Version'] : '1.2.0';
+        $display_version = ! empty($plugin_header['Version']) ? $plugin_header['Version'] : '1.2.2';
         $supported_langs = array('en', 'vi', 'de', 'fr', 'es', 'ja');
         $forced_lang = (\function_exists('get_current_user_id') && \get_current_user_id() > 0)
             ? (string) \get_user_meta(\get_current_user_id(), 'vnspo_admin_lang', true)
@@ -1240,9 +1284,18 @@ class AdminPage
                 <defs><linearGradient id="lg1" x1="0" y1="0" x2="36" y2="36"><stop stop-color="#2382f6"/><stop offset="1" stop-color="#1454bb"/></linearGradient></defs>
             </svg>
         </div>
+        <?php
+        $brand_name        = (string) \apply_filters('vnspo_brand_name', 'VN Speed Optimizer');
+        $default_subtitle  = $pro_licensed
+            ? __('Pro Engine Active — RUCSS, Smart Delay JS, Bulk AVIF & Edge Purge', 'vn-speed-optimizer')
+            : __('Local-first optimization with optional Edge services', 'vn-speed-optimizer');
+        $brand_subtitle    = (string) \apply_filters('vnspo_brand_subtitle', $default_subtitle);
+        $hide_vendor_links = (bool) \apply_filters('vnspo_hide_vendor_links', false);
+        $support_url       = (string) \apply_filters('vnspo_support_url', 'https://wordpress.org/support/plugin/vn-speed-optimizer/');
+        ?>
         <div>
             <h1 class="vnspo-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                VN Speed Optimizer
+                <?php echo esc_html($brand_name); ?>
                 <?php if ($pro_licensed) : ?>
                     <span style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:0.04em;line-height:1.2;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;box-shadow:0 2px 6px rgba(217,119,6,.35);"><?php echo esc_html($pro_tier ?: 'PRO'); ?></span>
                 <?php elseif ($pro_active) : ?>
@@ -1250,14 +1303,23 @@ class AdminPage
                 <?php endif; ?>
             </h1>
             <p class="vnspo-subtitle">
-                <?php echo $pro_licensed
-                    ? esc_html__('Pro Engine Active — RUCSS, Smart Delay JS, Bulk AVIF & Edge Purge', 'vn-speed-optimizer')
-                    : esc_html__('Local-first optimization with optional Edge services', 'vn-speed-optimizer'); ?>
+                <?php echo esc_html($brand_subtitle); ?>
             </p>
         </div>
     </div>
+<?php
+$ui_mode = 'advanced' === \get_option('vnspo_ui_mode', 'simple') ? 'advanced' : 'simple';
+$auto_heal_exclusions = class_exists(\VNSPO\Services\Optimization\Assets\DelayJsConfig::class)
+    ? \VNSPO\Services\Optimization\Assets\DelayJsConfig::get_auto_heal_exclusions()
+    : array();
+?>
     <div class="vnspo-header-actions">
         <span class="vnspo-version-badge">v<?php echo esc_html($display_version); ?></span>
+        <button type="button" class="vnspo-btn-ghost" id="vnspo-btn-ui-mode" data-mode="<?php echo esc_attr($ui_mode); ?>">
+            <?php echo 'advanced' === $ui_mode
+                ? esc_html__('Switch to Simple Mode', 'vn-speed-optimizer')
+                : esc_html__('Switch to Advanced Mode', 'vn-speed-optimizer'); ?>
+        </button>
         <span class="vnspo-language-switch" role="group" aria-label="<?php echo esc_attr__('Admin language', 'vn-speed-optimizer'); ?>" title="<?php echo esc_attr__('Switch plugin interface language', 'vn-speed-optimizer'); ?>">
             <?php foreach ($supported_langs as $lang_slug) :
                 $lang_upper = strtoupper($lang_slug);
@@ -1275,6 +1337,49 @@ class AdminPage
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             <?php echo esc_html__('Recommended Setup', 'vn-speed-optimizer'); ?>
         </button>
+    </div>
+</div>
+
+<?php
+$cwv_report = SafePreviewRollback::getWeeklyCwvReport();
+$safe_preview_url = SafePreviewRollback::buildPreviewUrl();
+$cwv_lcp_text = null !== $cwv_report['avg_lcp_7d_ms']
+    ? sprintf('%d ms', (int) $cwv_report['avg_lcp_7d_ms'])
+    : __('No RUM samples yet', 'vn-speed-optimizer');
+$cwv_delta_text = null !== $cwv_report['delta_pct']
+    ? sprintf(' (%s%.1f%%)', ((float) $cwv_report['delta_pct']) >= 0 ? '+' : '', (float) $cwv_report['delta_pct'])
+    : '';
+$cwv_badge_color = 'regression_alert' === $cwv_report['status'] ? '#b91c1c' : ('healthy' === $cwv_report['status'] ? '#15803d' : '#475569');
+?>
+<div id="vnspo-cwv-safety-bar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;margin:0 0 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:13px;">
+    <div>
+        <strong style="color:<?php echo esc_attr($cwv_badge_color); ?>;">
+            <?php echo esc_html__('Core Web Vitals (7d RUM LCP):', 'vn-speed-optimizer'); ?>
+            <?php echo esc_html($cwv_lcp_text . $cwv_delta_text); ?>
+        </strong>
+        <?php if (!empty($cwv_report['last_rollback']['rolled_back_at'])) : ?>
+            <span style="margin-left:8px;color:#b45309;">
+                <?php echo esc_html(sprintf(__('Last rollback: %s', 'vn-speed-optimizer'), \gmdate('Y-m-d H:i', (int) $cwv_report['last_rollback']['rolled_back_at']))); ?>
+            </span>
+        <?php endif; ?>
+        <?php if (!empty($auto_heal_exclusions)) : ?>
+            <span id="vnspo-ah-exclusions-badge" style="margin-left:8px;color:#1d4ed8;">
+                <?php echo esc_html(sprintf(__('Auto-excluded JS: %s', 'vn-speed-optimizer'), implode(', ', $auto_heal_exclusions))); ?>
+            </span>
+        <?php endif; ?>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="vnspo-btn-ghost" href="<?php echo esc_url($safe_preview_url); ?>" target="_blank" rel="noopener noreferrer">
+            <?php echo esc_html__('Safe-Preview Homepage', 'vn-speed-optimizer'); ?>
+        </a>
+        <button type="button" class="vnspo-btn-ghost" id="vnspo-btn-rollback-latest">
+            <?php echo esc_html__('Rollback Last Safe Snapshot', 'vn-speed-optimizer'); ?>
+        </button>
+        <?php if (!empty($auto_heal_exclusions)) : ?>
+            <button type="button" class="vnspo-btn-ghost" id="vnspo-btn-clear-ah-exclusions">
+                <?php echo esc_html__('Reset Exclusions', 'vn-speed-optimizer'); ?>
+            </button>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -1299,6 +1404,16 @@ foreach ($navigation_groups as $group_id => $group) {
         $active_group = $group_id;
         break;
     }
+}
+if ('simple' === $ui_mode) {
+    $simple_groups = array('overview', 'performance', 'cache', 'media', 'pro');
+    $navigation_groups = array_filter(
+        $navigation_groups,
+        function ($group, $group_id) use ($simple_groups, $active_group) {
+            return in_array($group_id, $simple_groups, true) || $group_id === $active_group;
+        },
+        ARRAY_FILTER_USE_BOTH
+    );
 }
 ?>
 <nav class="vnspo-tabs" aria-label="<?php echo esc_attr(__('Primary navigation', 'vn-speed-optimizer')); ?>">
@@ -1388,6 +1503,120 @@ foreach ($navigation_groups as $group_id => $group) {
 <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered with internal escaping.
         echo $this->renderProComparisonAndPlans('VI' === $language_code); ?>
 <?php endif; ?>
+<?php
+$speed_presets = $this->getSpeedPresets();
+$active_preset = isset($options['active_preset']) ? \sanitize_key((string) $options['active_preset']) : '';
+?>
+<section id="vnspo-presets-bar" style="margin:0 0 16px;padding:14px 16px;border:1px solid #cbd5e1;border-radius:12px;background:#ffffff;" aria-label="<?php echo esc_attr__('1-Click Speed Presets', 'vn-speed-optimizer'); ?>">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <strong style="font-size:14px;color:#0f172a;"><?php echo esc_html__('1-Click Speed Presets', 'vn-speed-optimizer'); ?></strong>
+        <span style="font-size:12px;color:#64748b;"><?php echo esc_html__('Creates an automatic Safe-Rollback checkpoint before switching.', 'vn-speed-optimizer'); ?></span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+        <?php foreach ($speed_presets as $preset_id => $preset) :
+            $is_active_preset = $active_preset === $preset_id;
+            $border_color     = $is_active_preset ? '#2563eb' : '#e2e8f0';
+            $bg_color         = $is_active_preset ? '#eff6ff' : '#f8fafc';
+        ?>
+            <div style="padding:12px;border-radius:10px;border:1px solid <?php echo esc_attr($border_color); ?>;background:<?php echo esc_attr($bg_color); ?>;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+                <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                        <strong style="font-size:13px;color:#0f172a;"><?php echo esc_html($preset['label']); ?></strong>
+                        <?php if (!empty($preset['badge'])) : ?>
+                            <span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:#dbeafe;color:#1d4ed8;"><?php echo esc_html($preset['badge']); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <p style="margin:0;font-size:12px;line-height:1.4;color:#475569;"><?php echo esc_html($preset['desc']); ?></p>
+                </div>
+                <button type="button" class="button <?php echo $is_active_preset ? 'button-primary' : 'button-secondary'; ?> vnspo-preset-apply" data-preset="<?php echo esc_attr($preset_id); ?>">
+                    <?php echo $is_active_preset ? esc_html__('Active Preset', 'vn-speed-optimizer') : esc_html(sprintf(__('Apply %s', 'vn-speed-optimizer'), $preset['label'])); ?>
+                </button>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php
+$speed_proof = SafePreviewRollback::getBeforeAfterSpeedProof();
+$priority_summary = class_exists(\VNSPO\Services\Optimization\PriorityElementsService::class)
+    ? \VNSPO\Services\Optimization\PriorityElementsService::vnspo_get_summary()
+    : array('count' => 0, 'items' => array());
+?>
+<section id="vnspo-speed-proof-card" style="margin:0 0 16px;padding:14px 16px;border:1px solid #cbd5e1;border-radius:12px;background:#ffffff;" aria-label="<?php echo esc_attr__('Before and After RUM Speed Proof', 'vn-speed-optimizer'); ?>">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;">
+        <div style="padding:12px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;">
+            <strong style="display:block;font-size:13px;color:#0f172a;margin-bottom:6px;"><?php echo esc_html__('Before / After RUM Speed Proof', 'vn-speed-optimizer'); ?></strong>
+            <?php if (!empty($speed_proof['has_data'])) : ?>
+                <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;font-size:13px;color:#334155;">
+                    <span><?php echo esc_html__('Baseline LCP:', 'vn-speed-optimizer'); ?> <strong><?php echo esc_html((string) $speed_proof['baseline_lcp_ms']); ?> ms</strong></span>
+                    <span><?php echo esc_html__('Current LCP:', 'vn-speed-optimizer'); ?> <strong><?php echo esc_html((string) $speed_proof['current_lcp_ms']); ?> ms</strong></span>
+                    <span style="font-weight:700;color:<?php echo ((float) $speed_proof['lcp_improvement_pct']) >= 0 ? '#15803d' : '#b91c1c'; ?>;">
+                        <?php echo esc_html(sprintf('%s%.1f%%', ((float) $speed_proof['lcp_improvement_pct']) >= 0 ? '+' : '', (float) $speed_proof['lcp_improvement_pct'])); ?>
+                    </span>
+                </div>
+                <p style="margin:6px 0 0;font-size:12px;color:#64748b;">
+                    <?php echo esc_html(sprintf(__('Calculated from %d real browser RUM samples (no synthetic estimates).', 'vn-speed-optimizer'), (int) $speed_proof['sample_count'])); ?>
+                </p>
+            <?php else : ?>
+                <p style="margin:0;font-size:12px;color:#64748b;">
+                    <?php echo esc_html__('No real before/after RUM samples yet — enable Local RUM and browse your site to capture live baseline vs optimized LCP.', 'vn-speed-optimizer'); ?>
+                </p>
+            <?php endif; ?>
+        </div>
+        <div style="padding:12px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+            <div>
+                <strong style="display:block;font-size:13px;color:#0f172a;margin-bottom:6px;"><?php echo esc_html__('RUM Auto-Priority Elements', 'vn-speed-optimizer'); ?></strong>
+                <?php if (!empty($priority_summary['count'])) :
+                    $learned_names = array();
+                    foreach ($priority_summary['items'] as $tpl_key => $tpl_info) {
+                        $path_only = !empty($tpl_info['lcp_url']) ? wp_parse_url((string) $tpl_info['lcp_url'], PHP_URL_PATH) : '';
+                        $learned_names[] = $tpl_key . ': ' . ($path_only ? basename((string) $path_only) : 'image');
+                    }
+                ?>
+                    <p style="margin:0;font-size:12px;color:#334155;">
+                        <?php echo esc_html(sprintf(__('%d learned templates: %s', 'vn-speed-optimizer'), (int) $priority_summary['count'], implode(' | ', array_slice($learned_names, 0, 4)))); ?>
+                    </p>
+                <?php else : ?>
+                    <p style="margin:0;font-size:12px;color:#64748b;">
+                        <?php echo esc_html__('0 templates learned yet — visits will automatically detect hero LCP images.', 'vn-speed-optimizer'); ?>
+                    </p>
+                <?php endif; ?>
+            </div>
+            <?php if (!empty($priority_summary['count'])) : ?>
+                <div>
+                    <button type="button" class="button button-secondary" id="vnspo-btn-reset-priority"><?php echo esc_html__('Reset Learned Elements', 'vn-speed-optimizer'); ?></button>
+                </div>
+            <?php endif; ?>
+        </div>
+        <?php
+        $live_ttfb_hist = \get_option('vnspo_ttfb_history', array());
+        $live_ttfb_last = (\is_array($live_ttfb_hist) && !empty($live_ttfb_hist[0]) && \is_array($live_ttfb_hist[0])) ? $live_ttfb_hist[0] : null;
+        ?>
+        <div id="vnspo-live-ttfb-proof-box" style="padding:12px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+            <div>
+                <strong style="display:block;font-size:13px;color:#0f172a;margin-bottom:6px;"><?php echo esc_html__('Live TTFB Before / After Proof', 'vn-speed-optimizer'); ?></strong>
+                <div id="vnspo-live-proof-body" style="font-size:12px;color:#334155;">
+                    <?php if ($live_ttfb_last && isset($live_ttfb_last['origin_ms'], $live_ttfb_last['cached_ms'])) :
+                        $orig_v = (int) $live_ttfb_last['origin_ms'];
+                        $cach_v = (int) $live_ttfb_last['cached_ms'];
+                        $pct_v  = (int) ($live_ttfb_last['improvement_pct'] ?? 0);
+                        $spd_v  = $cach_v > 0 ? round($orig_v / $cach_v, 1) : 0.0;
+                        $hdr_v  = (string) ($live_ttfb_last['cache_header'] ?? '');
+                    ?>
+                        <span><?php echo esc_html(sprintf('%d ms -> %d ms (-%d%%, %.1fx)', $orig_v, $cach_v, $pct_v, $spd_v)); ?></span>
+                        <?php if ('' !== $hdr_v) : ?>
+                            <span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:600;"><?php echo esc_html($hdr_v); ?></span>
+                        <?php endif; ?>
+                    <?php else : ?>
+                        <span style="color:#64748b;"><?php echo esc_html__('No live origin vs cached measurement recorded yet — run a real 1-click measurement below.', 'vn-speed-optimizer'); ?></span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div>
+                <button type="button" class="button button-secondary" id="vnspo-btn-run-speed-proof"><?php echo esc_html__('Measure Live Before / After TTFB', 'vn-speed-optimizer'); ?></button>
+            </div>
+        </div>
+    </div>
+</section>
 <?php endif; ?>
     <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered with internal escaping.
         echo $this->renderTabContent($active_tab, $options); ?>
@@ -1395,11 +1624,15 @@ foreach ($navigation_groups as $group_id => $group) {
 
 <!-- FOOTER -->
 <div class="vnspo-footer">
-    <span><?php echo esc_html__('VN Speed Optimizer — Edge-powered performance', 'vn-speed-optimizer'); ?></span>
+    <span><?php echo esc_html($brand_name . ' — ' . __('Local-first performance engine', 'vn-speed-optimizer')); ?></span>
     <div class="vnspo-footer-links">
-        <a href="https://wordpress.org/support/plugin/vn-speed-optimizer/" target="_blank"><?php echo esc_html__('Support', 'vn-speed-optimizer'); ?></a>
-        <span>&middot;</span>
-        <a href="https://wordpress.org/plugins/vn-speed-optimizer/#reviews" target="_blank"><?php echo esc_html__('Rate', 'vn-speed-optimizer'); ?></a>
+        <?php if (! $hide_vendor_links) : ?>
+            <a href="<?php echo esc_url($support_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Support', 'vn-speed-optimizer'); ?></a>
+            <span>&middot;</span>
+            <a href="<?php echo esc_url('https://wordpress.org/plugins/vn-speed-optimizer/#reviews'); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Rate', 'vn-speed-optimizer'); ?></a>
+        <?php elseif ('' !== $support_url && false === strpos($support_url, 'wordpress.org/support/plugin/vn-speed-optimizer')) : ?>
+            <a href="<?php echo esc_url($support_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Support', 'vn-speed-optimizer'); ?></a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -1445,6 +1678,58 @@ foreach ($navigation_groups as $group_id => $group) {
             }
         }).always(function() {
             $btn.prop('disabled', false).find('svg').removeClass('spin');
+        });
+    });
+
+    // Safe Rollback Latest Checkpoint
+    $('#vnspo-btn-rollback-latest').on('click', function() {
+        var $btn = $(this);
+        $btn.prop('disabled', true);
+        $.post(vnspo_vars.ajax_url, {
+            action: 'vnspo_rollback_latest',
+            nonce: vnspo_vars.nonce
+        }, function(res) {
+            if (res.success) {
+                showNotice('<?php echo esc_js(__('Configuration rolled back to last safe checkpoint.', 'vn-speed-optimizer')); ?>', 'success');
+                window.location.reload();
+            } else {
+                showNotice((res.data && res.data.message) ? res.data.message : 'No checkpoint available', 'error');
+            }
+        }).always(function() {
+            $btn.prop('disabled', false);
+        });
+    });
+
+    // One-click Live TTFB Proof button in #vnspo-speed-proof-card
+    $(document).on('click', '#vnspo-btn-run-speed-proof', function() {
+        var $btn = $(this);
+        var origText = $btn.text();
+        $btn.prop('disabled', true).text('<?php echo esc_js(__('Measuring...', 'vn-speed-optimizer')); ?>');
+        $.post(vnspo_vars.ajax_url, {
+            action: 'vnspo_measure_ttfb',
+            nonce: vnspo_vars.nonce
+        }, function(res) {
+            if (res && res.success && res.data) {
+                var d = res.data;
+                var $body = $('#vnspo-live-proof-body');
+                $body.empty();
+                var summary = Number(d.origin_ms || 0) + ' ms -> ' + Number(d.cached_ms || 0) + ' ms (-' + Number(d.improvement_pct || 0) + '%, ' + Number(d.speedup_factor || 0) + 'x)';
+                $body.append($('<span>').text(summary));
+                if (d.cache_header) {
+                    $body.append($('<span>').css({display:'inline-block',marginLeft:'6px',padding:'1px 6px',borderRadius:'999px',background:'#dcfce7',color:'#166534',fontWeight:'600'}).text(String(d.cache_header)));
+                }
+                $('#vnspo-ttfb-origin').text(d.origin_ms + ' ms');
+                $('#vnspo-ttfb-cached').text(d.cached_ms + ' ms');
+                $('#vnspo-ttfb-gain').text(d.improvement_pct + '%');
+                $('#vnspo-ttfb-empty').hide();
+                $('#vnspo-ttfb-results').css('display', 'grid');
+            } else {
+                showNotice((res && res.data && res.data.message) ? res.data.message : vnspo_vars.strings.error, 'error');
+            }
+        }).fail(function() {
+            showNotice(vnspo_vars.strings.error, 'error');
+        }).always(function() {
+            $btn.prop('disabled', false).text(origText);
         });
     });
 
@@ -1622,10 +1907,12 @@ foreach ($navigation_groups as $group_id => $group) {
                     '</tr>';
             });
             html += '</tbody></table></div>';
+            <?php if (! $hide_vendor_links) : ?>
             html += '<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--v-border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:rgba(59,130,246,0.06);">' +
                 '<span style="color:var(--v-text);"><strong>Pro Tip:</strong> Auto-compress all ' + Number(data.total_count || items.length) + ' images in 1 click, auto-optimize on upload &amp; generate AVIF + Mobile responsive sizes.</span>' +
-                '<a href="<?php echo esc_url('https://vn-nexus.com/vnspo-pro'); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary button-small"><?php echo esc_js(__('Upgrade to Pro', 'vn-speed-optimizer')); ?></a>' +
+                '<a href="<?php echo esc_url('https://vn-nexus.com/vnspo-pro?src=wp-free-images'); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary button-small"><?php echo esc_js(__('Upgrade to Pro', 'vn-speed-optimizer')); ?></a>' +
                 '</div>';
+            <?php endif; ?>
             $out.html(html);
         }).fail(function() {
             $out.text('<?php echo esc_js(__('Scan request failed.', 'vn-speed-optimizer')); ?>');
@@ -1851,7 +2138,7 @@ foreach ($navigation_groups as $group_id => $group) {
     // Notice
     function showNotice(msg, type) {
         var cls = type === 'success' ? 'vnspo-notice-success' : 'vnspo-notice-error';
-        var $n = $('<div class="vnspo-notice ' + cls + '">' + msg + '</div>');
+        var $n = $('<div class="vnspo-notice"></div>').addClass(cls).text(String(msg || ''));
         $('.vnspo-wrap').prepend($n);
         setTimeout(function() { $n.fadeOut(300, function() { $(this).remove(); }); }, 3000);
     }
@@ -1860,6 +2147,92 @@ foreach ($navigation_groups as $group_id => $group) {
     $(document).on('click', '.vnspo-card-header', function() {
         $(this).next('.vnspo-card-body').slideToggle(200);
         $(this).find('.vnspo-chevron').toggleClass('rotated');
+    });
+
+    // 1-Click Speed Presets
+    $(document).on('click', '.vnspo-preset-apply', function() {
+        var $btn = $(this);
+        var preset = $btn.data('preset');
+        if (!preset) return;
+        $btn.prop('disabled', true);
+        $.post(vnspo_vars.ajax_url, {
+            action: 'vnspo_apply_preset',
+            nonce: vnspo_vars.nonce,
+            preset: preset
+        }, function(res) {
+            if (res && res.success) {
+                window.location.reload();
+            } else {
+                $btn.prop('disabled', false);
+                showNotice((res && res.data && res.data.message) ? res.data.message : vnspo_vars.strings.error, 'error');
+            }
+        }).fail(function() {
+            $btn.prop('disabled', false);
+            showNotice(vnspo_vars.strings.error, 'error');
+        });
+    });
+
+    // Simple / Advanced UI Mode Toggle
+    $(document).on('click', '#vnspo-btn-ui-mode', function() {
+        var $btn = $(this);
+        var current = $btn.data('mode') || 'simple';
+        var next = current === 'advanced' ? 'simple' : 'advanced';
+        $btn.prop('disabled', true);
+        $.post(vnspo_vars.ajax_url, {
+            action: 'vnspo_toggle_ui_mode',
+            nonce: vnspo_vars.nonce,
+            mode: next
+        }, function(res) {
+            if (res && res.success) {
+                window.location.reload();
+            } else {
+                $btn.prop('disabled', false);
+                showNotice(vnspo_vars.strings.error, 'error');
+            }
+        }).fail(function() {
+            $btn.prop('disabled', false);
+            showNotice(vnspo_vars.strings.error, 'error');
+        });
+    });
+
+    // Clear Auto-Heal JS Exclusions
+    $(document).on('click', '#vnspo-btn-clear-ah-exclusions', function() {
+        var $btn = $(this);
+        $btn.prop('disabled', true);
+        $.post(vnspo_vars.ajax_url, {
+            action: 'vnspo_clear_auto_heal_exclusions',
+            nonce: vnspo_vars.nonce
+        }, function(res) {
+            if (res && res.success) {
+                window.location.reload();
+            } else {
+                $btn.prop('disabled', false);
+                showNotice(vnspo_vars.strings.error, 'error');
+            }
+        }).fail(function() {
+            $btn.prop('disabled', false);
+            showNotice(vnspo_vars.strings.error, 'error');
+        });
+    });
+
+    // Reset RUM Auto-Priority Elements
+    $(document).on('click', '#vnspo-btn-reset-priority', function() {
+        var $btn = $(this);
+        $btn.prop('disabled', true);
+        $.post(vnspo_vars.ajax_url, {
+            action: 'vnspo_reset_priority_elements',
+            nonce: vnspo_vars.nonce
+        }, function(res) {
+            if (res && res.success) {
+                window.location.reload();
+            } else {
+                $btn.prop('disabled', false);
+                showNotice(vnspo_vars.strings.error, 'error');
+            }
+        }).fail(function() {
+            $btn.prop('disabled', false);
+            showNotice(vnspo_vars.strings.error, 'error');
+        });
     });
 })(jQuery);
 </script>
@@ -1930,6 +2303,10 @@ foreach ($navigation_groups as $group_id => $group) {
      */
     private function renderProComparisonAndPlans($is_vi)
     {
+        if ((bool) \apply_filters('vnspo_hide_vendor_links', false)) {
+            return '';
+        }
+
         $is_pro_active = (bool) \apply_filters('vnspo_is_pro_active', false);
         if ($is_pro_active) {
             $title = $is_vi ? 'Gói Pro đang hoạt động' : 'Pro add-on is active';
@@ -1937,19 +2314,121 @@ foreach ($navigation_groups as $group_id => $group) {
                 ? 'License Pro đã được kích hoạt trên website này. Các tính năng mở rộng (Bulk AVIF, RUCSS, Smart Delay JS, SEO & Ads Booster) đang sẵn sàng.'
                 : 'Your Pro license is active on this website. Extended modules (Bulk AVIF, RUCSS, Smart Delay JS, SEO & Ads Booster) are enabled.';
         } else {
-            $title = $is_vi ? 'Gói Pro chưa được kích hoạt' : 'Pro add-on is not activated';
+            $title = $is_vi ? 'Giá trị thực tế & So sánh Free vs Pro / Agency' : 'Measured Site Value & Free vs Pro / Agency';
             $message = $is_vi
-                ? 'Website này đang chạy bản Free. Cài đặt add-on Pro và kích hoạt license để mở khóa Bulk AVIF, RUCSS, Smart Delay JS và SEO & Ads Booster.'
-                : 'This website is running the Free edition. Install the Pro add-on and activate a license to unlock Bulk AVIF, RUCSS, Smart Delay JS, and SEO & Ads Booster.';
+                ? 'Bản Free chạy hoàn toàn trên hosting của bạn. Chỉ nâng cấp lên Pro / Agency khi bạn cần giảm tải CPU host qua Cloudflare Edge, nén AVIF hàng loạt hoặc quản trị 5+ website White-Label.'
+                : 'Free runs locally on your hosting. Upgrade to Pro / Agency only when you need Cloudflare Edge offloading, bulk AVIF compression, or 5+ site White-Label management.';
         }
-        $product_url = 'https://vn-nexus.com/vnspo-pro';
+
+        $img_counts_raw = \function_exists('wp_count_attachments') ? \wp_count_attachments('image') : array();
+        $total_images   = 0;
+        if (\is_object($img_counts_raw) || \is_array($img_counts_raw)) {
+            foreach ((array) $img_counts_raw as $cnt) {
+                $total_images += (int) $cnt;
+            }
+        }
+
+        $has_local_avif = \function_exists('imageavif');
+        if (! $has_local_avif && \class_exists('Imagick') && \method_exists('Imagick', 'queryFormats')) {
+            try {
+                $formats = \Imagick::queryFormats('AVIF');
+                $has_local_avif = \is_array($formats) && \in_array('AVIF', $formats, true);
+            } catch (\Throwable $e) {
+                $has_local_avif = false;
+            }
+        }
+
+        $active_plugins_count = \count((array) \get_option('active_plugins', array()));
+        $detected_stacks      = array();
+        if (\class_exists('WooCommerce')) {
+            $detected_stacks[] = 'WooCommerce';
+        }
+        if (\defined('ELEMENTOR_VERSION')) {
+            $detected_stacks[] = 'Elementor';
+        }
+        if (false !== \stripos((string) \get_stylesheet(), 'flatsome')) {
+            $detected_stacks[] = 'Flatsome';
+        }
+        $stack_label = ! empty($detected_stacks)
+            ? \implode(', ', $detected_stacks)
+            : ($is_vi ? 'WordPress chuẩn' : 'Standard WordPress');
+
+        $ah_excl_count = \class_exists(\VNSPO\Services\Optimization\Assets\DelayJsConfig::class)
+            ? \count(\VNSPO\Services\Optimization\Assets\DelayJsConfig::get_auto_heal_exclusions())
+            : 0;
+        $speed_proof   = SafePreviewRollback::getBeforeAfterSpeedProof();
+        $rum_samples   = isset($speed_proof['sample_count']) ? (int) $speed_proof['sample_count'] : 0;
+
+        $local_cache   = $this->getLocalCacheStats();
+        $ttfb_history  = \get_option('vnspo_ttfb_history', array());
+        $latest_ttfb   = (\is_array($ttfb_history) && ! empty($ttfb_history[0]) && \is_array($ttfb_history[0])) ? $ttfb_history[0] : null;
+        $ttfb_summary  = $latest_ttfb
+            ? sprintf('%d ms -> %d ms (-%d%%)', (int) ($latest_ttfb['origin_ms'] ?? 0), (int) ($latest_ttfb['cached_ms'] ?? 0), (int) ($latest_ttfb['improvement_pct'] ?? 0))
+            : ($is_vi ? 'Chưa đo TTFB thực tế' : 'Not measured yet');
+
+        $product_url = 'https://vn-nexus.com/vnspo-pro?src=wp-free-dashboard';
+        $agency_url  = 'https://vn-nexus.com/vnspo-pro?src=wp-free-dashboard&plan=agency';
+        $radar_url   = 'https://vn-nexus.com/radar';
 
         ob_start();
         ?>
         <section class="vnspo-release-plans" aria-labelledby="vnspo-plans-title">
             <h2 id="vnspo-plans-title"><?php echo esc_html($title); ?></h2>
             <p><?php echo esc_html($message); ?></p>
-            <p><a class="button button-secondary" href="<?php echo esc_url($product_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($is_vi ? 'Xem thông tin gói Pro' : 'Explore VNSPO Pro'); ?></a></p>
+            <div id="vnspo-pro-diagnostics" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0;">
+                <div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">
+                    <div style="font-size:11px;color:#64748b;"><?php echo esc_html($is_vi ? 'Hiệu quả Cache & TTFB thực tế' : 'Real Cache & TTFB Measured'); ?></div>
+                    <strong style="font-size:14px;color:#0f172a;"><?php echo esc_html(sprintf($is_vi ? '%s | %d trang (%s)' : '%s | %d pages (%s)', $ttfb_summary, (int) $local_cache['count'], $this->formatBytesShort($local_cache['bytes']))); ?></strong>
+                </div>
+                <div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">
+                    <div style="font-size:11px;color:#64748b;"><?php echo esc_html($is_vi ? 'Thư viện ảnh thật trên site' : 'Site Media Library'); ?></div>
+                    <strong style="font-size:14px;color:#0f172a;"><?php echo esc_html(sprintf($is_vi ? '%d ảnh (AVIF cục bộ: %s)' : '%d images (Local AVIF: %s)', $total_images, $has_local_avif ? ($is_vi ? 'Hỗ trợ' : 'Supported') : ($is_vi ? 'Chưa hỗ trợ' : 'Unavailable'))); ?></strong>
+                </div>
+                <div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">
+                    <div style="font-size:11px;color:#64748b;"><?php echo esc_html($is_vi ? 'Plugin & Theme phát hiện' : 'Active Plugins & Stack'); ?></div>
+                    <strong style="font-size:14px;color:#0f172a;"><?php echo esc_html(sprintf($is_vi ? '%d plugin (%s)' : '%d plugins (%s)', $active_plugins_count, $stack_label)); ?></strong>
+                </div>
+                <div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">
+                    <div style="font-size:11px;color:#64748b;"><?php echo esc_html($is_vi ? 'Dữ liệu tự học cục bộ' : 'Local Learning Signals'); ?></div>
+                    <strong style="font-size:14px;color:#0f172a;"><?php echo esc_html(sprintf($is_vi ? '%d JS Auto-Heal | %d mẫu RUM' : '%d Auto-Heal JS | %d RUM samples', $ah_excl_count, $rum_samples)); ?></strong>
+                </div>
+            </div>
+            <table class="widefat striped" style="margin:10px 0 14px;">
+                <thead>
+                    <tr>
+                        <th><?php echo esc_html($is_vi ? 'Công nghệ lõi' : 'Core Engine'); ?></th>
+                        <th><?php echo esc_html__('Free (Local Host)', 'vn-speed-optimizer'); ?></th>
+                        <th><?php echo esc_html__('Pro / Agency (Cloudflare Edge)', 'vn-speed-optimizer'); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong><?php echo esc_html($is_vi ? 'Cắt CSS thừa (Edge RUCSS)' : 'Remove Unused CSS (Edge RUCSS)'); ?></strong></td>
+                        <td><?php echo esc_html($is_vi ? 'Chỉ Async CSS' : 'Async CSS only'); ?></td>
+                        <td><?php echo esc_html($is_vi ? 'Phân tích trên Cloudflare (0% CPU host)' : 'Computed on Cloudflare (0% origin CPU)'); ?></td>
+                    </tr>
+                    <tr>
+                        <td><strong><?php echo esc_html($is_vi ? 'Nén ảnh hàng loạt AVIF/WebP' : 'Bulk AVIF / WebP Optimizer'); ?></strong></td>
+                        <td><?php echo esc_html($has_local_avif ? ($is_vi ? 'Dùng GD/Imagick host' : 'Origin GD/Imagick only') : ($is_vi ? 'Host chưa có AVIF' : 'No local AVIF support')); ?></td>
+                        <td><?php echo esc_html($is_vi ? 'Xử lý trên Edge + tạo định dạng AVIF/WebP tự động' : 'Offloaded Edge AVIF/WebP pipeline'); ?></td>
+                    </tr>
+                    <tr>
+                        <td><strong><?php echo esc_html($is_vi ? 'Miễn dịch xung đột Delay JS' : 'JS Conflict Immunity'); ?></strong></td>
+                        <td><?php echo esc_html($is_vi ? 'Tự học sau lỗi tại site này' : 'Single-site local Auto-Heal'); ?></td>
+                        <td><?php echo esc_html($is_vi ? 'Đồng bộ rule miễn dịch toàn mạng lưới Pro' : 'Global multi-site Edge conflict rules'); ?></td>
+                    </tr>
+                    <tr>
+                        <td><strong><?php echo esc_html($is_vi ? 'Ads Speed, AEO Schema & Agency White-Label' : 'Ads Speed, AEO & Agency White-Label'); ?></strong></td>
+                        <td><?php echo esc_html($is_vi ? 'Cache đĩa cục bộ + RUM cơ bản' : 'Local disk cache + basic RUM'); ?></td>
+                        <td><?php echo esc_html($is_vi ? 'Edge Purge, Ads Probe, Auto AEO & Agency (5+ site, White-Label)' : 'Edge Purge, Ads Probe, Auto AEO & Agency (5+ sites, White-Label)'); ?></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <a class="button button-primary" href="<?php echo esc_url($product_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($is_vi ? 'Nâng cấp VN Speed Optimizer Pro' : 'Upgrade to VNSPO Pro'); ?></a>
+                <a class="button button-secondary" href="<?php echo esc_url($agency_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($is_vi ? 'Gói Agency (5+ sites & White-Label)' : 'Agency Plan (5+ sites & White-Label)'); ?></a>
+                <a class="button button-secondary" href="<?php echo esc_url($radar_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($is_vi ? 'Mở Vietnam Speed Radar' : 'Open Speed Radar'); ?></a>
+            </p>
         </section>
         <?php
         return (string) ob_get_clean();
@@ -1970,11 +2449,11 @@ foreach ($navigation_groups as $group_id => $group) {
         $id = 'opt-' . $option;
         return '<div class="vnspo-row">' .
             '<div class="vnspo-row-info">' .
-                '<label for="' . $id . '" class="vnspo-row-label">' . esc_html($this->tr($label)) . '</label>' .
+                '<label for="' . esc_attr($id) . '" class="vnspo-row-label">' . esc_html($this->tr($label)) . '</label>' .
                 '<span class="vnspo-row-desc">' . esc_html($this->tr($desc)) . '</span>' .
             '</div>' .
             '<label class="vnspo-switch">' .
-                '<input type="checkbox" id="' . $id . '" class="vnspo-toggle-cb" data-option="' . esc_attr($option) . '" value="1" ' . $checked . '>' .
+                '<input type="checkbox" id="' . esc_attr($id) . '" class="vnspo-toggle-cb" data-option="' . esc_attr($option) . '" value="1" ' . $checked . '>' .
                 '<span class="vnspo-slider"></span>' .
             '</label>' .
         '</div>';
@@ -1986,11 +2465,11 @@ foreach ($navigation_groups as $group_id => $group) {
         $id = 'opt-' . $option;
         return '<div class="vnspo-row">' .
             '<div class="vnspo-row-info">' .
-                '<label for="' . $id . '" class="vnspo-row-label">' . esc_html($this->tr($label)) . '</label>' .
+                '<label for="' . esc_attr($id) . '" class="vnspo-row-label">' . esc_html($this->tr($label)) . '</label>' .
                 '<span class="vnspo-row-desc">' . esc_html($this->tr($desc)) . '</span>' .
             '</div>' .
-            '<input type="number" id="' . $id . '" name="vnspo_options[' . esc_attr($option) . ']" ' .
-                'value="' . esc_attr($value) . '" min="' . $min . '" max="' . $max . '" step="' . $step . '" ' .
+            '<input type="number" id="' . esc_attr($id) . '" name="vnspo_options[' . esc_attr($option) . ']" ' .
+                'value="' . esc_attr($value) . '" min="' . intval($min) . '" max="' . intval($max) . '" step="' . intval($step) . '" ' .
                 'class="vnspo-number-input" style="width:80px;padding:4px 8px;border:1px solid var(--v-border);border-radius:6px;">' .
         '</div>';
     }
@@ -2002,10 +2481,10 @@ foreach ($navigation_groups as $group_id => $group) {
         $id    = 'opt-' . $option;
         return '<div class="vnspo-row">' .
             '<div class="vnspo-row-info">' .
-                '<label for="' . $id . '" class="vnspo-row-label">' . esc_html($this->tr($label)) . '</label>' .
+                '<label for="' . esc_attr($id) . '" class="vnspo-row-label">' . esc_html($this->tr($label)) . '</label>' .
                 '<span class="vnspo-row-desc">' . esc_html($this->tr($desc)) . '</span>' .
             '</div>' .
-            '<input type="url" id="' . $id . '" name="vnspo_options[' . esc_attr($option) . ']" data-option="' . esc_attr($option) . '" ' .
+            '<input type="url" id="' . esc_attr($id) . '" name="vnspo_options[' . esc_attr($option) . ']" data-option="' . esc_attr($option) . '" ' .
                 'value="' . esc_attr($value) . '" placeholder="' . esc_attr($placeholder) . '" ' .
                 'class="vnspo-input" style="min-width:260px;max-width:360px;padding:6px 10px;border:1px solid var(--v-border);border-radius:6px;">' .
         '</div>';
@@ -2027,1376 +2506,6 @@ foreach ($navigation_groups as $group_id => $group) {
             '<div class="vnspo-card-body">' . $content . '</div>' .
         '</div>';
     }
-
-    private function tabDashboard($options)
-    {
-        // Use new Dashboard V2
-        return $this->renderDashboardV2($options);
-    }
-
-    private function tabCleanup($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
-
-        $content  = '<div class="vnspo-section-title">Head Cleanup</div>';
-        $content .= $this->toggleHtml('disable_emojis', 'Disable Emojis', 'Remove wp-emoji.js from frontend to save bandwidth', $options);
-        $content .= $this->toggleHtml('disable_embeds', 'Disable Embeds', 'Prevent others from embedding your site (oEmbed)', $options);
-        $content .= $this->toggleHtml('smart_cleanup_head', 'Smart Head Cleanup', 'Remove Shortlink, RSD, WLW manifest, and Windows Live Writer tags', $options);
-        $content .= $this->toggleHtml('disable_dashicons', 'Disable Dashicons', 'Remove dashicons.min.css from frontend', $options);
-
-        $content .= '<div class="vnspo-section-title">Advanced Bloat</div>';
-        $content .= $this->toggleHtml('disable_xmlrpc', 'Disable XML-RPC', 'Block XML-RPC pingbacks and trackbacks for security', $options);
-        $content .= $this->toggleHtml('disable_jquery_migrate', 'Disable jQuery Migrate', 'Remove legacy jQuery migration script', $options);
-        $content .= $this->toggleHtml('disable_block_css', 'Disable Block CSS', 'Remove Gutenberg block library CSS if using Page Builder', $options);
-        $content .= $this->toggleHtml('disable_rss_feeds', 'Disable RSS Feeds', 'Disable site feeds to save CPU cycles', $options);
-        if (class_exists('WooCommerce')) {
-            $content .= $this->toggleHtml('woo_optimize', 'Smart WooCommerce', 'Unload WooCommerce scripts and styles on non-shop pages', $options);
-        }
-
-        $content .= '<div class="vnspo-section-title">Database Cleanup</div>';
-        $content .= $this->toggleHtml('db_auto_revisions', 'Auto-Revisions', 'Automatically clean post revisions on schedule', $options);
-        $content .= $this->toggleHtml('db_auto_drafts', 'Auto-Drafts', 'Remove auto-drafts periodically', $options);
-        $content .= $this->toggleHtml('db_auto_trash', 'Auto-Trash', 'Auto-purge items in trash', $options);
-        $content .= $this->toggleHtml('db_auto_spam', 'Auto-Spam', 'Automatically delete comments already marked as spam', $options);
-        $content .= $this->toggleHtml('db_auto_transients', 'Auto-Transients', 'Clean expired transients automatically', $options);
-        $content .= '<div class="vnspo-row"><div class="vnspo-row-info"><label class="vnspo-row-label">' . esc_html__('Immediate Database & Log Cleanup', 'vn-speed-optimizer') . '</label><span class="vnspo-row-desc">' . esc_html__('Delete revisions, auto-drafts, expired transients, completed ActionScheduler logs, optimize tables, and truncate oversized error_log files (>5MB).', 'vn-speed-optimizer') . '</span></div><button type="button" class="button button-secondary" onclick="vnspo_db_bulk(\'clean_all\')">' . esc_html__('Clean Database, ActionScheduler & Error Logs Now', 'vn-speed-optimizer') . '</button></div>';
-
-        $content .= '<div class="vnspo-section-title">Heartbeat Control</div>';
-        $hb = $options['heartbeat_control'] ?? '';
-        $content .= '<div class="vnspo-row"><div class="vnspo-row-info"><label class="vnspo-row-label">Heartbeat Frequency</label><span class="vnspo-row-desc">Control WordPress heartbeat (admin-ajax.php usage)</span></div>' .
-            '<select name="vnspo_options[heartbeat_control]" class="vnspo-select">' .
-            '<option value=""' . ($hb === '' ? ' selected' : '') . '>Default (WP)</option>' .
-            '<option value="limit"' . ($hb === 'limit' ? ' selected' : '') . '>Limit (60s)</option>' .
-            '<option value="aggressive"' . ($hb === 'aggressive' ? ' selected' : '') . '>Aggressive (120s)</option>' .
-            '<option value="disable_dashboard"' . ($hb === 'disable_dashboard' ? ' selected' : '') . '>Disable Dashboard</option>' .
-            '<option value="desktop_only"' . ($hb === 'desktop_only' ? ' selected' : '') . '>Desktop Only</option>' .
-            '</select></div>';
-
-        return $this->card('Cleanup & Optimization', $icon, $content);
-    }
-
-    private function tabPerformance($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
-
-        $t1  = '<div class="vnspo-section-title">Render Blocking Elimination</div>';
-        $t1 .= $this->toggleHtml('async_css', 'Async CSS Loading', 'Load stylesheets asynchronously to eliminate render-blocking (preload+onload pattern)', $options);
-        $t1 .= $this->urlInputHtml('lcp_preload_url', 'LCP Preload URL', 'Full image URL of the hero/LCP image to preload in head (leave empty when unused)', $options, 'https://example.com/wp-content/uploads/hero.webp');
-        $t1 .= $this->toggleHtml('interaction_delay_v2', 'Delay Non-Critical JS', 'Delay non-critical JS until user interaction with automatic fallback', $options);
-        $t1 .= $this->numberInputHtml('delay_js_timeout', 'Auto-Trigger Delay (seconds)', 'Automatically trigger delayed JS after this many seconds (default: 10)', $options, 5, 120);
-        $t1 .= $this->toggleHtml('speculation_rules', 'Speculation Rules API', 'Instant page navigation on hover using Chrome\'s native Speculation Rules API', $options);
-        $t1 .= $this->toggleHtml('instant_touch', 'Instant Touch', 'Prefetch next page when user hovers a link for zero-latency navigation', $options);
-
-        $t1 .= '<div class="vnspo-section-title">DNS & Connection Hints</div>';
-        $t1 .= $this->toggleHtml('dns_prefetch', 'DNS Prefetch', 'Pre-resolve DNS for external domains to speed up connections', $options);
-        $t1 .= $this->toggleHtml('dns_prefetch_enhancer', 'DNS Prefetch Enhancer', 'Auto-detect external domains in HTML and add preconnect hints for 50+ services', $options);
-        $t1 .= $this->toggleHtml('preconnect', 'Preconnect Hints', 'Pre-establish TCP/TLS connections to third-party origins', $options);
-
-        $t1 .= '<div class="vnspo-section-title">Browser Caching</div>';
-        $t1 .= $this->toggleHtml('browser_cache', 'Browser Cache', 'Set Cache-Control and Expires headers via .htaccess for static assets', $options);
-        $t1 .= $this->toggleHtml('browser_cache_aggressive', 'Aggressive Browser Cache', 'Extend cache duration for images, fonts, and media files', $options);
-        $t1 .= $this->toggleHtml('browser_cache_immutable', 'Immutable Cache Headers', 'Mark versioned assets as immutable to prevent unnecessary revalidation', $options);
-        $t1 .= $this->toggleHtml('browser_cache_stale_while_revalidate', 'Stale-While-Revalidate', 'Serve cached content immediately while fetching updates in background', $options);
-
-        $t1 .= '<div class="vnspo-section-title">Core</div>';
-        $t1 .= $this->toggleHtml('lazy_render', 'Native Lazy Render', 'Use CSS content-visibility:auto to skip rendering off-screen elements', $options);
-        $t1 .= $this->toggleHtml('minify_html', 'Minify HTML', 'Remove whitespace and HTML comments from page output', $options);
-        $t1 .= $this->toggleHtml('fast_llms_txt', 'Fast /llms.txt (Agentic Ready)', 'Serve a lightweight cached /llms.txt compliant with llmstxt.org without SEO-plugin timeouts', $options);
-
-        return $this->card('Performance', $icon, $t1);
-    }
-
-    private function tabFonts($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>';
-
-        $content  = '<div class="vnspo-section-title">Font Optimization</div>';
-        $content .= $this->toggleHtml('font_display_swap', 'Font Display Swap', 'Add font-display:swap to prevent Flash of Invisible Text (FOIT)', $options);
-        $content .= $this->toggleHtml('smart_fonts', 'Smart Fonts (Local Google Fonts)', 'Download and self-host Google Fonts to eliminate external requests', $options);
-        $content .= $this->toggleHtml('smart_fonts_local', 'Font CLS Fix', 'Fix Cumulative Layout Shift from font loading', $options);
-
-        $content .= '<div class="vnspo-section-title">Self-Host CDN</div>';
-        $content .= $this->toggleHtml('local_cdn_enabled', 'Enable Self-Host CDN', 'Self-host remote icon/JS libraries (Font Awesome, jsDelivr, cdnjs) locally to eliminate external requests', $options);
-        $content .= $this->toggleHtml('local_cdn_fontawesome', 'Local CDN: Font Awesome', 'Mirror Font Awesome locally', $options);
-        $content .= $this->toggleHtml('local_cdn_jsdelivr', 'Local CDN: jsDelivr', 'Mirror jsDelivr assets locally', $options);
-        $content .= $this->toggleHtml('local_cdn_cdnjs', 'Local CDN: cdnjs', 'Mirror cdnjs assets locally', $options);
-
-        return $this->card('Fonts & CDN Assets', $icon, $content);
-    }
-
-    private function tabMedia($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
-
-        $content  = '<div class="vnspo-section-title">Lazy Loading</div>';
-        $content .= $this->toggleHtml('lazy_load', 'Lazy Load Images', 'Load images only when scrolled into viewport using IntersectionObserver', $options);
-        $content .= $this->toggleHtml('lazy_load_v2', 'Enhanced Lazy Load v2', 'Use native lazy loading with IntersectionObserver fallback for older browsers', $options);
-        $content .= $this->toggleHtml('lazy_images', 'Lazy Images', 'Lazy load all images including background images and picture sources', $options);
-        $content .= $this->toggleHtml('lazy_iframes', 'Lazy Load Iframes', 'Lazy load all iframes (video embeds, widgets)', $options);
-        $content .= $this->toggleHtml('lazy_backgrounds', 'Lazy Load Backgrounds', 'Lazy load CSS background-image with IntersectionObserver', $options);
-        $content .= $this->toggleHtml('lazy_vpi', 'Viewport Images Priority (VPI)', 'Eager load first 3 above-the-fold images for faster LCP', $options);
-        $content .= $this->toggleHtml('lqip_placeholder', 'LQIP Placeholders', 'Generate Low Quality Image Placeholders to prevent CLS during lazy load', $options);
-
-        $content .= '<div class="vnspo-section-title">Video Optimization</div>';
-        $content .= $this->toggleHtml('youtube_lazy', 'YouTube Lazy Load', 'Replace iframes with clickable preview thumbnail (privacy-enhanced)', $options);
-        $yt_quality = $options['youtube_thumb_quality'] ?? 'hq';
-        $content .= '<div class="vnspo-row"><div class="vnspo-row-info"><label class="vnspo-row-label">YouTube Thumbnail Quality</label><span class="vnspo-row-desc">Image quality for YouTube thumbnails</span></div>' .
-            '<select name="vnspo_options[youtube_thumb_quality]" class="vnspo-select">' .
-            '<option value="default"' . ($yt_quality === 'default' ? ' selected' : '') . '>Default</option>' .
-            '<option value="mqdefault"' . ($yt_quality === 'mqdefault' ? ' selected' : '') . '>Medium</option>' .
-            '<option value="hqdefault"' . ($yt_quality === 'hqdefault' ? ' selected' : '') . '>High</option>' .
-            '<option value="sddefault"' . ($yt_quality === 'sddefault' ? ' selected' : '') . '>Standard</option>' .
-            '<option value="maxresdefault"' . ($yt_quality === 'maxresdefault' ? ' selected' : '') . '>Max Resolution</option>' .
-            '</select></div>';
-
-        $content .= '<div class="vnspo-section-title">Other Media</div>';
-        $content .= $this->toggleHtml('smart_images', 'Smart Image Priority & Local WebP', 'Prioritize hero image (fetchpriority=high) and serve local .webp files when available on disk', $options);
-        $content .= $this->toggleHtml('google_maps_lazy', 'Smart Maps (Click-to-Load)', 'Replace Google Maps with clickable preview', $options);
-        $content .= $this->toggleHtml('local_gravatar', 'Local Gravatar Cache', 'Cache avatars locally to reduce DNS lookups', $options);
-        $content .= $this->toggleHtml('smart_embeds', 'Smart Embeds', 'Optimize embedded content (videos, maps, social posts)', $options);
-        $content .= $this->toggleHtml('fix_img_dimensions', 'Fix Image Dimensions', 'Add width/height attributes to prevent CLS', $options);
-
-        return $this->card('Media & Images', $icon, $content);
-    }
-
-    private function tabImageOptimizer($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
-
-        $imagick_formats = array();
-        if (\class_exists('\\Imagick')) {
-            try {
-                $imagick_formats = array_map('strtoupper', \Imagick::queryFormats());
-            } catch (\Throwable $e) {
-                $imagick_formats = array();
-            }
-        }
-        $imagick_jpeg = in_array('JPEG', $imagick_formats, true) || in_array('JPG', $imagick_formats, true);
-        $imagick_png  = in_array('PNG', $imagick_formats, true);
-        $imagick_webp = in_array('WEBP', $imagick_formats, true);
-        $imagick_avif = in_array('AVIF', $imagick_formats, true);
-        $gd_jpeg = \function_exists('imagecreatefromjpeg') && \function_exists('imagejpeg');
-        $gd_png  = \function_exists('imagecreatefrompng') && \function_exists('imagepng');
-        $gd_webp = \function_exists('imagecreatefromwebp') && \function_exists('imagewebp');
-        $gd_avif = \function_exists('imageavif');
-        $status_text = static function ($available) {
-            return $available ? __('Available', 'vn-speed-optimizer') : __('Not detected', 'vn-speed-optimizer');
-        };
-
-        $is_pro_licensed  = (bool) \apply_filters('vnspo_is_pro_active', false);
-        $is_pro_installed = \defined('VNSPO_PRO_VERSION');
-
-        if ($is_pro_licensed) {
-            $pro_action_btn = '<button type="button" id="vnspo-pro-bulk-images-btn" class="button button-primary">' . esc_html__('Bulk Compress + AVIF (Pro)', 'vn-speed-optimizer') . '</button>';
-        } elseif ($is_pro_installed) {
-            $pro_action_btn = '<a href="' . esc_url(admin_url('admin.php?page=vn-speed-optimizer&tab=pro')) . '" class="button button-secondary">' . esc_html__('Activate Pro for Bulk + AVIF', 'vn-speed-optimizer') . '</a>';
-        } else {
-            $pro_action_btn = '<a href="' . esc_url('https://vn-nexus.com/vnspo-pro') . '" target="_blank" rel="noopener noreferrer" class="button button-secondary">' . esc_html__('Bulk + AVIF + Auto-Resize (Pro)', 'vn-speed-optimizer') . '</a>';
-        }
-
-        $scanner  = '<div class="vnspo-row" style="flex-direction:column;align-items:stretch;gap:12px;">';
-        $scanner .= '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' .
-            '<div class="vnspo-row-info">' .
-                '<span class="vnspo-row-label">' . esc_html($is_pro_licensed ? __('Pro Bulk Image & AVIF Optimizer (> 80 KB)', 'vn-speed-optimizer') : __('Local WebP / Image Compressor (> 80 KB)', 'vn-speed-optimizer')) . '</span>' .
-                '<span class="vnspo-row-desc">' . esc_html($is_pro_licensed
-                    ? __('Scan wp-content/uploads, run 1-click Bulk Compress + AVIF (25 images/batch), or auto-compress on upload using hosting Imagick/GD.', 'vn-speed-optimizer')
-                    : __('Scan wp-content/uploads for oversized images and manually re-compress individual files locally using hosting Imagick/GD (only overwrites when smaller).', 'vn-speed-optimizer')) . '</span>' .
-            '</div>' .
-            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' .
-                '<input type="search" id="vnspo-scan-image-search" placeholder="' . esc_attr__('Filter filename (e.g. hero-mobile)...', 'vn-speed-optimizer') . '" class="vnspo-input" style="min-width:210px;padding:4px 10px;border:1px solid var(--v-border);border-radius:6px;">' .
-                '<button type="button" id="vnspo-scan-images-btn" class="button button-primary">' . esc_html__('Scan Oversized Images', 'vn-speed-optimizer') . '</button>' .
-                $pro_action_btn .
-            '</div>' .
-        '</div>';
-        $scanner .= '<div id="vnspo-oversized-results" style="font-size:13px;color:var(--v-muted);">' . esc_html__('Click "Scan Oversized Images" to inspect real file sizes in wp-content/uploads.', 'vn-speed-optimizer') . '</div>';
-        $scanner .= '<div class="notice notice-info inline" style="margin:12px 0;padding:8px 12px;">';
-        $scanner .= '<p><strong>' . esc_html__('PHP image support detected on this site', 'vn-speed-optimizer') . '</strong></p><ul style="list-style:disc;margin-left:20px;">';
-        /* translators: Dynamic value placeholder. */
-        $scanner .= '<li><strong>JPEG:</strong> ' . esc_html(sprintf(__('Imagick: %1$s; GD: %2$s', 'vn-speed-optimizer'), $status_text($imagick_jpeg), $status_text($gd_jpeg))) . '</li>';
-        /* translators: Dynamic value placeholder. */
-        $scanner .= '<li><strong>PNG:</strong> ' . esc_html(sprintf(__('Imagick: %1$s; GD: %2$s', 'vn-speed-optimizer'), $status_text($imagick_png), $status_text($gd_png))) . '</li>';
-        /* translators: Dynamic value placeholder. */
-        $scanner .= '<li><strong>WebP:</strong> ' . esc_html(sprintf(__('Imagick: %1$s; GD: %2$s', 'vn-speed-optimizer'), $status_text($imagick_webp), $status_text($gd_webp))) . '</li>';
-        /* translators: Dynamic value placeholder. */
-        $scanner .= '<li><strong>AVIF generation:</strong> ' . esc_html(sprintf(__('Imagick: %1$s; GD: %2$s', 'vn-speed-optimizer'), $status_text($imagick_avif), $status_text($gd_avif))) . '</li>';
-        $scanner .= '</ul>';
-        if ($is_pro_licensed) {
-            $scanner .= '<p><strong>' . esc_html__('Pro Bulk + AVIF Engine Active:', 'vn-speed-optimizer') . '</strong> ' . esc_html__('Batch compression (up to 25 images/click), automatic upload optimization, and .avif sibling generation are enabled. Configure quality in the Pro Engine tab.', 'vn-speed-optimizer') . '</p></div>';
-        } else {
-            $scanner .= '<p>' . esc_html__('The Free compressor handles one image at a time and needs Imagick or GD support for that format. In cPanel, enable imagick or gd for the PHP version used by this site; GD must include WebP support to process WebP. If an extension is unavailable, ask your hosting provider to enable it. VN Speed Optimizer cannot enable PHP extensions itself.', 'vn-speed-optimizer') . '</p></div>';
-        }
-        $scanner .= '</div>';
-
-        if ($is_pro_licensed) {
-            $settings  = '<p style="margin:0;">' . esc_html__('Automatic WebP/AVIF conversion on upload, bulk compression, and frontend AVIF delivery are active via VNSPO Pro.', 'vn-speed-optimizer') . ' ';
-            $settings .= '<a href="' . esc_url(admin_url('admin.php?page=vn-speed-optimizer&tab=pro')) . '">' . esc_html__('Configure in Pro Engine →', 'vn-speed-optimizer') . '</a></p>';
-        } else {
-            $settings  = '<p style="margin:0;">' . esc_html__('The Free edition provides manual per-image scanning and compression above. Automatic compression on upload, bulk library optimization, and AVIF generation require VNSPO Pro.', 'vn-speed-optimizer') . ' ';
-            $settings .= '<a href="' . esc_url('https://vn-nexus.com/vnspo-pro') . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Learn more about VNSPO Pro →', 'vn-speed-optimizer') . '</a></p>';
-        }
-
-        return $this->card('Image Optimizer (Scanner & Compressor)', $icon, $scanner) .
-            $this->card('Automatic WebP & AVIF (Pro)', $icon, $settings);
-    }
-
-    private function tabCache($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>';
-
-        $content  = '<div class="vnspo-section-title">Cache Preload</div>';
-        $content .= $this->toggleHtml('preload_queue_enabled', 'Preload Queue', 'Database-backed persistent queue for preloading pages via sitemap', $options);
-        $content .= $this->toggleHtml('preloader_enabled', 'Cache Preloader', 'Warm up page cache by crawling your XML sitemap automatically', $options);
-        $content .= $this->numberInputHtml('preload_queue_concurrent', 'Concurrent Requests', 'Simultaneous preload requests (default: 3)', $options, 1, 20);
-        $content .= $this->numberInputHtml('preload_queue_batch_size', 'Batch Size', 'URLs to preload per batch (default: 10)', $options, 1, 100);
-
-        $content .= '<div class="vnspo-section-title">Critical CSS</div>';
-        $content .= $this->toggleHtml('critical_css', 'Inline Critical CSS', 'Eliminate render-blocking CSS by inlining critical styles', $options);
-        $content .= '<div class="vnspo-section-title">Object Cache (Redis)</div>';
-        $content .= $this->toggleHtml('object_cache_enabled', 'Object Cache (Redis/Memcached)', 'Install object-cache.php drop-in for persistent object caching', $options);
-        $redis_host = isset($options['object_cache_redis_host']) ? esc_attr($options['object_cache_redis_host']) : '127.0.0.1';
-        $redis_port = isset($options['object_cache_redis_port']) ? esc_attr($options['object_cache_redis_port']) : '6379';
-        $redis_db = isset($options['object_cache_redis_database']) ? esc_attr($options['object_cache_redis_database']) : '0';
-        $redis_pass = isset($options['object_cache_redis_password']) ? esc_attr($options['object_cache_redis_password']) : '';
-        $redis_prefix = isset($options['object_cache_redis_prefix']) ? esc_attr($options['object_cache_redis_prefix']) : '';
-        $content .= '<div class="vnspo-field"><label>Redis Host</label><input type="text" name="vnspo_options[object_cache_redis_host]" value="' . $redis_host . '" placeholder="127.0.0.1" class="vnspo-input"></div>';
-        $content .= '<div class="vnspo-field"><label>Redis Port</label><input type="number" name="vnspo_options[object_cache_redis_port]" value="' . $redis_port . '" placeholder="6379" class="vnspo-input" style="width:100px;"></div>';
-        $content .= '<div class="vnspo-field"><label>Redis Password</label><input type="password" name="vnspo_options[object_cache_redis_password]" value="' . $redis_pass . '" placeholder="Leave empty for no auth" class="vnspo-input"></div>';
-        $content .= '<div class="vnspo-field"><label>Redis Database</label><input type="number" name="vnspo_options[object_cache_redis_database]" value="' . $redis_db . '" placeholder="0" class="vnspo-input" style="width:80px;"></div>';
-        $content .= '<div class="vnspo-field"><label>Redis Key Prefix</label><input type="text" name="vnspo_options[object_cache_redis_prefix]" value="' . $redis_prefix . '" placeholder="vnspo_" class="vnspo-input"></div>';
-
-        $content .= '<div class="vnspo-section-title">Varnish Integration</div>';
-        $content .= $this->toggleHtml('varnish_auto_purge', 'Varnish Auto-Purge', 'Automatically purge Varnish cache when content changes', $options);
-
-        $content .= '<div class="vnspo-section-title">Static Caching</div>';
-        $content .= $this->toggleHtml('page_cache', 'Static Page Cache', 'Cache HTML pages to disk for instant delivery', $options);
-        $content .= $this->toggleHtml('defer_js', 'Defer JavaScript', 'Move non-critical JS to footer', $options);
-
-        return $this->card('Cache & Preload', $icon, $content);
-    }
-
-    private function tabDatabase($options)
-    {
-        $card = new AdvancedDatabaseCard($options);
-        $html = $card->render();
-        // Strip the outer <div class="vnspo-card"> wrapper added by the card class
-        $html = preg_replace('/^<div class="vnspo-card">/', '', $html);
-        $html = preg_replace('/<\/div>\s*$/s', '', $html);
-        return $html;
-    }
-
-    private function tabSecurity($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
-
-        $content  = '<div class="vnspo-section-title">Core Security</div>';
-        $content .= $this->toggleHtml('security_headers_enabled', 'Enable Security Headers', 'Master toggle for all HTTP security headers', $options);
-        $content .= $this->toggleHtml('security_x_content_type', 'X-Content-Type-Options', 'Prevent MIME-type sniffing (nosniff)', $options);
-        $content .= $this->toggleHtml('security_hide_powered_by', 'Hide X-Powered-By', 'Remove server signature from HTTP headers', $options);
-
-        $xframe = $options['security_xframe'] ?? 'sameorigin';
-        $content .= '<div class="vnspo-row"><div class="vnspo-row-info"><label class="vnspo-row-label">X-Frame-Options</label><span class="vnspo-row-desc">Prevent clickjacking via iframe embedding</span></div>' .
-            '<select name="vnspo_options[security_xframe]" class="vnspo-select">' .
-            '<option value="sameorigin"' . ($xframe === 'sameorigin' ? ' selected' : '') . '>SameOrigin (Recommended)</option>' .
-            '<option value="deny"' . ($xframe === 'deny' ? ' selected' : '') . '>Deny (Most restrictive)</option>' .
-            '</select></div>';
-
-        $content .= '<div class="vnspo-section-title">HSTS (Strict Transport Security)</div>';
-        $content .= $this->toggleHtml('security_hsts', 'Enable HSTS', 'Force browsers to connect via HTTPS only. Only enable if your site is fully HTTPS.', $options);
-        $hsts_age = $options['security_hsts_max_age'] ?? '31536000';
-        $content .= '<div class="vnspo-row"><div class="vnspo-row-info"><label class="vnspo-row-label">HSTS Max-Age</label><span class="vnspo-row-desc">How long to remember HSTS setting</span></div>' .
-            '<select name="vnspo_options[security_hsts_max_age]" class="vnspo-select">' .
-            '<option value="15768000"' . ($hsts_age === '15768000' ? ' selected' : '') . '>6 months</option>' .
-            '<option value="31536000"' . ($hsts_age === '31536000' ? ' selected' : '') . '>1 year (Recommended)</option>' .
-            '<option value="63072000"' . ($hsts_age === '63072000' ? ' selected' : '') . '>2 years</option>' .
-            '</select></div>';
-        $content .= $this->toggleHtml('security_hsts_subdomains', 'Include Subdomains', 'Apply HSTS policy to all subdomains', $options);
-
-        $content .= '<div class="vnspo-section-title">Advanced Headers</div>';
-        $ref_policy = $options['security_referrer_policy'] ?? 'no-referrer-when-downgrade';
-        $content .= '<div class="vnspo-row"><div class="vnspo-row-info"><label class="vnspo-row-label">Referrer-Policy</label><span class="vnspo-row-desc">Controls information sent in the Referer header</span></div>' .
-            '<select name="vnspo_options[security_referrer_policy]" class="vnspo-select">' .
-            '<option value="no-referrer-when-downgrade"' . ($ref_policy === 'no-referrer-when-downgrade' ? ' selected' : '') . '>no-referrer-when-downgrade</option>' .
-            '<option value="strict-origin-when-cross-origin"' . ($ref_policy === 'strict-origin-when-cross-origin' ? ' selected' : '') . '>strict-origin-when-cross-origin</option>' .
-            '<option value="same-origin"' . ($ref_policy === 'same-origin' ? ' selected' : '') . '>same-origin</option>' .
-            '<option value="no-referrer"' . ($ref_policy === 'no-referrer' ? ' selected' : '') . '>no-referrer</option>' .
-            '<option value="strict-origin"' . ($ref_policy === 'strict-origin' ? ' selected' : '') . '>strict-origin</option>' .
-            '<option value="origin"' . ($ref_policy === 'origin' ? ' selected' : '') . '>origin</option>' .
-            '<option value="origin-when-cross-origin"' . ($ref_policy === 'origin-when-cross-origin' ? ' selected' : '') . '>origin-when-cross-origin</option>' .
-            '</select></div>';
-        $content .= $this->toggleHtml('security_permissions_policy', 'Permissions-Policy', 'Control browser features (camera, mic, geolocation, payments)', $options);
-        $content .= $this->toggleHtml('security_csp', 'Content-Security-Policy (CSP)', 'Advanced control over resource loading. May break site if misconfigured.', $options);
-
-        return $this->card('Security & Headers', $icon, $content);
-    }
-
-    private function tabAdvanced($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>';
-
-        $html  = '<div class="vnspo-section-title">Asset Optimization</div>';
-        $html .= $this->toggleHtml('asset_combination', 'Combine CSS/JS Files', 'Merge multiple CSS/JS files into single requests for HTTP/1.x optimization', $options);
-        $html .= $this->numberInputHtml('inline_threshold', 'Inline Threshold (bytes)', 'Inline small CSS/JS files below this size (default: 500)', $options, 0, 10000, 100);
-        $html .= $this->toggleHtml('asset_organizer', 'Asset Organizer', 'Re-order and group CSS/JS by dependency for optimal loading sequence', $options);
-        $html .= $this->toggleHtml('asset_organizer_group', 'Group by Category', 'Group assets by source (core, theme, plugins) and type', $options);
-        $html .= $this->toggleHtml('asset_organizer_woo', 'WooCommerce Optimization', 'Special handling for WooCommerce asset loading order', $options);
-
-        $html .= '<div class="vnspo-section-title">Prefetch & Navigation</div>';
-        $html .= $this->toggleHtml('smart_prefetch', 'Smart Prefetch', 'Prefetch pages based on hover intent, viewport visibility, and data-saver mode', $options);
-        $html .= $this->toggleHtml('prefetch_viewport', 'Viewport Prefetch', 'Prefetch links currently in or near the viewport', $options);
-        $html .= $this->toggleHtml('prefetch_prerender', 'Prerender Next Page', 'Full prerender of next likely page (uses more bandwidth)', $options);
-        $html .= $this->toggleHtml('prefetch_data_saver', 'Data Saver Aware', 'Only prefetch when user has not enabled data saver mode', $options);
-
-        $prefetch_method = $options['prefetch_method'] ?? 'hover';
-        $html .= '<div class="vnspo-row"><div class="vnspo-row-info"><label class="vnspo-row-label">Prefetch Method</label><span class="vnspo-row-desc">When to trigger prefetch</span></div>' .
-            '<select name="vnspo_options[prefetch_method]" class="vnspo-select">' .
-            '<option value="hover"' . ($prefetch_method === 'hover' ? ' selected' : '') . '>On Link Hover</option>' .
-            '<option value="viewport"' . ($prefetch_method === 'viewport' ? ' selected' : '') . '>On Viewport Entry</option>' .
-            '<option value="both"' . ($prefetch_method === 'both' ? ' selected' : '') . '>Both Hover + Viewport</option>' .
-            '</select></div>';
-
-        $prefetch_eag = $options['prefetch_eagerness'] ?? 'moderate';
-        $html .= '<div class="vnspo-row"><div class="vnspo-row-info"><label class="vnspo-row-label">Prefetch Eagerness</label><span class="vnspo-row-desc">How aggressively to prefetch</span></div>' .
-            '<select name="vnspo_options[prefetch_eagerness]" class="vnspo-select">' .
-            '<option value="conservative"' . ($prefetch_eag === 'conservative' ? ' selected' : '') . '>Conservative</option>' .
-            '<option value="moderate"' . ($prefetch_eag === 'moderate' ? ' selected' : '') . '>Moderate</option>' .
-            '<option value="aggressive"' . ($prefetch_eag === 'aggressive' ? ' selected' : '') . '>Aggressive</option>' .
-            '</select></div>';
-
-        $html .= $this->numberInputHtml('prefetch_hover_delay', 'Hover Delay (ms)', 'Wait this many ms after hover before prefetching (default: 200)', $options, 0, 2000, 50);
-
-        $html .= '<div class="vnspo-section-title">Webmaster Verification</div>';
-        $google_val = isset($options['google_verify']) ? esc_attr($options['google_verify']) : '';
-        $bing_val = isset($options['bing_verify']) ? esc_attr($options['bing_verify']) : '';
-        $html .= '<div class="vnspo-field"><label>Google Verification ID</label><input type="text" name="vnspo_options[google_verify]" value="' . $google_val . '" placeholder="Google Search Console" class="vnspo-input"></div>';
-        $html .= '<div class="vnspo-field"><label>Bing Verification ID</label><input type="text" name="vnspo_options[bing_verify]" value="' . $bing_val . '" placeholder="Bing Webmaster" class="vnspo-input"></div>';
-
-        return $this->card('Advanced', $icon, $html);
-    }
-
-    private function tabCloudflare($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
-        $local_edge_active = !empty($options['html_cache_headers'])
-            || !empty($options['smart_prefetch'])
-            || !empty($options['preload_queue_enabled'])
-            || !empty($options['browser_cache_immutable']);
-        $local_status = $local_edge_active
-            ? __('Enabled by settings', 'vn-speed-optimizer')
-            : __('Disabled by settings', 'vn-speed-optimizer');
-
-        $ota_policy = \get_option('vnspo_ota_policy_v1', array());
-        $ota_ver = is_array($ota_policy) && !empty($ota_policy['version']) ? $ota_policy['version'] : __('Default local rules', 'vn-speed-optimizer');
-        $ota_js_count = (is_array($ota_policy) && !empty($ota_policy['delay_js_exclusions'])) ? count($ota_policy['delay_js_exclusions']) : 0;
-
-        $content = '<div class="vnspo-cf-status icon-yellow">' .
-            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>' .
-            '<div><strong>' . esc_html__('VN-Nexus Edge services', 'vn-speed-optimizer') . '</strong><span>' . esc_html__('This Free edition does not proxy page HTML through Edge. You can request compatibility exclusions for delayed scripts here; metrics and asset sharing have separate controls in Community settings.', 'vn-speed-optimizer') . '</span></div>' .
-        '</div>' .
-        '<div class="vnspo-edge-note" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' .
-            '<div><strong>' . esc_html__('Delayed-script compatibility rules:', 'vn-speed-optimizer') . '</strong> <span id="vnspo-ota-status">' . esc_html($ota_ver) . ' (' . intval($ota_js_count) . ' script exclusions)</span></div>' .
-            '<button type="button" class="button button-secondary" id="btn-vnspo-sync-ota" data-nonce="' . esc_attr(\wp_create_nonce('vnspo_ota_sync_nonce')) . '">' . esc_html__('Fetch rules from Edge', 'vn-speed-optimizer') . '</button>' .
-        '</div>' .
-        '<p class="description">' . esc_html__('This administrator-initiated request sends no page URL or content. The returned script exclusion patterns are stored locally and used by Delay Non-Critical JS.', 'vn-speed-optimizer') . '</p>' .
-        '<script>(function(){var b=document.getElementById("btn-vnspo-sync-ota");if(!b)return;b.addEventListener("click",function(){b.disabled=true;var s=document.getElementById("vnspo-ota-status");if(s)s.textContent="Fetching...";var fd=new FormData();fd.append("action","vnspo_sync_ota_policy");fd.append("nonce",b.getAttribute("data-nonce")||"");fetch(ajaxurl,{method:"POST",body:fd}).then(function(r){return r.json();}).then(function(d){b.disabled=false;if(d&&d.success&&d.data&&s){s.textContent=d.data.version+" ("+d.data.js_count+" script exclusions)";}else if(s){s.textContent="Fetch failed";}}).catch(function(){b.disabled=false;if(s)s.textContent="Fetch failed";});});})();</script>' .
-        '<div class="vnspo-edge-note">' .
-            '<h4>' . esc_html__('Local optimization settings:', 'vn-speed-optimizer') . ' ' . esc_html($local_status) . '</h4>' .
-            '<p>' . esc_html__('These WordPress settings control local cache, preload, and navigation features. This screen does not verify runtime execution and does not disable local settings when remote health is unknown. Remote edge health will be shown separately after secure pairing and live health checks are available.', 'vn-speed-optimizer') . '</p>' .
-        '</div>' .
-        '<div class="vnspo-cf-toggles">' .
-            $this->toggleHtml('html_cache_headers', 'Edge Cache Headers', 'Send cache-friendly headers for static HTML and edge accelerators', $options) .
-        '</div>';
-
-        return $this->card('VN-Nexus Edge', $icon, $content, false);
-    }
-
-    /**
-     * Fetch aggregated community mesh status from Edge (cached 5 minutes).
-     *
-     * @return array{online_nodes:int,mesh_available:bool,mesh_version:string}
-     */
-    private function getCommunityMeshStatus()
-    {
-        $default = array(
-            'opted_in'       => false,
-            'online_nodes'   => 0,
-            'edge_requests'  => null,
-            'mesh_available' => false,
-            'mesh_version'   => '',
-            'regions'        => array(),
-            'edge_pops'      => array(),
-        );
-
-        $options = \get_option('vnspo_options', array());
-        $opted_in = !empty($options['vnspeed_edge_metrics_consent'])
-            || (bool) \get_option('vnspeed_edge_metrics_consent', false);
-        if (!$opted_in) {
-            return $default;
-        }
-        $default['opted_in'] = true;
-
-        $cached = \get_transient('vnspo_community_mesh_status_v3');
-        if (is_array($cached) && !empty($cached['online_nodes']) && !empty($cached['edge_pops'])) {
-            return $cached;
-        }
-
-        $data = null;
-        $endpoint = (string) \apply_filters(
-            'vnspo_edge_endpoint',
-            \get_option('vnspo_edge_endpoint', 'https://edge.vn-nexus.com')
-        );
-        $endpoint = rtrim($endpoint, '/');
-        if (!empty($endpoint)) {
-            $host = (string) \wp_parse_url($endpoint, PHP_URL_HOST);
-            if (!$host || !function_exists('gethostbyname') || @gethostbyname($host) !== $host) {
-                $response = \wp_remote_get(
-                    $endpoint . '/api/v1/mesh/status',
-                    array(
-                        'timeout'    => 4,
-                        'sslverify'  => true,
-                        'user-agent' => 'VN-Speed-Optimizer/' . (\defined('VNSPEED_VERSION') ? (string) VNSPEED_VERSION : '1.2.1'),
-                    )
-                );
-                if (!\is_wp_error($response) && 200 === (int) \wp_remote_retrieve_response_code($response)) {
-                    $decoded = json_decode((string) \wp_remote_retrieve_body($response), true);
-                    if (is_array($decoded)) {
-                        $data = $decoded;
-                    }
-                }
-            }
-        }
-
-        if (!is_array($data)) {
-            \set_transient('vnspo_community_mesh_status_v3', $default, 5 * MINUTE_IN_SECONDS);
-            return $default;
-        }
-
-        $regions = isset($data['regions']) && is_array($data['regions']) ? $data['regions'] : array();
-        $edge_pops = isset($data['edge_pops']) && is_array($data['edge_pops']) ? $data['edge_pops'] : array();
-        $unified_total = 0;
-        foreach ($edge_pops as $pop) {
-            if (!empty($pop['count'])) {
-                $unified_total += (int) $pop['count'];
-            }
-        }
-        $edge_requests = isset($data['edge_pop_requests'])
-            ? (int) $data['edge_pop_requests']
-            : (!empty($edge_pops) ? $unified_total : null);
-
-        $online_count = isset($data['online_peers'])
-            ? (int) $data['online_peers']
-            : (isset($data['online_nodes']) ? (int) $data['online_nodes'] : 0);
-
-        $result = array(
-            'online_nodes'   => max(0, $online_count),
-            'edge_requests'  => null === $edge_requests ? null : max(0, $edge_requests),
-            'mesh_available' => (!empty($data['available']) || !empty($data['mesh_available'])) && $online_count > 0,
-            'mesh_version'   => isset($data['version'])
-                ? \sanitize_text_field((string) $data['version'])
-                : (isset($data['mesh_version']) ? \sanitize_text_field((string) $data['mesh_version']) : ''),
-            'regions'        => $regions,
-            'edge_pops'      => $edge_pops,
-        );
-        \set_transient('vnspo_community_mesh_status_v3', $result, 5 * MINUTE_IN_SECONDS);
-
-        return $result;
-    }
-
-    /**
-     * Show the opt-in sharing state and privacy-safe node map summary.
-     */
-    private function tabCommunity($options)
-    {
-        $metrics_on = (bool) \get_option('vnspeed_edge_metrics_consent', false) || !empty($options['vnspeed_edge_metrics_consent']);
-        $asset_on   = (bool) \get_option('vnspeed_edge_asset_consent', false) || !empty($options['vnspeed_edge_asset_consent']);
-        $options['vnspeed_edge_metrics_consent'] = $metrics_on ? 1 : 0;
-        $options['vnspeed_edge_asset_consent']   = $asset_on ? 1 : 0;
-        $enabled = $metrics_on || $asset_on || !empty($options['community_acceleration']) || !empty($options['community_cdn']);
-        $mesh_status = $this->getCommunityMeshStatus();
-        $online_nodes = (int) $mesh_status['online_nodes'];
-        $regions = !empty($mesh_status['regions']) && is_array($mesh_status['regions']) ? $mesh_status['regions'] : array();
-        $edge_pops = !empty($mesh_status['edge_pops']) && is_array($mesh_status['edge_pops']) ? $mesh_status['edge_pops'] : array();
-
-        // Projection helper matching assets/world-map.svg (Equirectangular 1000x500, lat -60..85)
-        $proj = static function ($lon, $lat) {
-            $lat_c = max(-60.0, min(85.0, (float) $lat));
-            $x = round((((float) $lon + 180.0) / 360.0) * 1000.0, 1);
-            $y = round(((90.0 - $lat_c) / 150.0) * 500.0, 1);
-            return array('x' => $x, 'y' => $y);
-        };
-
-        $region_latlon = array(
-            'vn'     => array('lat' => 16.0, 'lon' => 107.0, 'label' => 'Vietnam (VN)'),
-            'sg'     => array('lat' => 1.35, 'lon' => 103.8, 'label' => 'Singapore (SG)'),
-            'ap'     => array('lat' => 22.3, 'lon' => 114.2, 'label' => 'Asia Pacific (AP)'),
-            'asia'   => array('lat' => 26.0, 'lon' => 108.0, 'label' => 'Asia (ASIA)'),
-            'jp'     => array('lat' => 35.7, 'lon' => 139.7, 'label' => 'Japan (JP)'),
-            'kr'     => array('lat' => 37.5, 'lon' => 127.0, 'label' => 'South Korea (KR)'),
-            'in'     => array('lat' => 20.6, 'lon' => 78.9, 'label' => 'India (IN)'),
-            'eu'     => array('lat' => 50.1, 'lon' => 8.7, 'label' => 'Europe (EU)'),
-            'uk'     => array('lat' => 51.5, 'lon' => -0.1, 'label' => 'London, GB (UK)'),
-            'us'     => array('lat' => 39.0, 'lon' => -77.5, 'label' => 'United States (US)'),
-            'na'     => array('lat' => 39.0, 'lon' => -98.0, 'label' => 'North America (NA)'),
-            'sa'     => array('lat' => -23.5, 'lon' => -46.6, 'label' => 'South America (SA)'),
-            'au'     => array('lat' => -33.9, 'lon' => 151.2, 'label' => 'Australia (AU)'),
-            'global' => array('lat' => 20.0, 'lon' => 0.0, 'label' => 'Global Edge'),
-        );
-
-        // Public Cloudflare Data Center (IATA) coordinates for map pins (contains zero visitor/origin PII).
-        $colo_latlon = array(
-            'SIN' => array(1.35, 103.82), 'SGN' => array(10.82, 106.63), 'HAN' => array(21.03, 105.85),
-            'HKG' => array(22.31, 114.17), 'NRT' => array(35.76, 140.39), 'KIX' => array(34.43, 135.24),
-            'ICN' => array(37.46, 126.44), 'TPE' => array(25.08, 121.23), 'BKK' => array(13.69, 100.75),
-            'IAD' => array(38.95, -77.45), 'EWR' => array(40.69, -74.17), 'CMH' => array(40.00, -82.89),
-            'ATL' => array(33.64, -84.43), 'DFW' => array(32.90, -97.04), 'SJC' => array(37.36, -121.93),
-            'LAX' => array(33.94, -118.41), 'ORD' => array(41.97, -87.90), 'SEA' => array(47.45, -122.31),
-            'LHR' => array(51.47, -0.45),  'FRA' => array(50.03, 8.56),   'AMS' => array(52.31, 4.76),
-            'CDG' => array(49.01, 2.55),   'SYD' => array(-33.94, 151.18), 'BOM' => array(19.09, 72.87),
-        );
-
-        // Merge Edge PoPs and Opt-in WordPress regions into unified global node list
-        $unified_nodes = array();
-        $total_hits_or_nodes = 0;
-        foreach ($edge_pops as $pop) {
-            $colo = isset($pop['colo']) ? strtoupper((string) $pop['colo']) : '';
-            $cnt = isset($pop['count']) ? (int) $pop['count'] : 0;
-            if (!$colo || $cnt <= 0) continue;
-            $lat = isset($pop['lat']) && is_numeric($pop['lat']) ? (float) $pop['lat'] : null;
-            $lon = isset($pop['lon']) && is_numeric($pop['lon']) ? (float) $pop['lon'] : null;
-            if (($lat === null || $lon === null) && isset($colo_latlon[$colo])) {
-                $lat = $colo_latlon[$colo][0];
-                $lon = $colo_latlon[$colo][1];
-            }
-            $country = isset($pop['country']) ? strtoupper((string) $pop['country']) : '';
-            $city = isset($pop['city']) ? (string) $pop['city'] : '';
-            $has_coordinates = $lat !== null && $lon !== null
-                && is_finite($lat) && is_finite($lon)
-                && $lat >= -90 && $lat <= 90 && $lon >= -180 && $lon <= 180;
-            $pt = $has_coordinates ? $proj($lon, $lat) : array('x' => null, 'y' => null);
-            $label = trim(($city ? $city . ', ' : '') . ($country ? $country . ' ' : '') . '(' . $colo . ')');
-            $unified_nodes[] = array(
-                'label' => $label,
-                'count' => $cnt,
-                'x'     => $pt['x'],
-                'y'     => $pt['y'],
-                'kind'  => 'edge',
-            );
-            $total_hits_or_nodes += $cnt;
-        }
-        foreach ($regions as $reg) {
-            $code = isset($reg['region']) ? strtolower((string) $reg['region']) : 'global';
-            $cnt = isset($reg['count']) ? (int) $reg['count'] : 0;
-            if ($cnt <= 0) continue;
-            $ll = isset($region_latlon[$code]) ? $region_latlon[$code] : $region_latlon['global'];
-            $pt = isset($region_latlon[$code]) && 'global' !== $code
-                ? $proj($ll['lon'], $ll['lat']) : array('x' => null, 'y' => null);
-            $unified_nodes[] = array(
-                'label' => $ll['label'] . ' — WP',
-                'count' => $cnt,
-                'x'     => $pt['x'],
-                'y'     => $pt['y'],
-                'kind'  => 'wp',
-            );
-            $total_hits_or_nodes += $cnt;
-        }
-
-        usort($unified_nodes, static function ($a, $b) {
-            return $b['count'] <=> $a['count'];
-        });
-        $max_node_count = !empty($unified_nodes) ? max(1, (int) $unified_nodes[0]['count']) : 1;
-        $edge_requests = isset($mesh_status['edge_requests']) ? (int) $mesh_status['edge_requests'] : 0;
-        $has_live_nodes = !empty($unified_nodes) || $online_nodes > 0;
-        $display_peers = max(0, $online_nodes);
-        $display_requests = max(0, $edge_requests);
-        $map_svg_url = \defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL . 'assets/world-map.svg' : '';
-        ob_start();
-        ?>
-        <section class="vnspo-community-page">
-            <header class="vnspo-community-heading">
-                <div>
-                    <h2><?php echo esc_html__('Community network', 'vn-speed-optimizer'); ?></h2>
-                    <p><?php echo esc_html__('Optional, privacy-conscious sharing of public static assets.', 'vn-speed-optimizer'); ?></p>
-                </div>
-                <span class="vnspo-state-pill <?php echo $enabled ? 'is-on' : 'is-off'; ?>">
-                    <?php echo $enabled ? esc_html__('Participation on', 'vn-speed-optimizer') : esc_html__('Not participating', 'vn-speed-optimizer'); ?>
-                </span>
-            </header>
-
-            <!-- GLOBAL NODE MAP + DISTRIBUTION LIST (2 COLUMNS) -->
-            <section class="vnspo-community-panel vnspo-community-map-panel" aria-labelledby="vnspo-node-map-title" style="margin-bottom: 20px;">
-                <div class="vnspo-community-panel-heading">
-                    <h3 id="vnspo-node-map-title"><?php echo esc_html__('Global Node Distribution', 'vn-speed-optimizer'); ?></h3>
-                    <span>
-                        <?php
-                        $is_vi = function_exists('get_user_locale') && 0 === strpos((string) \get_user_locale(), 'vi');
-                        if (empty($mesh_status['opted_in']) && !$enabled) {
-                            echo esc_html($is_vi
-                                ? 'Chưa bật Speed Radar'
-                                : __('Speed Radar is off', 'vn-speed-optimizer'));
-                        } elseif (!isset($mesh_status['edge_requests']) || null === $mesh_status['edge_requests']) {
-                            echo esc_html($is_vi
-                                ? sprintf('%s node đã đăng ký • Không lấy được số liệu Edge', \number_format_i18n($display_peers))
-                                : sprintf(__('%s registered peers • Could not fetch Edge metrics', 'vn-speed-optimizer'), \number_format_i18n($display_peers)));
-                        } elseif ($has_live_nodes || 0 === $display_requests) {
-                            /* translators: Dynamic value placeholder. */
-                            echo esc_html(sprintf(__('%1$s registered peers • %2$s Edge PoP requests', 'vn-speed-optimizer'), \number_format_i18n($display_peers), \number_format_i18n($display_requests)));
-                        } else {
-                            echo esc_html__('Node map', 'vn-speed-optimizer');
-                        }
-                        ?>
-                    </span>
-                </div>
-
-                <div style="display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 20px; align-items: stretch;">
-                    <div class="vnspo-community-map" role="img" aria-label="<?php /* translators: Dynamic value placeholder. */ echo esc_attr($has_live_nodes ? sprintf(__('World map with %1$d peers and %2$d Edge requests', 'vn-speed-optimizer'), $display_peers, $display_requests) : __('World map with no live node locations reported yet', 'vn-speed-optimizer')); ?>">
-                        <div style="position:relative;width:100%;max-width:620px;aspect-ratio:2/1;margin:0 auto;">
-                        <?php if ($map_svg_url) : ?>
-                            <img src="<?php echo esc_url($map_svg_url); ?>" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;"/>
-                        <?php endif; ?>
-                        <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" style="position:absolute;inset:0;width:100%;height:100%;">
-                            <?php if (!empty($unified_nodes)) : ?>
-                                <?php foreach (array_slice($unified_nodes, 0, 30) as $node) :
-                                    if ($node['x'] === null || $node['y'] === null) continue;
-                                    $cnt = (int) $node['count'];
-                                    $ratio = $cnt / $max_node_count;
-                                    $r = round(5 + $ratio * 16, 1);
-                                    $fill = 'wp' === $node['kind'] ? '#dc2626' : '#2563eb';
-                                ?>
-                                    <g>
-                                        <title><?php echo esc_html($node['label'] . ': ' . \number_format_i18n($cnt)); ?></title>
-                                        <circle class="vnspo-map-pulse" cx="<?php echo esc_attr($node['x']); ?>" cy="<?php echo esc_attr($node['y']); ?>" r="<?php echo esc_attr($r + 6); ?>" fill="<?php echo esc_attr('wp' === $node['kind'] ? 'rgba(220, 38, 38, 0.22)' : 'rgba(37, 99, 235, 0.20)'); ?>"/>
-                                        <circle cx="<?php echo esc_attr($node['x']); ?>" cy="<?php echo esc_attr($node['y']); ?>" r="<?php echo esc_attr($r); ?>" fill="<?php echo esc_attr($fill); ?>" fill-opacity="0.82" stroke="#ffffff" stroke-width="1.5"/>
-                                    </g>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </svg>
-                        </div>
-                        <?php if (!$has_live_nodes) : ?>
-                        <div class="vnspo-community-empty">
-                            <span class="dashicons dashicons-location" aria-hidden="true"></span>
-                            <strong><?php echo esc_html__('No live node locations reported yet', 'vn-speed-optimizer'); ?></strong>
-                            <p><?php echo esc_html__('Only opted-in participants can appear here. Locations are grouped by broad region after privacy checks.', 'vn-speed-optimizer'); ?></p>
-                        </div>
-                        <?php endif; ?>
-                    </div>
-
-                    <!-- RIGHT COLUMN: RANKED NODE DISTRIBUTION LIST (CLOUDFLARE STYLE) -->
-                    <div style="background: #ffffff; border: 1px solid var(--vnspo-border); border-radius: 12px; padding: 14px 16px; max-height: 310px; overflow-y: auto;">
-                        <div style="font-size: 0.8125rem; font-weight: 700; color: var(--vnspo-text-main); margin-bottom: 10px;">
-                            <?php echo esc_html__('Registered peers and observed Edge requests', 'vn-speed-optimizer'); ?>
-                        </div>
-                        <?php if (empty($unified_nodes)) : ?>
-                            <p style="font-size: 0.8125rem; color: var(--vnspo-text-muted); margin: 0;">
-                                <?php echo esc_html__('Waiting for Edge node distribution data.', 'vn-speed-optimizer'); ?>
-                            </p>
-                        <?php else : ?>
-                            <div style="display: grid; gap: 10px;">
-                                <?php foreach (array_slice($unified_nodes, 0, 15) as $node) :
-                                    $pct = max(4, (int) round(($node['count'] / $max_node_count) * 100));
-                                ?>
-                                    <div style="display: grid; grid-template-columns: minmax(0, 1fr) 72px auto; gap: 10px; align-items: center; font-size: 0.8125rem;">
-                                        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--vnspo-text-main);" title="<?php echo esc_attr($node['label']); ?>">
-                                            <?php echo esc_html($node['label']); ?>
-                                        </span>
-                                        <div style="height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
-                                            <div style="height: 100%; width: <?php echo esc_attr($pct); ?>%; background: <?php echo 'wp' === $node['kind'] ? '#dc2626' : '#2563eb'; ?>; border-radius: 999px;"></div>
-                                        </div>
-                                        <strong style="font-variant-numeric: tabular-nums; color: var(--vnspo-text-main);">
-                                            <?php echo esc_html(\number_format_i18n($node['count'])); ?>
-                                        </strong>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-                <p class="vnspo-community-map-caption">
-                    <?php
-                    echo $has_live_nodes
-                        ? esc_html__('Aggregate Edge region counts are shown here. The public map does not show visitor IPs, site domains, or exact site locations; Cloudflare still receives ordinary connection metadata such as the origin server IP.', 'vn-speed-optimizer')
-                        : esc_html__('No participant counts or locations are shown until verified aggregate data is available.', 'vn-speed-optimizer');
-                    ?>
-                </p>
-            </section>
-
-            <div class="vnspo-community-layout">
-
-                <?php
-                $is_vi = $this->isVietnameseLocale();
-                ?>
-                <aside class="vnspo-community-panel vnspo-community-privacy">
-                    <h3><?php echo esc_html($is_vi ? 'Tùy chọn chia sẻ cộng đồng' : __('Community sharing choices', 'vn-speed-optimizer')); ?></h3>
-
-                    <div class="vnspo-community-toggle-box" style="margin-bottom: 14px;">
-                        <?php
-                        $rum_title     = $is_vi ? 'Thu thập số liệu hiệu năng cục bộ' : 'Collect local performance samples';
-                        $rum_desc      = $is_vi ? 'Tắt mặc định. Khi bật, trình duyệt gửi các mẫu hiệu năng đã cấu hình về website này để hiển thị trong quản trị; plugin không lưu URL. Chia sẻ số liệu cấp website với Edge cần bật quyền riêng bên dưới.' : 'Off by default. When enabled, configured performance samples are sent to this site for the admin dashboard; URLs are not stored. Sharing site-level metrics with Edge requires the separate consent below.';
-                        $metrics_title = $is_vi ? 'Speed Radar (Số liệu Edge công khai & Telemetry)' : 'Speed Radar (Public Edge Metrics & Telemetry)';
-                        $metrics_desc  = $is_vi ? 'Mặc định tắt. Khi bật, dashboard đọc số liệu Edge PoP công khai từ Edge; việc gửi telemetry cấp website (tối đa 1 mẫu LCP/ngày, không có URL/PII) yêu cầu ghép nối Edge riêng và chỉ tính là đã gửi khi Edge xác nhận. Có thể tắt bất cứ lúc nào.' : 'Off by default. When enabled, the dashboard reads public Edge PoP totals; sending site-level telemetry (at most one LCP summary per day, zero URLs/PII) requires separate Edge pairing and is only counted after Edge confirmation.';
-                        $shield_title  = $is_vi ? 'Community Threat Shield (Lá chắn WAF Cộng đồng)' : 'Community Threat Shield (Crowdsourced WAF)';
-                        $shield_bl     = \get_transient('vnspo_community_threat_blacklist');
-                        $shield_active = !empty($options['community_threat_shield_enabled']) && is_array($shield_bl) && !empty($shield_bl);
-                        $shield_state  = $shield_active
-                            ? ($is_vi ? ' [Đang tự chặn ' . count($shield_bl) . ' IP]' : ' [Active: ' . count($shield_bl) . ' IPs]')
-                            : '';
-                        $shield_desc   = $is_vi ? 'Mặc định tắt. Khi bật, website tải danh sách IP tấn công đã được xác thực từ Edge và chỉ gửi báo cáo IP khi phát hiện >= 5 lần đăng nhập sai trong 5 phút. Có thể tắt bất cứ lúc nào.' : 'Off by default. When enabled, the site fetches verified attacker IPs from Edge and reports an IP only after >= 5 failed logins within 5 minutes.';
-                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside toggleHtml().
-                        echo $this->toggleHtml('rum_enabled', $rum_title, $rum_desc, $options);
-                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside toggleHtml().
-                        echo $this->toggleHtml('vnspeed_edge_metrics_consent', $metrics_title, $metrics_desc, $options);
-                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside toggleHtml().
-                        echo $this->toggleHtml('community_threat_shield_enabled', $shield_title . $shield_state, $shield_desc, $options);
-                        ?>
-                    </div>
-                    <h3><?php echo esc_html($is_vi ? 'Quyền riêng tư mặc định' : __('Privacy by design', 'vn-speed-optimizer')); ?></h3>
-
-                    <ul>
-                        <li><?php echo esc_html($is_vi ? 'Thu thập RUM cục bộ, chia sẻ metrics lên Edge và chia sẻ tài nguyên là ba quyền riêng biệt, đều tắt mặc định.' : __('Local RUM collection, Edge metrics sharing, and public-asset sharing are separate permissions, all off by default.', 'vn-speed-optimizer')); ?></li>
-
-                        <li><?php echo esc_html($is_vi ? 'Trình duyệt chỉ gửi mẫu hiệu năng về website khi bật RUM; Edge chỉ nhận số liệu tổng hợp khi bật quyền chia sẻ riêng. Trình duyệt khách không chuyển tiếp tài nguyên cho nhau.' : __('Browsers send performance samples to your site only when RUM is enabled; Edge receives aggregates only with separate consent. Visitor browsers do not relay assets.', 'vn-speed-optimizer')); ?></li>
-
-                        <li><?php echo esc_html($is_vi ? 'Bản đồ công khai không hiển thị IP, domain hoặc vị trí chính xác; Cloudflare vẫn nhận metadata kết nối thông thường.' : __('The public map does not show IPs, domains, or exact locations; Cloudflare still receives ordinary connection metadata.', 'vn-speed-optimizer')); ?></li>
-
-                    </ul>
-                </aside>
-            </div>
-        </section>
-        <?php
-        return \ob_get_clean();
-    }
-
-    private function tabTools($options)
-    {
-        $icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>';
-
-        $content  = '<div class="vnspo-section-title">' . esc_html__('Error & Accessibility', 'vn-speed-optimizer') . '</div>';
-        $content .= $this->toggleHtml('enable_404_monitor', '404 Monitor', 'Track and log 404 errors for analysis', $options);
-        $content .= $this->toggleHtml('fix_touch_targets', 'Mobile Touch Targets', 'Expand small clickable areas for mobile accessibility', $options);
-        $content .= $this->toggleHtml('fix_empty_links', 'Fix Empty Links', 'Add aria-label to icon-only links', $options);
-
-        $content .= '<div class="vnspo-section-title">' . esc_html__('SEO', 'vn-speed-optimizer') . '</div>';
-        $content .= $this->toggleHtml('auto_meta_desc', 'Auto Meta Description', 'Automatically generate meta descriptions from content', $options);
-        $content .= $this->toggleHtml('aeo_engine', 'AEO Answer Engine', 'AI-powered Quick Answers markup for search engines', $options);
-        $content .= $this->toggleHtml('aeo_speakable', 'Speakable Schema', 'Voice search optimization markup', $options);
-
-        return $this->card('Tools & SEO', $icon, $content);
-    }
-
-    /**
-     * Render 1-Click Settings Importer card (shared between Overview Dashboard and Tools tab).
-     */
-    private function renderSettingsImporterCard()
-    {
-        $is_vi  = $this->isVietnameseLocale();
-        $icon   = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
-
-        $title      = $is_vi ? 'Chuyển đổi cấu hình 1-Click từ Plugin Tăng tốc khác' : __('1-Click Switch from Other Speed Plugins', 'vn-speed-optimizer');
-        $label      = $is_vi ? 'Nhập cấu hình 1-Click từ WP Rocket, LiteSpeed Cache, Autoptimize, WP-Optimize' : __('1-Click Switch from WP Rocket, LiteSpeed, Autoptimize, WP-Optimize', 'vn-speed-optimizer');
-        $desc       = $is_vi ? 'Tự động quét cấu hình plugin tăng tốc cũ trong cơ sở dữ liệu WordPress và chuyển đổi các tùy chọn tương thích mà không làm mất thiết lập.' : __('Detect existing speed plugin settings in your WordPress database and migrate compatible options cleanly without losing your setup.', 'vn-speed-optimizer');
-        $btnText    = $is_vi ? 'Quét Plugin Khác' : __('Scan Other Plugins', 'vn-speed-optimizer');
-        $deactText  = $is_vi ? 'Tự động tắt plugin cũ sau khi nhập thành công (tránh xung đột)' : __('Deactivate competitor plugin automatically after successful import (prevents conflicts)', 'vn-speed-optimizer');
-        $hintText   = $is_vi ? 'Bấm "Quét Plugin Khác" để kiểm tra các cấu hình đã lưu.' : __('Click "Scan Other Plugins" to detect saved settings.', 'vn-speed-optimizer');
-
-        $importer_html  = '<div style="display:flex;flex-direction:column;gap:12px;">';
-        $importer_html .= '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">';
-        $importer_html .= '<div class="vnspo-row-info"><span class="vnspo-row-label">' . esc_html($label) . '</span><span class="vnspo-row-desc">' . esc_html($desc) . '</span></div>';
-        $importer_html .= '<button type="button" id="vnspo-detect-import-btn" class="button button-primary">' . esc_html($btnText) . '</button>';
-        $importer_html .= '</div>';
-        $importer_html .= '<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="vnspo-import-deactivate" checked> ' . esc_html($deactText) . '</label>';
-        $importer_html .= '<div id="vnspo-import-results" style="font-size:13px;color:var(--v-muted);">' . esc_html($hintText) . '</div>';
-        $importer_html .= '</div>';
-
-        return $this->card($title, $icon, $importer_html);
-    }
-
-    /**
-     * Get cached database size in MB (5-minute transient to avoid repeated information_schema scans).
-     */
-    private function getDatabaseSizeMb()
-    {
-        $cached = \get_transient('vnspo_db_size_mb_v1');
-        if (false !== $cached && is_numeric($cached)) {
-            return (float) $cached;
-        }
-        global $wpdb;
-        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only aggregate cached via transient.
-        $db_size = $wpdb->get_var("SELECT ROUND(SUM(data_length) / 1024 / 1024, 2) FROM information_schema.tables WHERE table_schema = DATABASE()");
-        $val = $db_size ? (float) $db_size : 0.0;
-        \set_transient('vnspo_db_size_mb_v1', $val, 5 * MINUTE_IN_SECONDS);
-        return $val;
-    }
-
-    /**
-     * Format byte count for human display (real values only).
-     */
-    private function formatBytesShort($bytes)
-    {
-        $bytes = max(0, (int) $bytes);
-        if ($bytes >= 1073741824) {
-            return number_format_i18n($bytes / 1073741824, 2) . ' GB';
-        }
-        if ($bytes >= 1048576) {
-            return number_format_i18n($bytes / 1048576, 2) . ' MB';
-        }
-        if ($bytes >= 1024) {
-            return number_format_i18n($bytes / 1024, 1) . ' KB';
-        }
-        return number_format_i18n($bytes) . ' B';
-    }
-
-    /**
-     * Scan all supported local page-cache directories recursively.
-     *
-     * @return array{count:int,bytes:int}
-     */
-    private function getLocalCacheStats()
-    {
-        $upload_dir = \wp_upload_dir();
-        $cache_dirs = array(
-            $upload_dir['basedir'] . '/vnspo-cache/',
-            WP_CONTENT_DIR . '/cache/vnspo/',
-            WP_CONTENT_DIR . '/cache/vn-speed-optimizer/',
-        );
-        $cache_count = 0;
-        $cached_html_bytes = 0;
-        foreach ($cache_dirs as $c_dir) {
-            if (!is_dir($c_dir)) {
-                continue;
-            }
-            try {
-                $it = new \RecursiveIteratorIterator(
-                    new \RecursiveDirectoryIterator($c_dir, \FilesystemIterator::SKIP_DOTS)
-                );
-                foreach ($it as $file) {
-                    if ($file->isFile() && preg_match('/\.(html|html\.gz)$/i', $file->getFilename())) {
-                        $cache_count++;
-                        $cached_html_bytes += (int) $file->getSize();
-                    }
-                }
-            } catch (\Throwable $e) {
-                // Ignore unreadable cache directory.
-            }
-        }
-        return array('count' => $cache_count, 'bytes' => $cached_html_bytes);
-    }
-
-    /**
-     * Top-of-page Hero Snapshot (Score Ring + 4 high-impact real metrics) placed right below primary tabs.
-     */
-    private function renderHeroSnapshot($options)
-    {
-        $score = $this->calculateScore($options);
-        $grade = $this->getScoreGrade($score);
-        $gradeClass = $this->getScoreGradeClass($grade);
-
-        $local_cache = $this->getLocalCacheStats();
-        $cache_count = $local_cache['count'];
-        $cached_html_bytes = $local_cache['bytes'];
-
-        $ttfb_history = \get_option('vnspo_ttfb_history', array());
-        $latest_ttfb = (is_array($ttfb_history) && !empty($ttfb_history[0]) && is_array($ttfb_history[0])) ? $ttfb_history[0] : null;
-        $ttfb_text = $latest_ttfb
-            ? ((int) $latest_ttfb['cached_ms'] . ' ms (-' . (int) $latest_ttfb['improvement_pct'] . '%)')
-            : __('Not measured', 'vn-speed-optimizer');
-
-        $security_headers_active = !empty($options['security_headers_enabled']);
-        $security_headers_text = $security_headers_active
-            ? __('Enabled by settings', 'vn-speed-optimizer')
-            : __('Off', 'vn-speed-optimizer');
-
-        $active_count = 0;
-        $dashboard_options = $this->getAllDashboardBoolOptionKeys();
-        foreach ($dashboard_options as $opt) {
-            if (!empty($options[$opt])) $active_count++;
-        }
-        $total_options = count($dashboard_options);
-
-        $core_active = 0;
-        $core_keys = $this->getScoreOptionKeys();
-        foreach ($core_keys as $opt) {
-            if (!empty($options[$opt])) {
-                $core_active++;
-            }
-        }
-        $core_total = count($core_keys);
-
-        $circumference = 283;
-        $offset = $circumference - ($circumference * $score) / 100;
-        $ring_color = $this->getScoreRingColor($score);
-
-        ob_start();
-        ?>
-        <div class="vnspo-dashboard-hero">
-            <div class="vnspo-hero-score">
-                <div class="vnspo-score-ring" id="score-ring">
-                    <svg class="vnspo-score-ring-svg" viewBox="0 0 100 100">
-                        <circle class="vnspo-score-ring-bg" cx="50" cy="50" r="45"/>
-                        <circle class="vnspo-score-ring-circle vnspo-score-animate"
-                            cx="50" cy="50" r="45"
-                            style="stroke-dashoffset: <?php echo esc_attr($offset); ?>; stroke: <?php echo esc_attr($ring_color); ?>;"/>
-                    </svg>
-                    <div class="vnspo-score-ring-content">
-                        <div class="vnspo-score-ring-grade <?php echo esc_attr($gradeClass); ?>"><?php echo esc_html($grade); ?></div>
-                        <div class="vnspo-score-ring-percent" id="opt-score"><?php echo esc_html($score); ?>%</div>
-                    </div>
-                </div>
-                <p style="color: var(--vnspo-text-muted); font-size: 0.875rem; margin: 8px 0 0;">
-                    <?php
-                    /* translators: 1: active core options count, 2: total core options count, 3: total active options count, 4: total boolean options count */
-                    echo esc_html(sprintf(__('Core Optimization: %1$d/%2$d active (Total: %3$d/%4$d options)', 'vn-speed-optimizer'), $core_active, $core_total, $active_count, $total_options));
-                    ?>
-                </p>
-            </div>
-
-            <div class="vnspo-hero-metrics">
-                <?php
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside getMetricCardHtml().
-                echo $this->getMetricCardHtml(
-                    __('Avg TTFB', 'vn-speed-optimizer'),
-                    $ttfb_text,
-                    'database',
-                    $latest_ttfb ? 'primary' : 'warning'
-                );
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside getMetricCardHtml().
-                echo $this->getMetricCardHtml(
-                    __('Cached Pages', 'vn-speed-optimizer'),
-                    number_format_i18n($cache_count),
-                    'server',
-                    $cache_count > 0 ? 'primary' : 'warning'
-                );
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside getMetricCardHtml().
-                echo $this->getMetricCardHtml(
-                    __('Cached Disk Size', 'vn-speed-optimizer'),
-                    $this->formatBytesShort($cached_html_bytes),
-                    'eye',
-                    $cached_html_bytes > 0 ? 'primary' : 'warning'
-                );
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside getMetricCardHtml().
-                echo $this->getMetricCardHtml(
-                    __('Security headers', 'vn-speed-optimizer'),
-                    $security_headers_text,
-                    'shield',
-                    $security_headers_active ? 'primary' : 'warning'
-                ); ?>
-            </div>
-        </div>
-        <?php
-        return ob_get_clean();
-    }
-
-    /**
-     * Dashboard V2 - Premium SaaS-grade layout
-     */
-    private function renderDashboardV2($options)
-    {
-        $cache_layer = $this->getCacheLayerStatus($options);
-        $ttfb_history = \get_option('vnspo_ttfb_history', array());
-        if (!is_array($ttfb_history)) {
-            $ttfb_history = array();
-        }
-        $latest_ttfb = !empty($ttfb_history[0]) && is_array($ttfb_history[0]) ? $ttfb_history[0] : null;
-        $baseline = \get_option('vnspo_activation_baseline', null);
-        if (!is_array($baseline)) {
-            $baseline = null;
-        }
-        $activity_log = \get_option('vnspo_activity_log', array());
-        if (!is_array($activity_log)) {
-            $activity_log = array();
-        }
-        $activity_labels = array(
-            'setting_toggled'   => __('Setting updated', 'vn-speed-optimizer'),
-            'recommended_setup' => __('Recommended setup applied', 'vn-speed-optimizer'),
-            'ttfb_measured'     => __('TTFB benchmark measured', 'vn-speed-optimizer'),
-            'cache_cleared'     => __('Cache cleared', 'vn-speed-optimizer'),
-            'db_optimized'      => __('Database optimized', 'vn-speed-optimizer'),
-        );
-
-        ob_start();
-?>
-<div class="vnspo-dashboard-v2">
-
-    <!-- REAL SPEED PROOF (MULTI-PAGE ORIGIN VS CACHE HIT) -->
-    <div class="vnspo-card-glass">
-        <div class="vnspo-card-glass-header">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--vnspo-primary)" stroke-width="2">
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-            </svg>
-            <h3 style="margin: 0; font-size: 1rem; font-weight: 700;"><?php echo esc_html__('Real Site Speed (Multi-Page TTFB)', 'vn-speed-optimizer'); ?></h3>
-            <span class="vnspo-state-pill <?php echo $cache_layer['active'] ? 'is-on' : 'is-off'; ?>" style="margin-left: auto; margin-right: 10px;">
-                <?php echo esc_html($cache_layer['label']); ?>
-            </span>
-            <button type="button" class="vnspo-btn-primary" id="btn-measure-ttfb" style="padding: 6px 14px; font-size: 0.8125rem;">
-                <?php echo esc_html__('Measure Speed Now', 'vn-speed-optimizer'); ?>
-            </button>
-        </div>
-        <div class="vnspo-card-glass-body">
-            <div id="vnspo-ttfb-results" style="display: <?php echo $latest_ttfb ? 'grid' : 'none'; ?>; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;">
-                <div class="vnspo-metric-card">
-                    <div class="vnspo-metric-info">
-                        <div class="vnspo-metric-label"><?php echo esc_html__('Origin (Uncached)', 'vn-speed-optimizer'); ?></div>
-                        <div class="vnspo-metric-value" id="vnspo-ttfb-origin" style="color: var(--vnspo-danger);"><?php echo $latest_ttfb ? esc_html((int) $latest_ttfb['origin_ms'] . ' ms') : '—'; ?></div>
-                    </div>
-                </div>
-                <div class="vnspo-metric-card">
-                    <div class="vnspo-metric-info">
-                        <div class="vnspo-metric-label"><?php echo esc_html__('Cached (Warm Hit)', 'vn-speed-optimizer'); ?></div>
-                        <div class="vnspo-metric-value" id="vnspo-ttfb-cached" style="color: var(--vnspo-primary);"><?php echo $latest_ttfb ? esc_html((int) $latest_ttfb['cached_ms'] . ' ms') : '—'; ?></div>
-                    </div>
-                </div>
-                <div class="vnspo-metric-card">
-                    <div class="vnspo-metric-info">
-                        <div class="vnspo-metric-label"><?php echo esc_html__('Speed Improvement', 'vn-speed-optimizer'); ?></div>
-                        <div class="vnspo-metric-value" id="vnspo-ttfb-gain" style="color: var(--vnspo-primary);"><?php echo $latest_ttfb ? esc_html((int) $latest_ttfb['improvement_pct'] . '%') : '—'; ?></div>
-                        <div style="font-size: 0.72rem; color: var(--vnspo-text-muted); margin-top: 2px;">
-                            <?php echo esc_html__('Direct test: uncached Origin vs Page Cache', 'vn-speed-optimizer'); ?>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div id="vnspo-ttfb-details" style="margin-top: 12px; font-size: 0.8125rem; color: var(--vnspo-text-muted); <?php echo $latest_ttfb ? '' : 'display:none;'; ?>">
-                <?php if ($baseline) : ?>
-                    <div id="vnspo-ttfb-baseline" style="margin-bottom: 6px;">
-                        <strong><?php echo esc_html__('Initial Baseline:', 'vn-speed-optimizer'); ?></strong>
-                        <?php
-                        /* translators: 1: origin TTFB in ms, 2: cached TTFB in ms */
-                        echo esc_html(sprintf(__('Origin %1$d ms / Cached %2$d ms', 'vn-speed-optimizer'), (int) $baseline['origin_ms'], (int) $baseline['cached_ms']));
-                        ?>
-                    </div>
-                <?php endif; ?>
-                <div id="vnspo-ttfb-pages">
-                    <?php if ($latest_ttfb && !empty($latest_ttfb['pages']) && is_array($latest_ttfb['pages'])) : ?>
-                        <?php foreach ($latest_ttfb['pages'] as $pg) :
-                            $pg_label = $this->getBenchmarkPageLabel($pg);
-                            if (empty($pg['key'])) {
-                                $legacy_map = array(
-                                    'Trang chủ'         => __('Homepage', 'vn-speed-optimizer'),
-                                    'Bài viết mới nhất' => __('Latest Post', 'vn-speed-optimizer'),
-                                    'Cửa hàng'          => __('Shop', 'vn-speed-optimizer'),
-                                    'Chuyên mục'        => __('Category', 'vn-speed-optimizer'),
-                                );
-                                if (isset($legacy_map[$pg_label])) {
-                                    $pg_label = $legacy_map[$pg_label];
-                                }
-                            }
-                        ?>
-                            <span style="display: inline-block; margin-right: 12px;">
-                                <strong><?php echo esc_html($pg_label); ?>:</strong>
-                                <?php echo esc_html((int) $pg['origin_ms'] . 'ms → ' . (int) $pg['cached_ms'] . 'ms (' . (int) $pg['improvement_pct'] . '%)'); ?>
-                            </span>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </div>
-                <div id="vnspo-ttfb-tips" style="margin-top: 6px; color: var(--vnspo-primary);">
-                    <?php if ($latest_ttfb && !empty($latest_ttfb['tip_keys']) && is_array($latest_ttfb['tip_keys'])) : ?>
-                        <?php echo esc_html($this->getSpeedTipText($latest_ttfb['tip_keys'][0])); ?>
-                    <?php elseif ($latest_ttfb && !empty($latest_ttfb['recommendations']) && is_array($latest_ttfb['recommendations'])) : ?>
-                        <?php
-                        $tip_raw = (string) $latest_ttfb['recommendations'][0];
-                        if (false !== strpos($tip_raw, 'Cấu hình hiện tại')) {
-                            $tip_raw = $this->getSpeedTipText('healthy');
-                        }
-                        echo esc_html($tip_raw);
-                        ?>
-                    <?php endif; ?>
-                </div>
-            </div>
-            <?php if (!$latest_ttfb) : ?>
-                <p id="vnspo-ttfb-empty" style="text-align: center; color: var(--vnspo-text-muted); font-size: 0.875rem; margin: 6px 0;">
-                    <?php echo esc_html__('No real measurement recorded yet. Click "Measure Speed Now" to compare uncached Origin vs cached response time across your pages.', 'vn-speed-optimizer'); ?>
-                </p>
-            <?php endif; ?>
-        </div>
-    </div>
-
-    <?php
-    $local_cache = $this->getLocalCacheStats();
-    $cached_html_bytes = $local_cache['bytes'];
-    $cache_pages_count = $local_cache['count'];
-    if ($cache_pages_count > 0) {
-        /* translators: Dynamic value placeholder. */
-        $cache_file_status = sprintf(__('%d static HTML files on disk', 'vn-speed-optimizer'), $cache_pages_count);
-    } elseif (!empty($options['page_cache'])) {
-        $cache_file_status = __('Enabled — no cached HTML files yet', 'vn-speed-optimizer');
-    } else {
-        $cache_file_status = __('Off', 'vn-speed-optimizer');
-    }
-
-    $db_size = $this->getDatabaseSizeMb();
-    $db_cleaned_mb = (float) \get_option('vnspo_db_cleaned_mb', 0);
-
-    $rum_lcp_ms = (int) \get_option('vnspo_rum_lcp_ms', 0);
-    $security_headers_active = !empty($options['security_headers_enabled']);
-    $woo_active = \class_exists('WooCommerce');
-
-    $community_on = (bool) \get_option('vnspeed_edge_metrics_consent', false)
-        || (bool) \get_option('vnspeed_edge_asset_consent', false);
-    $mesh_status = $community_on ? $this->getCommunityMeshStatus() : array('online_nodes' => 0, 'mesh_available' => false);
-    $active_plugins = (array) \get_option('active_plugins', array());
-    $pro_active = in_array('vn-speed-optimizer-pro/vn-speed-optimizer-pro.php', $active_plugins, true);
-    ?>
-
-    <!-- 4 CORE VALUE PILLARS (REAL DATA ONLY) -->
-    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 24px;">
-        <!-- 1. Speed Before & After -->
-        <div class="vnspo-card-glass">
-            <div class="vnspo-card-glass-header">
-                <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700;"><?php echo esc_html__('1. Before vs After Speed', 'vn-speed-optimizer'); ?></h3>
-            </div>
-            <div class="vnspo-card-glass-body" style="font-size: 0.875rem; line-height: 1.7;">
-                <div><strong><?php echo esc_html__('TTFB:', 'vn-speed-optimizer'); ?></strong>
-                    <?php echo $latest_ttfb
-                        ? esc_html((int) $latest_ttfb['origin_ms'] . ' ms → ' . (int) $latest_ttfb['cached_ms'] . ' ms (-' . (int) $latest_ttfb['improvement_pct'] . '%)')
-                        : esc_html__('Click "Measure Speed Now" above', 'vn-speed-optimizer'); ?>
-                </div>
-                <div><strong><?php echo esc_html__('LCP (Real User / CWV):', 'vn-speed-optimizer'); ?></strong>
-                    <?php echo $rum_lcp_ms > 0 ? esc_html($rum_lcp_ms . ' ms') : esc_html__('Waiting for local RUM sample', 'vn-speed-optimizer'); ?>
-                </div>
-                <div><strong><?php echo esc_html__('HTML Cache Files:', 'vn-speed-optimizer'); ?></strong> <?php echo esc_html($cache_file_status); ?></div>
-            </div>
-        </div>
-
-        <!-- 2. Hosting Resources Saved -->
-        <div class="vnspo-card-glass">
-            <div class="vnspo-card-glass-header">
-                <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700;"><?php echo esc_html__('2. Hosting Resources Saved', 'vn-speed-optimizer'); ?></h3>
-            </div>
-            <div class="vnspo-card-glass-body" style="font-size: 0.875rem; line-height: 1.7;">
-                <div><strong><?php echo esc_html__('Cached Pages on Disk:', 'vn-speed-optimizer'); ?></strong> <?php echo esc_html(\number_format_i18n($cache_pages_count)); ?></div>
-                <div><strong><?php echo esc_html__('Cached Disk Size:', 'vn-speed-optimizer'); ?></strong> <?php echo esc_html($this->formatBytesShort($cached_html_bytes)); ?></div>
-                <div><strong><?php /* translators: Dynamic value placeholder. */ echo esc_html__('Database Size:', 'vn-speed-optimizer'); ?></strong> <?php echo esc_html($db_size . ' MB' . ($db_cleaned_mb > 0 ? ' (' . sprintf(__('Cleaned %s MB', 'vn-speed-optimizer'), $db_cleaned_mb) . ')' : '')); ?></div>
-            </div>
-        </div>
-
-        <!-- 3. Safety & Automation Shield -->
-        <div class="vnspo-card-glass">
-            <div class="vnspo-card-glass-header">
-                <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700;"><?php echo esc_html__('3. Security & Compatibility', 'vn-speed-optimizer'); ?></h3>
-            </div>
-            <div class="vnspo-card-glass-body" style="font-size: 0.875rem; line-height: 1.7;">
-                <div><strong><?php echo esc_html__('Security headers:', 'vn-speed-optimizer'); ?></strong>
-                    <?php echo $security_headers_active
-                        ? esc_html__('Enabled by settings', 'vn-speed-optimizer')
-                        : esc_html__('Off', 'vn-speed-optimizer'); ?>
-                </div>
-                <div><strong><?php echo esc_html__('WooCommerce Safe Bypass:', 'vn-speed-optimizer'); ?></strong>
-                    <?php echo $woo_active
-                        ? esc_html__('Protected (Cart, Checkout, Account)', 'vn-speed-optimizer')
-                        : esc_html__('Ready (No-cache rules active)', 'vn-speed-optimizer'); ?>
-                </div>
-            </div>
-        </div>
-
-        <!-- 4. Edge Services / Pro -->
-        <div class="vnspo-card-glass">
-            <div class="vnspo-card-glass-header">
-                <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700;"><?php echo esc_html__('4. Edge Services & Pro', 'vn-speed-optimizer'); ?></h3>
-            </div>
-            <div class="vnspo-card-glass-body" style="font-size: 0.875rem; line-height: 1.7;">
-                <div><strong><?php echo esc_html__('Edge service status:', 'vn-speed-optimizer'); ?></strong>
-                    <?php if (!$community_on) : ?>
-                        <?php echo esc_html__('Off (Opt-in required)', 'vn-speed-optimizer'); ?>
-                    <?php elseif (empty($mesh_status['mesh_available'])) : ?>
-                        <?php echo esc_html__('Edge metrics unavailable', 'vn-speed-optimizer'); ?>
-                    <?php else : ?>
-                        <?php /* translators: 1: registered peers count, 2: edge PoP requests count */
-                        echo esc_html(sprintf(__('%1$s registered peers • %2$s Edge PoP requests', 'vn-speed-optimizer'), \number_format_i18n((int) $mesh_status['online_nodes']), \number_format_i18n((int) ($mesh_status['edge_pop_requests'] ?? 0)))); ?>
-                    <?php endif; ?>
-                </div>
-                <div><strong><?php echo esc_html__('Edge Delivery:', 'vn-speed-optimizer'); ?></strong>
-                    <?php echo esc_html__('Not measured', 'vn-speed-optimizer'); ?>
-                </div>
-                <?php if (empty($pro_licensed) && 'active' !== get_option('vnspo_pro_license_status', '')) : ?>
-                    <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--v-border, #e2e8f0);">
-                        <strong><?php echo esc_html__('Pro Add-on:', 'vn-speed-optimizer'); ?></strong>
-                        <?php if ($pro_active) : ?>
-                            <a href="<?php echo esc_url(admin_url('admin.php?page=vn-speed-optimizer&tab=pro')); ?>"><?php echo esc_html__('Installed — Activate License', 'vn-speed-optimizer'); ?></a>
-                        <?php else : ?>
-                            <a href="<?php echo esc_url('https://vn-nexus.com/vnspo-pro'); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Available (Bulk AVIF, Edge RUCSS, SEO & Ads Booster) →', 'vn-speed-optimizer'); ?></a>
-                        <?php endif; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
-
-    <!-- 1-CLICK MIGRATION / SETTINGS IMPORTER (VISIBLE ON OVERVIEW) -->
-    <div style="margin-bottom: 24px;">
-        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered with internal escaping.
-        echo $this->renderSettingsImporterCard(); ?>
-    </div>
-
-    <!-- QUICK ACTIONS + ACTIVITY FEED -->
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
-        <?php if (!empty($_GET['tab']) && $_GET['tab'] === 'dashboard'): ?>
-        <!-- Quick Actions -->
-        <div class="vnspo-card-glass">
-            <div class="vnspo-card-glass-header">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--vnspo-primary)" stroke-width="2">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                </svg>
-                <h3 style="margin: 0; font-size: 1rem; font-weight: 700;"><?php echo esc_html__('Quick Actions', 'vn-speed-optimizer'); ?></h3>
-            </div>
-            <div class="vnspo-card-glass-body">
-                <div class="vnspo-quick-grid">
-                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered with internal escaping.
-        echo $this->getQuickActionBtn(__('Performance', 'vn-speed-optimizer'), 'settings', 'tab=performance'); ?>
-                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered with internal escaping.
-        echo $this->getQuickActionBtn(__('Cache', 'vn-speed-optimizer'), 'database', 'tab=cache'); ?>
-                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered with internal escaping.
-        echo $this->getQuickActionBtn(__('Media', 'vn-speed-optimizer'), 'image', 'tab=media'); ?>
-                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered with internal escaping.
-        echo $this->getQuickActionBtn(__('Security', 'vn-speed-optimizer'), 'shield', 'tab=security'); ?>
-                </div>
-            </div>
-        </div>
-
-        <!-- Activity Feed (Real Events) -->
-        <div class="vnspo-card-glass">
-            <div class="vnspo-card-glass-header">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--vnspo-primary)" stroke-width="2">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-                </svg>
-                <h3 style="margin: 0; font-size: 1rem; font-weight: 700;"><?php echo esc_html__('Recent Activity', 'vn-speed-optimizer'); ?></h3>
-            </div>
-            <div class="vnspo-card-glass-body">
-                <div class="vnspo-activity-feed">
-                    <?php if (empty($activity_log)) : ?>
-                        <p style="color: var(--vnspo-text-muted); font-size: 0.875rem; margin: 0;">
-                            <?php echo esc_html__('No real optimization activity recorded yet.', 'vn-speed-optimizer'); ?>
-                        </p>
-                    <?php else : ?>
-                        <?php foreach (array_slice($activity_log, 0, 4) as $item) :
-                            $ev_type = isset($item['type']) ? (string) $item['type'] : '';
-                            $ev_title = isset($activity_labels[$ev_type]) ? $activity_labels[$ev_type] : $ev_type;
-                            if (!empty($item['detail'])) {
-                                $ev_title .= ' (' . $item['detail'] . ')';
-                            }
-                            $ev_time = !empty($item['time'])
-                                /* translators: Dynamic value placeholder. */
-                                ? sprintf(__('%s ago', 'vn-speed-optimizer'), \human_time_diff((int) $item['time'], time()))
-                                : __('Just now', 'vn-speed-optimizer');
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered with internal escaping.
-                            echo $this->getActivityItem($ev_title, $ev_time, 'info');
-                        endforeach; ?>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-        <?php endif; ?>
-    </div>
-
-</div>
-<?php
-        return ob_get_clean();
-    }
-
-    /**
-     * Get score grade letter
-     */
-    private function getScoreGrade($score)
-    {
-        if ($score >= 90) return 'A';
-        if ($score >= 70) return 'B';
-        if ($score >= 50) return 'C';
-        if ($score >= 30) return 'D';
-        return 'F';
-    }
-
-    /**
-     * Get score grade CSS class
-     */
-    private function getScoreGradeClass($grade)
-    {
-        return 'vnspo-grade-' . strtolower($grade);
-    }
-
-    /**
-     * Get score ring SVG color
-     */
-    private function getScoreRingColor($score)
-    {
-        if ($score >= 70) return '#2563eb'; // Blue
-        return '#dc2626'; // Red
-    }
-
-    /**
-     * Generate metric card HTML
-     */
-    private function getMetricCardHtml($label, $value, $icon, $type = 'primary')
-    {
-        $icons = array(
-            'database' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
-            'server' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>',
-            'shield' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
-            'eye' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
-        );
-
-        $iconSvg = isset($icons[$icon]) ? $icons[$icon] : $icons['database'];
-
-        return sprintf(
-            '<div class="vnspo-metric-card">
-                <div class="vnspo-metric-icon icon-%s">%s</div>
-                <div class="vnspo-metric-info">
-                    <div class="vnspo-metric-value">%s</div>
-                    <div class="vnspo-metric-label">%s</div>
-                </div>
-            </div>',
-            esc_attr($type),
-            $iconSvg,
-            esc_html($value),
-            esc_html($label)
-        );
-    }
-
-    /**
-     * Generate quick action button HTML
-     */
-    private function getQuickActionBtn($label, $icon, $tab)
-    {
-        $icons = array(
-            'settings' => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-            'database' => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
-            'image' => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
-            'shield' => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
-        );
-
-        $iconSvg = isset($icons[$icon]) ? $icons[$icon] : $icons['settings'];
-
-        return sprintf(
-            '<a href="%s" class="vnspo-quick-btn">%s<span>%s</span></a>',
-            esc_url(admin_url('admin.php?page=vn-speed-optimizer&' . $tab)),
-            $iconSvg,
-            esc_html($label)
-        );
-    }
-
-    /**
-     * Generate activity item HTML
-     */
-    private function getActivityItem($title, $time, $type = 'info')
-    {
-        $icons = array(
-            'success' => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>',
-            'warning' => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-            'info' => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
-        );
-
-        $iconSvg = isset($icons[$type]) ? $icons[$type] : $icons['info'];
-
-        return sprintf(
-            '<div class="vnspo-activity-item">
-                <div class="vnspo-activity-icon %s">%s</div>
-                <div class="vnspo-activity-content">
-                    <div class="vnspo-activity-title">%s</div>
-                    <div class="vnspo-activity-time">%s</div>
-                </div>
-            </div>',
-            esc_attr($type),
-            $iconSvg,
-            esc_html($title),
-            esc_html($time)
-        );
-    }
-
 
     /**
      * AJAX: Manually sync OTA JSON exclusions/policy from VN-Nexus Edge.
@@ -3431,7 +2540,7 @@ foreach ($navigation_groups as $group_id => $group) {
         $response = \wp_remote_get($endpoint . '/api/v1/policy', array(
             'timeout'   => 4,
             'sslverify' => true,
-            'user-agent' => 'VN-Speed-Optimizer/' . (\defined('VNSPEED_VERSION') ? (string) VNSPEED_VERSION : '1.2.0'),
+            'user-agent' => 'VN-Speed-Optimizer/' . (\defined('VNSPO_VERSION') ? (string) VNSPO_VERSION : (\defined('VNSPEED_VERSION') ? (string) VNSPEED_VERSION : '1.2.2')),
         ));
 
         if (\is_wp_error($response) || 200 !== (int) \wp_remote_retrieve_response_code($response)) {
@@ -3505,6 +2614,251 @@ foreach ($navigation_groups as $group_id => $group) {
         $next = $prev > 0 ? (int) round($prev * 0.7 + $lcp_ms * 0.3) : $lcp_ms;
         \update_option('vnspo_rum_lcp_ms', $next, false);
         \update_option('vnspo_rum_lcp_updated_at', \time(), false);
-        \wp_send_json_success(array('lcp_ms' => $next));
+        $cwv = SafePreviewRollback::recordCwvSample($lcp_ms);
+        \wp_send_json_success(array(
+            'lcp_ms'           => $next,
+            'auto_rolled_back' => $cwv['auto_rolled_back'],
+        ));
+    }
+
+    /**
+     * AJAX: Restore latest Safe-Rollback options checkpoint.
+     */
+    public function ajaxRollbackLatest()
+    {
+        \check_ajax_referer('vnspo_toggle', 'nonce');
+        if (!\current_user_can('manage_options')) {
+            \wp_send_json_error(array('message' => 'Unauthorized'), 403);
+        }
+        $restored = SafePreviewRollback::rollbackLatest();
+        if (null === $restored) {
+            \wp_send_json_error(array('message' => 'No rollback checkpoint available'), 404);
+        }
+        \wp_send_json_success(array('restored' => true, 'trigger' => $restored['trigger'] ?? 'manual'));
+    }
+
+    /**
+     * AJAX: Return weekly Core Web Vitals trend report from recorded RUM samples.
+     */
+    public function ajaxCwvReport()
+    {
+        \check_ajax_referer('vnspo_toggle', 'nonce');
+        if (!\current_user_can('manage_options')) {
+            \wp_send_json_error(array('message' => 'Unauthorized'), 403);
+        }
+        \wp_send_json_success(SafePreviewRollback::getWeeklyCwvReport());
+    }
+
+    /**
+     * AJAX: Generate an admin-only Safe-Preview URL for testing JS/CSS optimization.
+     */
+    public function ajaxPreviewUrl()
+    {
+        \check_ajax_referer('vnspo_toggle', 'nonce');
+        if (!\current_user_can('manage_options')) {
+            \wp_send_json_error(array('message' => 'Unauthorized'), 403);
+        }
+        $target = isset($_POST['url']) && is_scalar($_POST['url']) ? \esc_url_raw((string) \wp_unslash($_POST['url'])) : '';
+        \wp_send_json_success(array('preview_url' => SafePreviewRollback::buildPreviewUrl($target)));
+    }
+
+    /**
+     * Define 4 curated local speed presets for 1-click setup.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function getSpeedPresets(): array
+    {
+        $safe_options = array(
+            'page_cache'                 => 1,
+            'browser_cache'              => 1,
+            'htaccess_gzip'              => 1,
+            'htaccess_expires'           => 1,
+            'htaccess_etag'              => 1,
+            'font_display_swap'          => 1,
+            'lazy_load'                  => 1,
+            'lazy_iframes'               => 1,
+            'disable_emojis'             => 1,
+            'disable_embeds'             => 1,
+            'smart_cleanup_head'         => 1,
+            'fix_img_dimensions'         => 1,
+            'defer_js'                   => 0,
+            'interaction_delay_v2'       => 0,
+            'enable_interaction_delay'   => 0,
+            'async_css'                  => 0,
+            'minify_html'                => 0,
+            'speculation_rules'          => 0,
+            'instant_touch'              => 0,
+        );
+
+        $balanced_options = array_merge($safe_options, array(
+            'minify_html'              => 1,
+            'youtube_lazy'             => 1,
+            'disable_dashicons'        => 1,
+            'disable_jquery_migrate'   => 1,
+            'defer_js'                 => 1,
+            'interaction_delay_v2'     => 1,
+            'fast_llms_txt'            => 1,
+            'fix_touch_targets'        => 1,
+            'fix_empty_links'          => 1,
+            'security_headers_enabled' => 1,
+            'smart_security_headers'   => 1,
+            'lazy_render'              => 1,
+            'dns_prefetch'             => 1,
+            'preconnect'               => 1,
+        ));
+
+        $aggressive_options = array_merge($balanced_options, array(
+            'async_css'                              => 1,
+            'speculation_rules'                      => 1,
+            'instant_touch'                          => 1,
+            'browser_cache_aggressive'               => 1,
+            'browser_cache_stale_while_revalidate'   => 1,
+            'lazy_vpi'                               => 1,
+            'smart_fonts'                            => 1,
+        ));
+
+        $woocommerce_options = array_merge($balanced_options, array(
+            'woo_optimize'      => 1,
+            'speculation_rules' => 0,
+            'async_css'         => 0,
+            'heartbeat_control' => 'limit',
+        ));
+
+        return array(
+            'safe' => array(
+                'label'   => __('Safe', 'vn-speed-optimizer'),
+                'badge'   => '',
+                'desc'    => __('Zero-risk caching, browser cache, font-display & safe cleanup (no JS/CSS rewriting).', 'vn-speed-optimizer'),
+                'options' => $safe_options,
+            ),
+            'balanced' => array(
+                'label'   => __('Balanced', 'vn-speed-optimizer'),
+                'badge'   => __('Recommended', 'vn-speed-optimizer'),
+                'desc'    => __('Best speed-to-stability ratio: Page Cache, Delay JS with Auto-Heal, HTML minify & security headers.', 'vn-speed-optimizer'),
+                'options' => $balanced_options,
+            ),
+            'aggressive' => array(
+                'label'   => __('Aggressive', 'vn-speed-optimizer'),
+                'badge'   => '',
+                'desc'    => __('Maximum Core Web Vitals: Async CSS, Speculation Rules, Instant Touch, Smart Local Fonts & VPI.', 'vn-speed-optimizer'),
+                'options' => $aggressive_options,
+            ),
+            'woocommerce' => array(
+                'label'   => __('WooCommerce', 'vn-speed-optimizer'),
+                'badge'   => '',
+                'desc'    => __('Store-safe speed: unloads shop bloat on non-store pages, limits Heartbeat, protects checkout & cart scripts.', 'vn-speed-optimizer'),
+                'options' => $woocommerce_options,
+            ),
+        );
+    }
+
+    /**
+     * AJAX: Apply one of the curated 1-click speed presets after saving a rollback checkpoint.
+     */
+    public function ajaxApplyPreset()
+    {
+        \check_ajax_referer('vnspo_toggle', 'nonce');
+        if (!\current_user_can('manage_options')) {
+            \wp_send_json_error(array('message' => 'Unauthorized'), 403);
+        }
+
+        $preset_id = isset($_POST['preset']) ? \sanitize_key(\wp_unslash($_POST['preset'])) : '';
+        $presets   = $this->getSpeedPresets();
+        if (!isset($presets[$preset_id])) {
+            \wp_send_json_error(array('message' => 'Unknown preset'), 400);
+        }
+
+        $options = \get_option('vnspo_options', array());
+        if (!is_array($options)) {
+            $options = array();
+        }
+
+        SafePreviewRollback::saveCheckpoint($options, 'preset_' . $preset_id);
+
+        $preserve = array(
+            'object_cache_enabled',
+            'vnspeed_edge_metrics_consent',
+            'vnspeed_edge_asset_consent',
+            'community_acceleration',
+            'community_cdn',
+        );
+        $preserved = array();
+        foreach ($preserve as $pk) {
+            if (array_key_exists($pk, $options)) {
+                $preserved[$pk] = $options[$pk];
+            }
+        }
+
+        foreach ($presets[$preset_id]['options'] as $key => $val) {
+            $options[$key] = $val;
+        }
+        foreach ($preserved as $pk => $pv) {
+            $options[$pk] = $pv;
+        }
+        $options['active_preset'] = $preset_id;
+
+        \update_option('vnspo_options', $options);
+        \do_action('vnspo_flush_cache');
+        if (function_exists('wp_cache_flush')) {
+            \wp_cache_flush();
+        }
+
+        $this->recordActivity('preset_applied', $preset_id);
+
+        \wp_send_json_success(array(
+            'preset' => $preset_id,
+            'label'  => $presets[$preset_id]['label'],
+            'score'  => $this->calculateScore($options),
+        ));
+    }
+
+    /**
+     * AJAX: Switch between Simple and Advanced admin interface modes.
+     */
+    public function ajaxToggleUiMode()
+    {
+        \check_ajax_referer('vnspo_toggle', 'nonce');
+        if (!\current_user_can('manage_options')) {
+            \wp_send_json_error(array('message' => 'Unauthorized'), 403);
+        }
+
+        $raw  = isset($_POST['mode']) ? \sanitize_key(\wp_unslash($_POST['mode'])) : 'simple';
+        $mode = 'advanced' === $raw ? 'advanced' : 'simple';
+        \update_option('vnspo_ui_mode', $mode, false);
+
+        \wp_send_json_success(array('ui_mode' => $mode));
+    }
+
+    /**
+     * AJAX: Clear scripts automatically excluded by AutoHealService.
+     */
+    public function ajaxClearAutoHealExclusions()
+    {
+        \check_ajax_referer('vnspo_toggle', 'nonce');
+        if (!\current_user_can('manage_options')) {
+            \wp_send_json_error(array('message' => 'Unauthorized'), 403);
+        }
+
+        \delete_option('vnspo_auto_heal_exclusions');
+        \do_action('vnspo_flush_cache');
+
+        \wp_send_json_success(array('cleared' => true));
+    }
+
+    /**
+     * AJAX: Clear learned RUM Auto-Priority LCP/ATF elements.
+     */
+    public function ajaxResetPriorityElements()
+    {
+        \check_ajax_referer('vnspo_toggle', 'nonce');
+        if (!\current_user_can('manage_options')) {
+            \wp_send_json_error(array('message' => 'Unauthorized'), 403);
+        }
+
+        \delete_option('vnspo_priority_elements');
+        \do_action('vnspo_flush_cache');
+
+        \wp_send_json_success(array('cleared' => true));
     }
 }

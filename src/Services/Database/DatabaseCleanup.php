@@ -11,7 +11,6 @@ if (! defined('ABSPATH')) {
  *
  * Handles database optimization: revisions, auto-drafts, trashed posts,
  * spam comments, trashed comments, transients, and table optimization.
- * Mirrors WP Rocket's Optimization class (inc/Engine/Admin/Database/Optimization.php).
  *
  * @since 1.3.0
  */

@@ -67,7 +67,10 @@ class ConflictManager
     public function __construct()
     {
         // Check on activation
-        register_activation_hook(VNSPEED_PLUGIN_FILE, [$this, 'check_on_activation']);
+        $plugin_file = defined('VNSPO_PLUGIN_FILE')
+            ? VNSPO_PLUGIN_FILE
+            : (defined('VNSPEED_PLUGIN_FILE') ? VNSPEED_PLUGIN_FILE : dirname(__DIR__, 2) . '/vn-speed-optimizer.php');
+        register_activation_hook($plugin_file, [$this, 'check_on_activation']);
 
         // Show admin notice
         add_action('admin_notices', [$this, 'show_conflict_notice']);

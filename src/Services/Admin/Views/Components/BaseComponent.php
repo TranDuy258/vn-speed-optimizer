@@ -1,5 +1,6 @@
 <?php /** * Base Component Class * * Abstract base class for all UI components in VN Speed Optimizer admin interface. * Provides common functionality for rendering, option handling, and escaping. * * @package VNSPO\Services\Admin\Views\Components * @since 1.1.0 */
  namespace VNSPO\Services\Admin\Views\Components;
+ if ( ! defined( 'ABSPATH' ) ) { exit; }
  abstract class BaseComponent {
  /** * Plugin options array * * @var array */
  protected $options;

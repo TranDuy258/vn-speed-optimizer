@@ -622,8 +622,8 @@ msgstr "Activar cabeceras de seguridad"
 msgid "Enable Self-Host CDN"
 msgstr "Activar CDN de autoalojamiento"
 
-msgid "Enable Smart Eyes to use enhanced policy recommendations"
-msgstr "Activar Smart Eyes para usar recomendaciones de políticas mejoradas"
+msgid "Enable RUM Diagnostics to use enhanced policy recommendations"
+msgstr "Activar RUM Diagnostics para usar recomendaciones de políticas mejoradas"
 
 msgid "Enable background performance analysis"
 msgstr "Activar análisis de rendimiento en segundo plano"
@@ -1444,8 +1444,8 @@ msgstr "Peticiones de precarga simultáneas (por defecto: 3)"
 msgid "Smart Embeds"
 msgstr "Incrustaciones inteligentes"
 
-msgid "Smart Eyes"
-msgstr "Smart Eyes"
+msgid "RUM Diagnostics"
+msgstr "RUM Diagnostics"
 
 msgid "Smart Fonts (Local Google Fonts)"
 msgstr "Smart Fonts (Google Fonts locales)"
@@ -1678,8 +1678,8 @@ msgstr "Esperar estos ms tras pasar el cursor antes del prefetch (por defecto: 2
 msgid "Waiting for Edge node distribution data."
 msgstr "Esperando datos de distribución de nodos Edge."
 
-msgid "Waiting for Smart Eyes RUM"
-msgstr "Esperando a Smart Eyes RUM"
+msgid "Waiting for RUM Diagnostics RUM"
+msgstr "Esperando a RUM Diagnostics RUM"
 
 msgid "Waiting for traffic"
 msgstr "Esperando tráfico"

@@ -59,10 +59,10 @@ jQuery(document).ready(function($) {
 
         // 2. Thay đổi trạng thái nút (Loading)
         const originalText = btn.html();
-        btn.html('<span class="dashicons dashicons-update vnspo-spin"></span> Phân tích bằng Cloudflare AI...');
+        btn.html('<span class="dashicons dashicons-update vnspo-spin"></span> Đang phân tích nội dung AEO...');
         btn.prop('disabled', true);
 
-        // 3. Gọi Backend PHP (An toàn tuyệt đối, không lộ Secret Key)
+        // 3. Call WordPress AJAX endpoint with nonce verification.
         $.ajax({
             url: vnspoAeo.ajax_url,
             type: 'POST',

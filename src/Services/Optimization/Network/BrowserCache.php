@@ -48,9 +48,17 @@ class BrowserCache
 			return;
 		}
 
-		// Use WordPress core function to safely inject rules
-		// If $rules is empty, it removes the block.
-		\insert_with_markers($htaccess_path, 'VN Speed Optimizer - Browser Cache', $rules);
+		// Use WordPress core function to safely inject rules (load misc.php in REST/CLI contexts).
+		if (! \function_exists('insert_with_markers') && \defined('ABSPATH')) {
+			$misc_file = ABSPATH . 'wp-admin/includes/misc.php';
+			if (\file_exists($misc_file)) {
+				require_once $misc_file;
+			}
+		}
+		if (\function_exists('insert_with_markers')) {
+			// If $rules is empty, it removes the block.
+			\insert_with_markers($htaccess_path, 'VN Speed Optimizer - Browser Cache', $rules);
+		}
 	}
 
 	private function getApacheRules()

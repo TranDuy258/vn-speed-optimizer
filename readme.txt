@@ -4,7 +4,7 @@ Tags: speed, performance, cache, optimization, lcp
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: vn-speed-optimizer
@@ -30,7 +30,7 @@ VN Speed Optimizer Free is a local-first WordPress performance plugin. Its cache
 
 Community asset sharing is optional and off by default. After pairing, enabling sharing, and confirming redistribution rights, an administrator may select eligible public raster images or WOFF2 files. The origin server uploads only those selected files and basic asset metadata to VN-Nexus Edge; quotas apply. Turning sharing off stops new uploads and queues revocation. This release does not share HTML, CSS, JavaScript, shop/customer/visitor data, or visitor-browser resources, and does not provide browser-to-browser delivery.
 
-Pro / Agency will be a separately installed add-on connected to VN-Nexus Global Edge. Paid Pro will not require resource sharing. This WordPress.org plugin does not contain hidden Pro code and does not download, install, or update executable Pro code. The Pro add-on and its account/download service are not available yet. Check the [VN Speed Optimizer product page](https://vn-nexus.com/vnspo-pro) for availability. Edge AI, package delivery, and other remote features remain subject to service terms, explicit setup, and documented data handling.
+Pro / Agency (5+ sites, White-Label) is a separately installed add-on connected to VN-Nexus Global Edge. Paid Pro/Agency does not require resource sharing. This WordPress.org plugin contains no hidden Pro code and never downloads or runs remote PHP. See [VN Speed Optimizer Pro / Agency](https://vn-nexus.com/vnspo-pro) for details, terms, and data handling.
 
 = Compatibility and verification =
 
@@ -48,11 +48,7 @@ Pro / Agency will be a separately installed add-on connected to VN-Nexus Global 
 
 = Setup Wizard =
 
-The Setup Wizard guides you through initial configuration with three presets:
-
-* **Safe** - Minimal optimizations for compatibility
-* **Balanced** - A middle-ground starting point
-* **Aggressive** - More changes; test compatibility carefully
+Choose an initial preset: **Safe**, **Balanced**, **Aggressive**, or **WooCommerce**.
 
 == Frequently Asked Questions ==
 
@@ -68,51 +64,61 @@ Conversion requires PHP GD or Imagick with support for the selected format. WebP
 
 Yes. Cache and asset settings may interact with themes, plugins, or checkout flows. Start with Safe settings and verify on staging. Disable another page-cache plugin while comparing results.
 
-= Where can I get Pro? =
+= Where can I get Pro or Agency? =
 
-A separate Pro add-on is planned and is not available yet. See the [product page](https://vn-nexus.com/vnspo-pro).
+A separate Pro / Agency (5+ sites, White-Label) add-on is available at [vn-nexus.com/vnspo-pro](https://vn-nexus.com/vnspo-pro).
+
+== Screenshots ==
+
+1. Dashboard overview with Cache Hit Rate, server readiness, and Live TTFB Before/After Speed Proof.
+2. Quick Speed Presets (Safe, Balanced, Aggressive, WooCommerce) and Simple/Advanced controls.
+3. CSS, JavaScript optimization, media, font, and preload controls.
+4. Site Diagnostics and Free vs Pro capability overview.
+5. WooCommerce and dynamic-request bypass status.
+6. Live LiteSpeed shared-hosting N=15 TTFB and tail-latency benchmark proof (2.81x median speedup, -64.42% TTFB).
+7. WooCommerce & authenticated 4/4 dynamic bypass verification and WordPress.org Plugin Check (0 errors).
+8. Closed-loop RUM to PreloadQueue architecture and Free 1.2.2 vs Pro 3.x capability overview.
 
 == Changelog ==
 
-= 1.2.0 - 2026-11-17 =
-* Added local page cache, cache controls, media tools, technical diagnostics, and optional Edge features.
+= 1.2.2 - 2026-12-06 =
+* Hardened LiteSpeed/Apache `server-cache-v4` rewrite rules with consistent WooCommerce bypass conditions and `Header merge Vary Accept-Encoding`.
+* Added closed-loop RUM hot-path sanitization (`vnspo_rum_path_recorded`) feeding adaptive `PreloadQueue` load throttling and Live TTFB Before/After Speed Proof in Admin.
+* Added real-data Site Diagnostics, Free vs Pro overview, opt-in Vietnam Speed Radar stats, Per-Script Auto-Heal Exclusion, 4 Speed Presets, Safe-Preview rollback, and security hardening (SSRF, CSV export, REST nonces, `uninstall.php`).
 
 == Upgrade Notice ==
 
-= 1.2.0 =
-Local-first performance tools with optional, administrator-initiated remote services.
+= 1.2.2 =
+Adds live site diagnostics, local RUM Auto-Priority Elements, opt-in Speed Radar, Safe-Preview rollback, and WordPress.org compliance hardening.
 
 == External Services ==
 
 Local optimization works without remote services. No background Edge policy polling occurs. Remote services run only after the administrator enables a listed feature or starts the described action.
 
-= 1. VN-Nexus Edge (https://edge.vn-nexus.com) =
-* Used for pairing, optional aggregate metrics, selected public assets and admin-requested script rules. It receives standard connection data such as origin IP; policy requests contain no page URL/content.
-* Pairing sends a one-time code, random site reference and version. Asset sharing sends only files an administrator selects and confirms they may redistribute.
-* Privacy: https://vn-nexus.com/vnspo-pro/privacy
+= 1. VN-Nexus Edge & Speed Radar (https://edge.vn-nexus.com, https://vn-nexus.com/radar) =
+* Used for pairing, opt-in aggregate metrics, Speed Radar stats (`/api/v1/radar/stats`), admin-selected public assets, and script rules.
+* Pairing sends a one-time code, random site reference, and version. Policy/Radar requests send no visitor PII. Privacy: https://vn-nexus.com/vnspo-pro/privacy | Terms: https://vn-nexus.com/vnspo-pro/terms
 
 = 2. AloNet administrator workspace (https://alonet.vn-nexus.com) =
-* Opens in a separate tab after an administrator clicks. The plugin sends no Matrix messages or session keys; the browser connects directly to AloNet. Privacy: https://vn-nexus.com/vnspo-pro/privacy
+* Opens in a separate tab when clicked. Sends no Matrix messages or keys. Privacy: https://vn-nexus.com/vnspo-pro/privacy | Terms: https://vn-nexus.com/vnspo-pro/terms
 
 = 3. YouTube embeds (https://www.youtube-nocookie.com) =
-* The browser requests the selected video only after a visitor clicks play. YouTube receives the video ID and ordinary connection metadata. Privacy: https://policies.google.com/privacy
+* Requested only when a visitor clicks play (video ID + connection metadata). Privacy: https://policies.google.com/privacy | Terms: https://www.youtube.com/t/terms
 
-= 4. Optional aggregate metrics =
-* Local RUM is off by default. When enabled, configured browser samples go to this WordPress site; URLs are not stored. Edge sharing separately requires consent and pairing, then sends a smoothed site-level LCP summary at most daily. Edge receives standard connection metadata, including origin IP, but no URL, page content, customer data or visitor IP.
-* Turn off Local RUM to stop new samples; turn off Aggregate metrics to stop Edge sends. Previously stored local history remains until retention or uninstall.
+= 4. Optional aggregate metrics & Speed Radar =
+* Local RUM is off by default; stored locally without full URLs. Edge metrics and Speed Radar require opt-in consent (`vnspeed_edge_metrics_consent`) and pairing, sending a smoothed site LCP summary at most daily. Disabling stops future sends.
 
 = 5. Google Fonts and Analytics (https://fonts.googleapis.com, https://www.googletagmanager.com, https://www.google-analytics.com) =
-* Fonts are requested when an administrator uses a Google Fonts feature. Local Analytics downloads Google's script only when enabled; configured analytics tags may send visitor events to Google. Privacy: https://policies.google.com/privacy
+* Fonts/Analytics load only when enabled by the administrator. Privacy: https://policies.google.com/privacy | Terms: https://policies.google.com/terms
 
 = 6. Gravatar (https://www.gravatar.com) =
-* With Local Gravatar enabled, this site requests and caches avatars. Gravatar receives the avatar hash and ordinary connection metadata. Privacy: https://automattic.com/privacy/
+* With Local Gravatar enabled, caches avatars using email hashes. Privacy: https://automattic.com/privacy/ | Terms: https://wordpress.com/tos/
 
 = 7. WebPageTest (https://www.webpagetest.org) =
-* A public page URL is sent only when the administrator starts a test. The service returns browser performance results under its own terms. Privacy: https://www.webpagetest.org/privacy.php
+* Public URL is sent only when an admin triggers a test. Privacy: https://www.webpagetest.org/privacy.php
 
 = 8. Google Search Console (https://search.google.com/search-console) =
-* Optional read-only connection. Nothing is sent until an administrator connects an account or requests a property list or URL inspection. The plugin sends the site origin, selected property, and selected public URL to VN-Nexus Edge; Edge calls the Google Search Console API and keeps Google tokens on the Edge service. Google receives the API request for the selected property or URL.
-* Search Console reports are not added to community telemetry or AI prompts. Disconnecting removes this site's stored Edge tokens and reports, but does not revoke a Google application grant shared with other sites. Privacy: https://policies.google.com/privacy
+* Optional read-only connection on explicit admin action; tokens stay on Edge and are not shared with telemetry/AI. Disconnecting clears stored site tokens/reports. Privacy: https://policies.google.com/privacy | Terms: https://policies.google.com/terms
 
 = Privacy Controls =
 * Local features do not require pairing, telemetry, or resource sharing.

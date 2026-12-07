@@ -508,11 +508,13 @@ class OptimizationServiceProvider extends ServiceProvider {
 		// Admin Tracker (frontend, admins only)
 		\add_action( 'wp_enqueue_scripts', function () {
 			if ( \current_user_can( 'manage_options' ) ) {
+				$plugin_url = \defined( 'VNSPO_PLUGIN_URL' ) ? VNSPO_PLUGIN_URL : ( \defined( 'VNSPEED_PLUGIN_URL' ) ? VNSPEED_PLUGIN_URL : '' );
+				$version    = \defined( 'VNSPO_VERSION' ) ? VNSPO_VERSION : ( \defined( 'VNSPEED_VERSION' ) ? VNSPEED_VERSION : '1.2.2' );
 				\wp_enqueue_script(
 					'vnspo-admin-tracker',
-					VNSPEED_PLUGIN_URL . 'assets/js/admin-tracker.js',
+					$plugin_url . 'assets/js/admin-tracker.js',
 					array( 'jquery' ),
-					VNSPEED_VERSION,
+					$version,
 					true
 				);
 				\wp_localize_script( 'vnspo-admin-tracker', 'vnspo_tracker', array(

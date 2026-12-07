@@ -625,7 +625,7 @@ msgstr ""
 msgid "Enable Self-Host CDN"
 msgstr ""
 
-msgid "Enable Smart Eyes to use enhanced policy recommendations"
+msgid "Enable RUM Diagnostics to use enhanced policy recommendations"
 msgstr ""
 
 msgid "Enable background performance analysis"
@@ -1447,7 +1447,7 @@ msgstr ""
 msgid "Smart Embeds"
 msgstr ""
 
-msgid "Smart Eyes"
+msgid "RUM Diagnostics"
 msgstr ""
 
 msgid "Smart Fonts (Local Google Fonts)"
@@ -1681,7 +1681,7 @@ msgstr ""
 msgid "Waiting for Edge node distribution data."
 msgstr ""
 
-msgid "Waiting for Smart Eyes RUM"
+msgid "Waiting for RUM Diagnostics RUM"
 msgstr ""
 
 msgid "Waiting for traffic"

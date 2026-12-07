@@ -132,6 +132,13 @@ class INPOptimizer {
      * Handle INP report from browser.
      */
     public function handle_inp_report($request) {
+        $nonce = is_object($request) && method_exists($request, 'get_header')
+            ? \sanitize_text_field((string) $request->get_header('X-WP-Nonce'))
+            : '';
+        if ('' === $nonce || ! \wp_verify_nonce($nonce, 'wp_rest')) {
+            return new \WP_REST_Response(['success' => false, 'error' => 'invalid_nonce'], 403);
+        }
+
         $options = \get_option('vnspo_options', []);
         if (empty($options['rum_enabled'])) {
             return new \WP_REST_Response(['success' => false], 403);

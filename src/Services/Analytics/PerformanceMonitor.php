@@ -295,6 +295,28 @@ class PerformanceMonitor {
     }
 
     /**
+     * Sanitize a relative request path submitted via RUM beacon (zero query/PII/traversal).
+     */
+    public static function sanitizeRumPath(string $raw_path): string {
+        $path = trim((string) preg_split('/[?#]/', $raw_path, 2)[0]);
+        if ('' === $path || '/' !== $path[0]) {
+            return '';
+        }
+        if (strlen($path) > 200 || preg_match('/[\x00-\x20\x7f\\\\]/', $path) || false !== strpos($path, '..')) {
+            return '';
+        }
+
+        $lower = strtolower($path);
+        foreach (['/wp-admin', '/wp-login', '/wp-register', '/wp-json', '/wc-api', '/cart', '/checkout', '/my-account', '/gio-hang', '/thanh-toan', '/tai-khoan'] as $blocked) {
+            if (0 === strpos($lower, $blocked)) {
+                return '';
+            }
+        }
+
+        return '/' === $path ? '/' : rtrim($path, '/') . '/';
+    }
+
+    /**
      * Record real browser CWV beacon into local performance history.
      */
     public function recordRumMetrics(\WP_REST_Request $request) {
@@ -340,6 +362,38 @@ class PerformanceMonitor {
         update_option('vnspo_last_rum_metrics', $sample, false);
         if ($sample['lcp'] > 0) {
             update_option('vnspo_rum_lcp_ms', (int) round($sample['lcp']), false);
+        }
+
+        $safe_path = isset($params['path']) && is_string($params['path'])
+            ? self::sanitizeRumPath($params['path'])
+            : '';
+        if ('' !== $safe_path) {
+            $hot = get_option('vnspo_rum_hot_paths', []);
+            if (!is_array($hot)) {
+                $hot = [];
+            }
+            $prev      = isset($hot[$safe_path]) && is_array($hot[$safe_path]) ? $hot[$safe_path] : [];
+            $prev_hits = (int) ($prev['hits'] ?? 0);
+            $new_hits  = $prev_hits + 1;
+            $prev_ttfb = (float) ($prev['avg_ttfb'] ?? 0);
+            $prev_lcp  = (float) ($prev['avg_lcp'] ?? 0);
+            $hot[$safe_path] = [
+                'hits'      => $new_hits,
+                'avg_ttfb'  => (int) round((($prev_ttfb * $prev_hits) + $sample['ttfb']) / $new_hits),
+                'avg_lcp'   => (int) round((($prev_lcp * $prev_hits) + $sample['lcp']) / $new_hits),
+                'last_seen' => time(),
+            ];
+            uasort($hot, static function ($a, $b) {
+                $hd = ((int) ($b['hits'] ?? 0)) <=> ((int) ($a['hits'] ?? 0));
+                return 0 !== $hd ? $hd : (((int) ($b['avg_ttfb'] ?? 0)) <=> ((int) ($a['avg_ttfb'] ?? 0)));
+            });
+            if (count($hot) > 20) {
+                $hot = array_slice($hot, 0, 20, true);
+            }
+            update_option('vnspo_rum_hot_paths', $hot, false);
+            if (function_exists('do_action')) {
+                do_action('vnspo_rum_path_recorded', $safe_path, $sample);
+            }
         }
 
         $history = get_option(self::HISTORY_OPTION, []);

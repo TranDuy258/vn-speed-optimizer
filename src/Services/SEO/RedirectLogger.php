@@ -3,8 +3,7 @@
 /**
  * RedirectLogger Service
  *
- * Logs all redirects with hit count tracking
- * Inspired by Rank Math Pro redirect logging
+ * Logs all redirects with hit count tracking.
  *
  * @package VNSPO
  */
@@ -35,8 +34,8 @@ class RedirectLogger
 		// Hook into wp_redirect
 		add_filter('wp_redirect', array($this, 'log_redirect'), 10, 2);
 
-		// Create table on activation
-		add_action('init', array($this, 'maybe_create_table'), 1);
+		// Create table in admin only when schema option is not yet recorded
+		add_action('admin_init', array($this, 'maybe_create_table'));
 	}
 
 	/**
@@ -44,6 +43,10 @@ class RedirectLogger
 	 */
 	public function maybe_create_table()
 	{
+		if (function_exists('get_option') && '1' === (string) get_option('vnspo_redirect_logs_db_ver', '')) {
+			return;
+		}
+
 		global $wpdb;
 
 		$charset_collate = $wpdb->get_charset_collate();
@@ -63,6 +66,10 @@ class RedirectLogger
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta($sql);
+
+		if (function_exists('update_option')) {
+			update_option('vnspo_redirect_logs_db_ver', '1', false);
+		}
 	}
 
 	/**
@@ -78,6 +85,10 @@ class RedirectLogger
 
 		if (empty($options['log_redirects'])) {
 			return $location;
+		}
+
+		if (function_exists('get_option') && '1' !== (string) get_option('vnspo_redirect_logs_db_ver', '')) {
+			$this->maybe_create_table();
 		}
 
 		global $wpdb;
@@ -107,10 +118,30 @@ class RedirectLogger
 	}
 
 	/**
+	 * Guard CSV cell values against spreadsheet formula injection.
+	 *
+	 * @param mixed $value Raw cell value.
+	 * @return string Escaped CSV cell value.
+	 */
+	public static function escape_csv_cell($value)
+	{
+		$str = (string) $value;
+		if ('' !== $str && in_array($str[0], array('=', '+', '-', '@', "\t", "\r"), true)) {
+			return "'" . $str;
+		}
+
+		return $str;
+	}
+
+	/**
 	 * Export redirect logs to CSV
 	 */
 	public function export_csv()
 	{
+		if (! function_exists('current_user_can') || ! current_user_can('manage_options')) {
+			return;
+		}
+
 		global $wpdb;
 
 		$results = $wpdb->get_results(
@@ -137,7 +168,8 @@ class RedirectLogger
 
 		// CSV rows
 		foreach ($results as $row) {
-			fputcsv($output, $row);
+			$safe_row = array_map(array(__CLASS__, 'escape_csv_cell'), (array) $row);
+			fputcsv($output, $safe_row);
 		}
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- CSV export handle

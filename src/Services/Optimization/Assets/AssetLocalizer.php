@@ -77,32 +77,61 @@ class AssetLocalizer
     private function is_safe_url($url)
     {
         $parsed = \wp_parse_url($url);
-        if (!$parsed || !isset($parsed['host'])) {
+        $scheme = isset($parsed['scheme']) ? strtolower((string) $parsed['scheme']) : '';
+        if (! $parsed || ! in_array($scheme, array('http', 'https'), true) || empty($parsed['host'])) {
             return false;
         }
 
-        // Block internal/private IP ranges (RFC1918, link-local, loopback)
-        $ip = gethostbyname($parsed['host']);
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-            error_log('VNSPO Security: Blocked internal IP access attempt - ' . $url);
+        $host = strtolower(rtrim((string) $parsed['host'], '.'));
+        if ('' === $host) {
             return false;
         }
 
-        // Whitelist allowed domains
+        // Strict exact or subdomain match against whitelisted domains before any DNS resolution.
         $allowed_domains = array(
             'googletagmanager.com',
             'google-analytics.com',
             'facebook.net',
         );
 
+        $domain_allowed = false;
         foreach ($allowed_domains as $domain) {
-            if (strpos($parsed['host'], $domain) !== false) {
-                return true;
+            $suffix = '.' . $domain;
+            if ($host === $domain || (strlen($host) > strlen($suffix) && substr($host, -strlen($suffix)) === $suffix)) {
+                $domain_allowed = true;
+                break;
             }
         }
 
-        error_log('VNSPO Security: Domain not whitelisted - ' . $parsed['host']);
-        return false;
+        if (! $domain_allowed) {
+            if (defined('WP_DEBUG') && WP_DEBUG && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('VNSPO Security: Domain not whitelisted - ' . $host);
+            }
+            return false;
+        }
+
+        // Block internal/private IP ranges across all resolved IPv4 addresses (RFC1918, link-local, loopback).
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? array($host) : @gethostbynamel($host);
+        if (empty($ips) || ! is_array($ips)) {
+            if (defined('WP_DEBUG') && WP_DEBUG && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('VNSPO Security: Failed to resolve host - ' . $host);
+            }
+            return false;
+        }
+
+        foreach ($ips as $ip) {
+            if (false === filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                if (defined('WP_DEBUG') && WP_DEBUG && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('VNSPO Security: Blocked internal IP access attempt - ' . $url);
+                }
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function update_assets()

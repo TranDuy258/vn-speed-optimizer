@@ -347,7 +347,7 @@ class AssetCombiner
 
 		// Generate cache filename with version hash
 		$hash = substr(md5(implode(',', $hashes)), 0, 8);
-		$version = VNSPEED_VERSION ?? '1';
+		$version = defined('VNSPO_VERSION') ? VNSPO_VERSION : (defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1');
 		$filename = "{$type}-{$hash}-v{$version}.{$type}";
 		$dir = $this->getCacheDir();
 

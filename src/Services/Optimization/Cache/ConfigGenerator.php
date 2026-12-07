@@ -126,7 +126,7 @@ class ConfigGenerator {
 
 		// URL no-dots mode (shared hosting)
 		if (apply_filters('vnspo_url_no_dots', false)) {
-			$buffer .= "define( 'VNSPEED_URL_NO_DOTS', 1 );\n";
+			$buffer .= "define( 'VNSPO_URL_NO_DOTS', 1 );\n";
 		}
 
 		// Minify settings

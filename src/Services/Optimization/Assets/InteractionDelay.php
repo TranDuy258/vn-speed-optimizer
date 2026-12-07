@@ -171,6 +171,10 @@ class InteractionDelay
 
     private function get_loader_script()
     {
+        $options     = \get_option('vnspo_options', array());
+        $timeout_sec = max(5, min(120, (int) ($options['delay_js_timeout'] ?? 10)));
+        $timeout_ms  = $timeout_sec * 1000;
+
         return "
         <script>
         (function() {
@@ -190,6 +194,7 @@ class InteractionDelay
                 });
             }
             events.forEach(function(e) { window.addEventListener(e, loadScripts, {passive: true, once: true}); });
+            setTimeout(loadScripts, " . $timeout_ms . ");
         })();
         </script>";
     }

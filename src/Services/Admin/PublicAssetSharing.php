@@ -50,8 +50,8 @@ class PublicAssetSharing
     {
         if ('vn-speed-optimizer_page_vnspo-public-assets' !== $hook) return;
         \wp_enqueue_media();
-        $version = \defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.0.0';
-        $baseUrl = \defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '';
+        $version = \defined('VNSPO_VERSION') ? VNSPO_VERSION : (\defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.2');
+        $baseUrl = \defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (\defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
         \wp_enqueue_script(
             'vnspo-public-assets',
             $baseUrl . 'assets/community-assets.js',

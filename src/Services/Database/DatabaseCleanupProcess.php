@@ -11,7 +11,6 @@ if (! defined('ABSPATH')) {
  *
  * Background async processor for database cleanup tasks.
  * Runs each cleanup type as a separate async batch to avoid timeout.
- * Mirrors WP Rocket's OptimizationProcess.
  *
  * @since 1.3.0
  */

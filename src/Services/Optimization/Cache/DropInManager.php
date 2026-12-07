@@ -93,11 +93,35 @@ class DropInManager {
 			: rtrim(WP_CONTENT_DIR, '/\\') . '/uploads/vnspo-cache/';
 
 		$options = function_exists('get_option') ? (array) \get_option('vnspo_options', array()) : array();
+		$excludeUris = array(
+			'/wp-admin',
+			'/wp-login.php',
+			'/wp-json',
+			'/xmlrpc.php',
+			'/wc-api',
+			'/cart',
+			'/checkout',
+			'/my-account',
+			'/gio-hang',
+			'/thanh-toan',
+			'/tai-khoan',
+			'/feed',
+		);
+		if (! empty($options['cache_exclude_urls']) && is_string($options['cache_exclude_urls'])) {
+			foreach (preg_split('/[\r\n,]+/', $options['cache_exclude_urls']) ?: array() as $customLine) {
+				$cleanUri = trim(\sanitize_text_field((string) $customLine));
+				if ('' !== $cleanUri && '/' !== $cleanUri) {
+					$excludeUris[] = '/' . ltrim($cleanUri, '/');
+				}
+			}
+		}
+
 		$config  = array(
 			'cache_dir'    => $cacheDir,
 			'ttl'          => ! empty($options['cache_lifespan']) ? max(300, (int) $options['cache_lifespan']) : 86400,
 			'cache_mobile' => ! empty($options['cache_mobile']),
 			'cache_webp'   => ! empty($options['cache_webp']),
+			'exclude_uris' => array_values(array_unique($excludeUris)),
 		);
 
 		$configDir = rtrim(WP_CONTENT_DIR, '/\\') . '/vnspo-config';

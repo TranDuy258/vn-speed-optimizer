@@ -2,6 +2,10 @@
 
 namespace VNSPO\Facades;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use VNSPO\Core\Facade;
 
 /**

@@ -10,7 +10,6 @@ if (! defined('ABSPATH')) {
  * CompatibilityManager
  *
  * Comprehensive 3rd-party plugin and hosting compatibility layer.
- * Mirrors WP Rocket's 3rd-party compatibility system.
  *
  * Handles:
  * - Page Builders: Elementor, Beaver Builder, Divi, Thrive Architect, Visual Composer, SiteOrigin, Oxygen

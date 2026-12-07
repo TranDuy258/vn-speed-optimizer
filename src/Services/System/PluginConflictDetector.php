@@ -43,7 +43,7 @@ class PluginConflictDetector
         ],
         'ewww-image-optimizer/ewww-image-optimizer.php' => [
             'name' => 'EWWW Image Optimizer',
-            'reason' => 'Worker TransformStream handles this',
+            'reason' => 'Handled by built-in image optimization',
             'priority' => 'HIGH',
             'savings' => '450MB'
         ],
@@ -51,13 +51,13 @@ class PluginConflictDetector
         // Minification (HIGH Priority)
         'autoptimize/autoptimize.php' => [
             'name' => 'Autoptimize',
-            'reason' => 'Worker Neural Proxy minifies HTML/CSS/JS',
+            'reason' => 'Handled by built-in HTML/CSS/JS minification',
             'priority' => 'HIGH',
             'savings' => '300MB'
         ],
         'fast-velocity-minify/fvm.php' => [
             'name' => 'Fast Velocity Minify',
-            'reason' => 'Worker handles minification',
+            'reason' => 'Handled by built-in asset minification',
             'priority' => 'HIGH',
             'savings' => '250MB'
         ],
@@ -65,7 +65,7 @@ class PluginConflictDetector
         // Caching (MEDIUM Priority)
         'wp-rocket/wp-rocket.php' => [
             'name' => 'WP Rocket',
-            'reason' => 'Edge caching superior to origin caching',
+            'reason' => 'Avoid running multiple page-caching plugins simultaneously',
             'priority' => 'MEDIUM',
             'savings' => '800MB'
         ],

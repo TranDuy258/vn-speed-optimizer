@@ -62,6 +62,12 @@ class MainServiceProvider extends ServiceProvider {
 		} );
 
 		$this->app->singleton( 'preconnect.hints', function ( $app ) {
+			$network_class = \VNSPO\Services\Optimization\Network\PreconnectHints::class;
+			if ( \class_exists( $network_class ) ) {
+				return $app->bound( $network_class )
+					? $app->make( $network_class )
+					: new $network_class();
+			}
 			return new \VNSPO\Services\Optimization\Tweaks\PreconnectHints();
 		} );
 
@@ -158,7 +164,10 @@ class MainServiceProvider extends ServiceProvider {
 		} );
 
 		$this->app->singleton( 'speculation.rules', function ( $app ) {
-			return new \VNSPO\Services\Optimization\Network\SpeculationRules();
+			$network_class = \VNSPO\Services\Optimization\Network\SpeculationRules::class;
+			return $app->bound( $network_class )
+				? $app->make( $network_class )
+				: new $network_class();
 		} );
 
 		$this->app->singleton( 'schema.engine', function ( $app ) {
@@ -219,7 +228,10 @@ class MainServiceProvider extends ServiceProvider {
 					$r2->verify_upload( $hash );
 				}
 			} catch ( \Throwable $e ) {
-				\error_log( '[VNSPO] vnspo_r2_verify_upload: ' . $e->getMessage() );
+				if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+					\error_log( '[VNSPO] vnspo_r2_verify_upload: ' . $e->getMessage() );
+				}
 			}
 		} );
 
@@ -244,17 +256,11 @@ class MainServiceProvider extends ServiceProvider {
 
 		// â”€â”€ AI + Image â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-		$this->app->singleton( 'adaptive.engine', function ( $app ) {
-			if ( class_exists( \VNSPO\Services\AI\AdaptiveEngine::class ) ) {
-				return new \VNSPO\Services\AI\AdaptiveEngine();
-			}
+		$this->app->singleton( 'adaptive.engine', function () {
 			return null;
 		} );
 
-		$this->app->singleton( 'cwv.adaptive.engine', function ( $app ) {
-			if ( class_exists( \VNSPO\Services\Optimization\AdaptiveEngine::class ) ) {
-				return new \VNSPO\Services\Optimization\AdaptiveEngine();
-			}
+		$this->app->singleton( 'cwv.adaptive.engine', function () {
 			return null;
 		} );
 
@@ -278,7 +284,7 @@ class MainServiceProvider extends ServiceProvider {
 			return new \VNSPO\Services\SEO\Seo404Monitor();
 		} );
 
-		// â”€â”€ WP Rocket parity: Cache stack â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+		// Page and server cache stack
 
 		$this->app->singleton( 'htaccess.manager', function ( $app ) {
 			return new \VNSPO\Services\Optimization\System\HtaccessManager();
@@ -416,17 +422,6 @@ class MainServiceProvider extends ServiceProvider {
 		}
 		$this->app->make( 'GenericCdn' );
 		$this->app->make( 'ObjectCache' );
-
-		// AI features (PRO - self-gate inside constructors)
-		$this->app->make( 'adaptive.engine' );
-
-		// CWV Adaptive Engine (Optimization namespace)
-		if ( $is_opt_on( 'adaptive_engine_enabled' ) ) {
-			$cwv = $this->app->make( 'cwv.adaptive.engine' );
-			if ( $cwv && method_exists( $cwv, 'boot' ) ) {
-				$cwv->boot();
-			}
-		}
 
 		// Legacy R2 mirroring is intentionally not booted in the WordPress.org build.
 		// Public sharing runs through PublicAssetSharing after per-file selection and consent.

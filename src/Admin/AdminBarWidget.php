@@ -315,7 +315,7 @@ class AdminBarWidget
             \wp_send_json_error(['message' => 'Unauthorized']);
         }
 
-        $url = \esc_url_raw($_POST['url'] ?? '');
+        $url = isset($_POST['url']) ? \esc_url_raw(\wp_unslash((string) $_POST['url'])) : '';
         if (empty($url)) {
             \wp_send_json_error(['message' => \__('Invalid URL', 'vn-speed-optimizer')]);
         }

@@ -632,8 +632,9 @@ class ImageDimensionsFixer
 	 */
 	private function getAttributePlaceholder()
 	{
-		return defined('VNSPEED_PLUGIN_URL')
-			? VNSPEED_PLUGIN_URL . 'assets/img/placeholder.svg'
+		$plugin_url = defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
+		return '' !== $plugin_url
+			? $plugin_url . 'assets/img/placeholder.svg'
 			: '';
 	}
 

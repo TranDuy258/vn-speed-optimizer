@@ -38,8 +38,8 @@ class SetupWizard {
                 'smart_fonts_local' => 1,
                 'heartbeat_control' => 'limit',
             ],
-            'expected_lcp' => '-15%',
-            'expected_tti' => '-10%',
+            'expected_lcp' => 'Measure live',
+            'expected_tti' => 'Safe scope',
         ],
         'balanced' => [
             'label' => '⚡ Balanced',
@@ -55,8 +55,8 @@ class SetupWizard {
                 'lazy_load' => 1,
                 'auto_meta_desc' => 1,
             ],
-            'expected_lcp' => '-40%',
-            'expected_tti' => '-35%',
+            'expected_lcp' => 'Measure live',
+            'expected_tti' => 'Balanced scope',
         ],
         'aggressive' => [
             'label' => '🔥 Aggressive',
@@ -76,8 +76,8 @@ class SetupWizard {
                 'smart_js_delay' => 1,
                 'preload_lcp' => 1,
             ],
-            'expected_lcp' => '-60%',
-            'expected_tti' => '-50%',
+            'expected_lcp' => 'Measure live',
+            'expected_tti' => 'Full scope',
         ],
     ];
 
@@ -121,10 +121,11 @@ class SetupWizard {
 
         // Output a standalone HTML page with all required assets inline.
         // We cannot use wp_enqueue_* here because wp_head() has not fired.
-        $css_url  = VNSPEED_PLUGIN_URL . 'assets/css/wizard.css';
-        $nonce    = \wp_create_nonce( 'vnspo_wizard_nonce' );
-        $ajax_url = \admin_url( 'admin-ajax.php' );
-        $version  = VNSPEED_VERSION;
+        $plugin_url = \defined( 'VNSPO_PLUGIN_URL' ) ? VNSPO_PLUGIN_URL : ( \defined( 'VNSPEED_PLUGIN_URL' ) ? VNSPEED_PLUGIN_URL : '' );
+        $css_url    = $plugin_url . 'assets/css/wizard.css';
+        $nonce      = \wp_create_nonce( 'vnspo_wizard_nonce' );
+        $ajax_url   = \admin_url( 'admin-ajax.php' );
+        $version    = \defined( 'VNSPO_VERSION' ) ? VNSPO_VERSION : ( \defined( 'VNSPEED_VERSION' ) ? VNSPEED_VERSION : '1.2.2' );
         $wizard_data = [
             'ajaxUrl' => $ajax_url,
             'ajax_url' => $ajax_url,
@@ -328,7 +329,7 @@ class SetupWizard {
                         <?php foreach (self::PRESETS as $key => $preset): ?>
                         <div class="vnspo-preset" data-preset="<?php echo esc_attr($key); ?>">
                             <div class="vnspo-preset-header">
-                                <h3><?php /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ echo $preset['label']; ?></h3>
+                                <h3><?php echo esc_html($preset['label']); ?></h3>
                                 <p><?php echo esc_html($preset['desc']); ?></p>
                             </div>
                             <div class="vnspo-preset-stats">
@@ -419,7 +420,7 @@ class SetupWizard {
                             </ul>
                         </div>
                         <div class="vnspo-cloud-actions">
-                            <a class="vnspo-btn vnspo-btn-red" href="<?php echo esc_url('https://vn-nexus.com/vnspo-pro/?plan=pro'); ?>" target="_blank" rel="noopener noreferrer" style="text-decoration:none;text-align:center;">
+                            <a class="vnspo-btn vnspo-btn-red" href="<?php echo esc_url('https://vn-nexus.com/vnspo-pro?src=wp-free-wizard&plan=pro'); ?>" target="_blank" rel="noopener noreferrer" style="text-decoration:none;text-align:center;">
                                 <?php echo esc_html__('Explore Pro Early Access', 'vn-speed-optimizer'); ?>
                             </a>
                         </div>
@@ -449,13 +450,13 @@ class SetupWizard {
                             <span class="label">Features Activated</span>
                         </div>
                         <div class="vnspo-success-stat">
-                            <span class="number" id="expected-lcp">-40%</span>
-                            <span class="label">Expected LCP improvement</span>
+                            <span class="number" id="expected-lcp">&mdash;</span>
+                            <span class="label"><?php echo esc_html__('Run real Speed Proof on Dashboard', 'vn-speed-optimizer'); ?></span>
                         </div>
                     </div>
 
                     <div class="vnspo-success-actions">
-                        <a href="<?php /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ echo admin_url('admin.php?page=vn-speed-optimizer'); ?>" class="vnspo-btn vnspo-btn-primary vnspo-btn-large">
+                        <a href="<?php echo esc_url(admin_url('admin.php?page=vn-speed-optimizer')); ?>" class="vnspo-btn vnspo-btn-primary vnspo-btn-large">
                             📊 View Dashboard
                         </a>
                         <a href="<?php /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ echo get_site_url(); ?>" class="vnspo-btn vnspo-btn-secondary" target="_blank">

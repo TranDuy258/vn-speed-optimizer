@@ -12,6 +12,30 @@ defined('ABSPATH') || exit;
  */
 class DelayJsConfig
 {
+    /**
+     * Get scripts automatically excluded by AutoHealService circuit breaker.
+     *
+     * @return array<int, string>
+     */
+    public static function get_auto_heal_exclusions(): array
+    {
+        $saved = \get_option('vnspo_auto_heal_exclusions', array());
+        if (!is_array($saved)) {
+            return array();
+        }
+        $clean = array();
+        foreach ($saved as $item) {
+            if (!is_string($item)) {
+                continue;
+            }
+            $pattern = trim(\sanitize_text_field($item), " \t\n\r\0\x0B/");
+            if ('' !== $pattern) {
+                $clean[] = $pattern;
+            }
+        }
+        return array_values(array_unique($clean));
+    }
+
     public static function get_exclusions()
     {
         $exclusions = [
@@ -90,6 +114,27 @@ class DelayJsConfig
             '/lazysizes/',
         ];
 
+        $options = \get_option('vnspo_options', array());
+        if (is_array($options) && !empty($options['delay_js_exclusions'])) {
+            $manual = is_array($options['delay_js_exclusions'])
+                ? $options['delay_js_exclusions']
+                : preg_split('/[\r\n,]+/', (string) $options['delay_js_exclusions']);
+            if (is_array($manual)) {
+                foreach ($manual as $pattern) {
+                    if (is_string($pattern)) {
+                        $trimmed = trim(\sanitize_text_field($pattern), " \t\n\r\0\x0B/");
+                        if ('' !== $trimmed) {
+                            $exclusions[] = $trimmed;
+                        }
+                    }
+                }
+            }
+        }
+
+        foreach (self::get_auto_heal_exclusions() as $healed) {
+            $exclusions[] = $healed;
+        }
+
         $policy = (new \VNSPO\Services\Cloud\PolicyStore())->getSection('delay_js_exclusions');
         foreach ($policy as $pattern) {
             if (is_string($pattern) && '' !== trim($pattern)) {
@@ -103,9 +148,14 @@ class DelayJsConfig
     public static function should_exclude($handle, $src)
     {
         $exclusions = self::get_exclusions();
+        $handle     = (string) $handle;
+        $src        = (string) $src;
 
         foreach ($exclusions as $pattern) {
-            $pattern = trim($pattern, '/');
+            $pattern = trim((string) $pattern, '/');
+            if ('' === $pattern) {
+                continue;
+            }
 
             if (stripos($handle, $pattern) !== false || stripos($src, $pattern) !== false) {
                 return true;

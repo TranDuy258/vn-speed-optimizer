@@ -62,7 +62,13 @@ final class PageCacheCompatibility
 			return true;
 		}
 
-		$server_software = isset($_SERVER['SERVER_SOFTWARE']) ? (string) $_SERVER['SERVER_SOFTWARE'] : '';
+		$raw_server_software = isset($_SERVER['SERVER_SOFTWARE']) ? (string) $_SERVER['SERVER_SOFTWARE'] : '';
+		if (function_exists('wp_unslash')) {
+			$raw_server_software = (string) \wp_unslash($raw_server_software);
+		}
+		$server_software = function_exists('sanitize_text_field')
+			? \sanitize_text_field($raw_server_software)
+			: $raw_server_software;
 		return false !== stripos($server_software, 'litespeed');
 	}
 }

@@ -28,7 +28,7 @@ class NetworkStats
 
 	public function __construct()
 	{
-		// Real Cloudflare Worker API Endpoint
+		// VN-Nexus Edge API endpoint.
 		$this->edge_endpoint = 'https://edge.vn-nexus.com';
 	}
 

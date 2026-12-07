@@ -517,7 +517,7 @@ class OptionsRegistry
 			'type'    => 'bool',
 			'risk'    => 'safe',
 			'tab'     => 'ai',
-			'label'   => 'Smart Eyes (Computer Vision)',
+			'label'   => 'Auto Image Alt Text',
 			'desc'    => 'Use AI to auto-generate alt text for images.',
 			'standalone' => true,
 		),
@@ -526,13 +526,13 @@ class OptionsRegistry
 			'type'    => 'bool',
 			'risk'    => 'safe',
 			'tab'     => 'ai',
-			'label'   => 'Neural Core (Self-Healing)',
+			'label'   => 'Adaptive Optimization',
 			'desc'    => 'AI-powered self-healing and predictive performance optimization.',
 			'standalone' => true,
 		),
 
 		// ─────────────────────────────────────────────────────────────
-		// CACHE TAB — Advanced (WP Rocket Parity)
+		// CACHE TAB — Advanced Cache Controls
 		// ─────────────────────────────────────────────────────────────
 
 		'htaccess_gzip' => array(

@@ -1,6 +1,10 @@
 <?php
 namespace VNSPO\Services\SEO;
 
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
 class AeoMetabox {
     private $api_endpoint;
 
@@ -23,7 +27,7 @@ class AeoMetabox {
         // Register metabox in 'side' context for posts and pages
         add_meta_box(
             'vnspo_aeo_dashboard',
-            'VN-Nexus AEO Check',
+            esc_html__( 'VN Speed Optimizer AEO Check', 'vn-speed-optimizer' ),
             array( $this, 'render_metabox_html' ),
             array( 'post', 'page' ),
             'side',
@@ -36,18 +40,21 @@ class AeoMetabox {
             return;
         }
 
+        $plugin_url = defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
+        $version    = defined('VNSPO_VERSION') ? VNSPO_VERSION : (defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.2');
+
         wp_enqueue_style(
             'vnspo-aeo-css',
-            VNSPEED_PLUGIN_URL . 'assets/aeo-dashboard.css',
+            $plugin_url . 'assets/aeo-dashboard.css',
             array(),
-            VNSPEED_VERSION
+            $version
         );
 
         wp_enqueue_script(
             'vnspo-aeo-js',
-            VNSPEED_PLUGIN_URL . 'assets/aeo-dashboard.js',
+            $plugin_url . 'assets/aeo-dashboard.js',
             array( 'jquery' ),
-            VNSPEED_VERSION,
+            $version,
             true
         );
 
@@ -107,7 +114,7 @@ class AeoMetabox {
             wp_send_json_error( array( 'message' => 'Unauthorized' ) );
         }
 
-        $content = isset( $_POST['content'] ) ? wp_unslash( $_POST['content'] ) : '';
+        $content = isset( $_POST['content'] ) ? wp_kses_post( wp_unslash( $_POST['content'] ) ) : '';
         
         $result = $this->perform_aeo_analysis( $content );
 
@@ -132,7 +139,10 @@ class AeoMetabox {
             update_post_meta($post_id, '_vnspo_aeo_summary', $result['quick_answer']);
             
             // Log success for audit (optional)
-            error_log("VN-Nexus AEO: Auto-applied summary for post $post_id ($keyword)");
+            if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log( "[VNSPO AEO] Auto-applied summary for post $post_id ($keyword)" );
+            }
         }
     }
 

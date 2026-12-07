@@ -22,15 +22,14 @@ if (! defined('ABSPATH')) {
  * - CORS headers for web fonts
  * - Cache-Control headers for static assets
  *
- * Mirrors WP Rocket's htaccess engine (inc/functions/htaccess.php)
- * with VNSPO-specific configuration.
+ * VNSPO server-level .htaccess rule generator and block manager.
  *
  * @since 1.3.0
  */
 class HtaccessManager {
 
 	/**
-	 * Marker comment for WP Rocket-style block preservation
+	 * Marker comment for VNSPO-managed .htaccess block preservation
 	 */
 	const MARKER_START = '# BEGIN VNSPO';
 	const MARKER_END   = '# END VNSPO';
@@ -61,7 +60,7 @@ class HtaccessManager {
 	 * @return bool
 	 */
 	public function syncVersionedRules() {
-		$rules_version = 'server-cache-v1';
+		$rules_version = 'server-cache-v4';
 		if (function_exists('get_option') && $rules_version === get_option('vnspo_htaccess_rules_version', '')) {
 			return true;
 		}
@@ -80,7 +79,7 @@ class HtaccessManager {
 		}
 
 		if (function_exists('update_option')) {
-			update_option('vnspo_htaccess_rules_version', 'server-cache-v1', false);
+			update_option('vnspo_htaccess_rules_version', 'server-cache-v4', false);
 		}
 
 		return true;
@@ -257,7 +256,7 @@ class HtaccessManager {
 			return '';
 		}
 
-		$version = VNSPEED_VERSION;
+		$version = defined('VNSPO_VERSION') ? VNSPO_VERSION : (defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.2');
 
 		$rules  = "<IfModule mod_alias.c>\n";
 		$rules .= "\t<FilesMatch \"\\.(html|htm|rtf|rtx|txt|xsd|xsl|xml)$\">\n";
@@ -381,7 +380,7 @@ class HtaccessManager {
 		$rules .= "\t\t                          text/xml\n";
 		$rules .= "\t</IfModule>\n";
 		$rules .= "\t<IfModule mod_headers.c>\n";
-		$rules .= "\t\t Header append Vary: Accept-Encoding\n";
+		$rules .= "\t\tHeader merge Vary Accept-Encoding\n";
 		$rules .= "\t</IfModule>\n";
 		$rules .= "</IfModule>\n";
 
@@ -436,6 +435,7 @@ class HtaccessManager {
 		$rules .= "<IfModule mod_headers.c>\n";
 		$rules .= "Header always set X-VNSPO-Cache \"HIT-SERVER\" env=VNSPO_CACHE_HIT\n";
 		$rules .= "Header always set X-VNSPO-Cache \"HIT-SERVER\" env=REDIRECT_VNSPO_CACHE_HIT\n";
+		$rules .= "Header always set Cache-Control \"public, max-age=0, must-revalidate\" env=VNSPO_CACHE_HIT\n";
 		$rules .= "Header always set Cache-Control \"public, max-age=0, must-revalidate\" env=REDIRECT_VNSPO_CACHE_HIT\n";
 		$rules .= "</IfModule>\n\n";
 
@@ -443,6 +443,7 @@ class HtaccessManager {
 		$rules .= "RewriteEngine On\n";
 		$rules .= "RewriteBase " . $home_root . "\n";
 
+		// Environment-flag rules run first so their RewriteRule directives never consume bypass RewriteConds.
 		// SSL
 		$rules .= $this->generateSSLRewriteCond();
 
@@ -452,54 +453,62 @@ class HtaccessManager {
 		}
 
 		$rules .= $gzip_rules;
-		$rules .= "RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$\n";
-		$rules .= "RewriteCond %{QUERY_STRING} ^$ [OR]\n";
-		$rules .= "RewriteCond %{QUERY_STRING} " . CacheQueryPolicy::trackingQueryPattern() . " [NC]\n";
-		$rules .= "RewriteCond %{REQUEST_URI} !%\n";
-		$rules .= "RewriteCond %{REQUEST_URI} !\\.(?:xml|json)(?:/|$) [NC]\n";
+
+		// Mobile env variant (when mobile cache is separated)
+		if ($options['cache_mobile']) {
+			$rules .= "RewriteCond %{HTTP_USER_AGENT} (mobile|android|iphone|ipod|iemobile|windows\\ phone) [NC]\n";
+			$rules .= "RewriteRule .* - [E=VNSPO_MOBILE:-mobile]\n";
+		}
+
+		// Shared bypass conditions repeated before every cache-serving RewriteRule
+		// because mod_rewrite binds RewriteCond directives only to the next RewriteRule.
+		$cache_conds  = "RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$\n";
+		$cache_conds .= "RewriteCond %{QUERY_STRING} ^$ [OR]\n";
+		$cache_conds .= "RewriteCond %{QUERY_STRING} " . CacheQueryPolicy::trackingQueryPattern() . " [NC]\n";
+		$cache_conds .= "RewriteCond %{REQUEST_URI} !%\n";
+		$cache_conds .= "RewriteCond %{REQUEST_URI} !\\.(?:xml|json)(?:/|$) [NC]\n";
 
 		// Rejected cookies
 		$cookies = $this->getRejectedCookies();
 		if ($cookies) {
-			$rules .= "RewriteCond %{HTTP:Cookie} !(" . $cookies . ") [NC]\n";
+			$cache_conds .= "RewriteCond %{HTTP:Cookie} !(" . $cookies . ") [NC]\n";
 		}
 
 		// Always bypass WordPress administration, REST, login and commerce routes.
 		$protected_paths = $this->getProtectedCachePaths();
 		if ($protected_paths) {
-			$rules .= "RewriteCond %{REQUEST_URI} !^(?:" . $protected_paths . ") [NC]\n";
+			$cache_conds .= "RewriteCond %{REQUEST_URI} !^(?:" . $protected_paths . ") [NC]\n";
 		}
 
 		// Rejected URIs
 		$uri = $this->getRejectedUri();
 		if ($uri) {
-			$rules .= "RewriteCond %{REQUEST_URI} !^(" . $uri . ")$ [NC]\n";
+			$cache_conds .= "RewriteCond %{REQUEST_URI} !^(" . $uri . ")$ [NC]\n";
 		}
 
-		// Mobile
+		// Desktop-only UA exclusion when mobile cache is disabled
 		if (! $options['cache_mobile']) {
-			$rules .= $this->generateMobileRewriteCond();
-		} else {
-			$rules .= "RewriteCond %{HTTP_USER_AGENT} (mobile|android|iphone|ipod|iemobile|windows\\ phone) [NC]\n";
-			$rules .= "RewriteRule .* - [E=VNSPO_MOBILE:-mobile]\n";
+			$cache_conds .= $this->generateMobileRewriteCond();
 		}
 
 		// Rejected UA
 		$ua = $this->getRejectedUa();
 		if ($ua) {
-			$rules .= "RewriteCond %{HTTP_USER_AGENT} !^(" . $ua . ").* [NC]\n";
+			$cache_conds .= "RewriteCond %{HTTP_USER_AGENT} !^(" . $ua . ").* [NC]\n";
 		}
 
+		$cache_conds .= "RewriteCond %{HTTP_HOST} " . $host_pattern . "\n";
+
 		$index_file = 'index%{ENV:VNSPO_SSL}%{ENV:VNSPO_WEBP}%{ENV:VNSPO_MOBILE}.html' . $enc;
-		$rules .= "RewriteCond %{HTTP_HOST} " . $host_pattern . "\n";
+		$rules .= $cache_conds;
 		$rules .= "RewriteCond %{REQUEST_URI} =/\n";
 		$rules .= 'RewriteCond "' . $cache_base_path . '/' . $index_file . '" -f' . "\n";
 		$rules .= 'RewriteRule ^$ "' . $cache_root . $http_host . '/' . $index_file . '" [E=VNSPO_CACHE_HIT:1,L]' . "\n";
-		$rules .= "RewriteCond %{HTTP_HOST} " . $host_pattern . "\n";
-		$rules .= "RewriteCond %{REQUEST_URI} /$\n";
+		$rules .= $cache_conds;
+		$rules .= "RewriteCond %{REQUEST_URI} ^/.+/$\n";
 		$rules .= 'RewriteCond "' . $cache_base_path . '%{REQUEST_URI}' . $index_file . '" -f' . "\n";
 		$rules .= 'RewriteRule .* "' . $cache_root . $http_host . '%{REQUEST_URI}' . $index_file . '" [E=VNSPO_CACHE_HIT:1,L]' . "\n";
-		$rules .= "RewriteCond %{HTTP_HOST} " . $host_pattern . "\n";
+		$rules .= $cache_conds;
 		$rules .= "RewriteCond %{REQUEST_URI} !/$\n";
 		$rules .= 'RewriteCond "' . $cache_base_path . '%{REQUEST_URI}/' . $index_file . '" -f' . "\n";
 		$rules .= 'RewriteRule .* "' . $cache_root . $http_host . '%{REQUEST_URI}/' . $index_file . '" [E=VNSPO_CACHE_HIT:1,L]' . "\n";
@@ -589,7 +598,9 @@ class HtaccessManager {
 			'comment_author',
 			'woocommerce_items_in_cart',
 			'woocommerce_cart_hash',
+			'woocommerce_recently_viewed',
 			'wp_woocommerce_session_',
+			'yith_wcwl_session_',
 			'edd_items_in_cart',
 		);
 		$configured = isset($options['cache_reject_cookies']) ? $options['cache_reject_cookies'] : array();
@@ -654,7 +665,13 @@ class HtaccessManager {
 		if (! empty($_SERVER['LITESPEED_ON'])) {
 			return true;
 		}
-		$server_software = isset($_SERVER['SERVER_SOFTWARE']) ? (string) $_SERVER['SERVER_SOFTWARE'] : '';
+		$raw_server_software = isset($_SERVER['SERVER_SOFTWARE']) ? (string) $_SERVER['SERVER_SOFTWARE'] : '';
+		if (function_exists('wp_unslash')) {
+			$raw_server_software = (string) \wp_unslash($raw_server_software);
+		}
+		$server_software = function_exists('sanitize_text_field')
+			? \sanitize_text_field($raw_server_software)
+			: $raw_server_software;
 		return false !== stripos($server_software, 'litespeed');
 	}
 
@@ -679,6 +696,9 @@ class HtaccessManager {
 			'/cart',
 			'/checkout',
 			'/my-account',
+			'/gio-hang',
+			'/thanh-toan',
+			'/tai-khoan',
 		);
 		$protected_urls = array(
 			home_url('/wp-admin'),

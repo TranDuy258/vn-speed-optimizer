@@ -1,5 +1,6 @@
 <?php /** * Toggle Component * * Renders a checkbox toggle with label and description. * * @package VNSPO\Services\Admin\Views\Components * @since 1.1.0 */
  namespace VNSPO\Services\Admin\Views\Components;
+ if ( ! defined( 'ABSPATH' ) ) { exit; }
  class Toggle extends BaseComponent {
  /** * Component configuration * * @var array */
  private $config;

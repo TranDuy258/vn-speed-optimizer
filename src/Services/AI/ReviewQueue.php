@@ -116,8 +116,9 @@ class ReviewQueue
     public function enqueuePreviewAssets(): void
     {
         if (!$this->activePreviewItem()) return;
-        $version = defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.9';
-        \wp_enqueue_script('vnspeed-safe-preview', VNSPEED_PLUGIN_URL . 'assets/js/safe-preview.js', [], $version, true);
+        $version    = defined('VNSPO_VERSION') ? VNSPO_VERSION : (defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.2');
+        $plugin_url = defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
+        \wp_enqueue_script('vnspeed-safe-preview', $plugin_url . 'assets/js/safe-preview.js', [], $version, true);
         \wp_localize_script('vnspeed-safe-preview', 'vnspoSafePreview', [
             'ajaxUrl' => \admin_url('admin-ajax.php'),
             'nonce' => \wp_create_nonce('vnspeed_preview_errors'),
@@ -563,7 +564,9 @@ class ReviewQueue
     public function render(): string
     {
         if (!\current_user_can('manage_options')) return '';
-        \wp_enqueue_script('vnspeed-ai-review', VNSPEED_PLUGIN_URL . 'assets/js/ai-review-queue.js', [], defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.9', true);
+        $plugin_url = defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
+        $version    = defined('VNSPO_VERSION') ? VNSPO_VERSION : (defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.2');
+        \wp_enqueue_script('vnspeed-ai-review', $plugin_url . 'assets/js/ai-review-queue.js', [], $version, true);
         $html = '<section class="vnspeed-ai-review" data-endpoint="' . \esc_url(\admin_url('admin-ajax.php')) . '"><h3>' . \esc_html__('AI proposals awaiting review', 'vn-speed-optimizer') . '</h3>';
         $html .= '<p>' . \esc_html__('Background analysis only creates proposals. Review the current and proposed values before approving. Approved changes are checked after 24 hours only when at least 10 comparable administrator diagnostic samples exist for the required signals; otherwise they remain Applied. Verified means stable in those administrator checks, not a guarantee across visitor traffic. Rollback is available for seven days unless the setting changes again. Informational findings require manual investigation.', 'vn-speed-optimizer') . '</p><p role="status" aria-live="polite" class="vnspeed-review-status"></p>';
         $items = $this->items();

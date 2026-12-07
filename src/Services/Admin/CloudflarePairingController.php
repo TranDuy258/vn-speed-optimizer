@@ -130,10 +130,11 @@ class CloudflarePairingController
         $enrolled = $this->client->isEnrolled();
         $metricsConsent = $this->client->getMetricsConsent();
         $assetConsent = $this->client->getAssetSharingConsent();
-        $baseUrl = \defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '';
+        $baseUrl = \defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (\defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
+        $version = \defined('VNSPO_VERSION') ? VNSPO_VERSION : (\defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.2');
 
         if (\function_exists('wp_enqueue_script') && '' !== $baseUrl) {
-            \wp_enqueue_script('vnspeed-edge-pairing', $baseUrl . 'assets/js/edge-pairing.js', [], \defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.0', true);
+            \wp_enqueue_script('vnspeed-edge-pairing', $baseUrl . 'assets/js/edge-pairing.js', [], $version, true);
         }
 
         echo '<div class="wrap"><h1>' . \esc_html__('Cloudflare Edge', 'vn-speed-optimizer') . '</h1>';

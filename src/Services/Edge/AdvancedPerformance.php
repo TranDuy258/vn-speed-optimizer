@@ -13,6 +13,10 @@
 
 namespace VNSPO\Services\Edge;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class AdvancedPerformance
 {
     private $is_mobile = false;
@@ -333,7 +337,11 @@ class AdvancedPerformance
     {
         // Client Hints (modern browsers)
         if (isset($_SERVER['HTTP_SEC_CH_UA_MOBILE'])) {
-            return $_SERVER['HTTP_SEC_CH_UA_MOBILE'] === '?1';
+            $ch_mobile = (string) (function_exists('wp_unslash') ? wp_unslash($_SERVER['HTTP_SEC_CH_UA_MOBILE']) : $_SERVER['HTTP_SEC_CH_UA_MOBILE']);
+            if (function_exists('sanitize_text_field')) {
+                $ch_mobile = sanitize_text_field($ch_mobile);
+            }
+            return $ch_mobile === '?1';
         }
 
         // Fallback: User-Agent
@@ -341,7 +349,10 @@ class AdvancedPerformance
             return false;
         }
 
-        $user_agent = $_SERVER['HTTP_USER_AGENT'];
+        $user_agent = (string) (function_exists('wp_unslash') ? wp_unslash($_SERVER['HTTP_USER_AGENT']) : $_SERVER['HTTP_USER_AGENT']);
+        if (function_exists('sanitize_text_field')) {
+            $user_agent = sanitize_text_field($user_agent);
+        }
         $mobile_regex = '/(android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini)/i';
 
         return (bool) preg_match($mobile_regex, $user_agent);

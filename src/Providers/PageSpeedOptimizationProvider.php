@@ -61,7 +61,6 @@ class PageSpeedOptimizationProvider extends ServiceProvider {
 		$this->try_singleton( 'paint_contain_optimizer',   'VNSPO\\Services\\Optimization\\PaintContainOptimizer' );
 		$this->try_singleton( 'speculation_optimizer',     'VNSPO\\Services\\Optimization\\SpeculationRulesOptimizer' );
 		$this->try_singleton( 'edge_cache_optimizer',      'VNSPO\\Services\\Optimization\\EdgeCacheOptimizer' );
-		$this->try_singleton( 'adaptive_engine',           'VNSPO\\Services\\Optimization\\AdaptiveEngine' );
 		$this->try_singleton( 'semantic_cache',            'VNSPO\\Services\\Optimization\\SemanticCacheLayer' );
 		$this->try_singleton( 'bot_intel',                 'VNSPO\\Services\\Optimization\\BotIntelligence' );
 		$this->try_singleton( 'privacy_edge',              'VNSPO\\Services\\Optimization\\PrivacyEdge' );
@@ -107,7 +106,6 @@ class PageSpeedOptimizationProvider extends ServiceProvider {
 		$this->safe_boot( 'paint_contain_optimizer',   $on( 'paint_contain_enabled' ) );
 		$this->safe_boot( 'speculation_optimizer',     $on( 'speculation_enabled' ) );
 		$this->safe_boot( 'edge_cache_optimizer',      $on( 'edge_cache_enabled' ) );
-		$this->safe_boot( 'adaptive_engine',           $on( 'adaptive_engine_enabled' ) );
 		$this->safe_boot( 'semantic_cache',            $on( 'semantic_cache_enabled' ) );
 		$this->safe_boot( 'bot_intel',                 $on( 'bot_intel_enabled' ) );
 		$this->safe_boot( 'privacy_edge',              $on( 'privacy_edge_enabled' ) );
@@ -140,7 +138,10 @@ class PageSpeedOptimizationProvider extends ServiceProvider {
 				$svc->boot();
 			}
 		} catch ( \Throwable $e ) {
-			\error_log( "[VNSPO] {$key} boot FAIL: " . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				\error_log( "[VNSPO] {$key} boot FAIL: " . $e->getMessage() );
+			}
 		}
 	}
 
@@ -165,7 +166,10 @@ class PageSpeedOptimizationProvider extends ServiceProvider {
 				$lscache->boot();
 			}
 		} catch ( \Throwable $e ) {
-			\error_log( '[VNSPO] LiteSpeedPageCache boot FAIL: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				\error_log( '[VNSPO] LiteSpeedPageCache boot FAIL: ' . $e->getMessage() );
+			}
 		}
 	}
 }

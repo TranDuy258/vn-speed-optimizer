@@ -5,7 +5,7 @@ namespace VNSPO\Services\Cloud;
 defined('ABSPATH') || exit;
 
 /**
- * Server-to-server client for the private VN-Nexus Qwen recommendation API.
+ * Server-to-server client for the optional VN-Nexus Edge recommendation API.
  * Credentials stay in WordPress options and are never exposed to browser code.
  */
 class BrainClient
@@ -156,7 +156,7 @@ class BrainClient
         }
         if ('disconnect' === $operation) return ['contract_version' => 1, 'status' => 'disconnected', 'google_grant_revoked' => false];
         if ('drafts' === $operation) {
-            if ('google_ads' !== ($data['provider'] ?? null) || true !== ($data['review_required'] ?? false) || !\in_array($data['generation_mode'] ?? '', ['qwen', 'rules'], true) || !\is_array($data['drafts'] ?? null)) return new \WP_Error('vnspeed_ads_invalid_response', \__('Edge returned invalid Google Ads review drafts.', 'vn-speed-optimizer'));
+            if ('google_ads' !== ($data['provider'] ?? null) || true !== ($data['review_required'] ?? false) || !\in_array($data['generation_mode'] ?? '', ['ai', 'edge', 'rules'], true) || !\is_array($data['drafts'] ?? null)) return new \WP_Error('vnspeed_ads_invalid_response', \__('Edge returned invalid Google Ads review drafts.', 'vn-speed-optimizer'));
             $drafts = [];
             foreach (\array_slice($data['drafts'], 0, 5) as $draft) {
                 if (!\is_array($draft) || !\is_int($draft['campaign_index'] ?? null) || $draft['campaign_index'] < 0 || !\in_array($draft['issue'] ?? '', ['low_ctr', 'no_conversions', 'review'], true) || true !== ($draft['review_required'] ?? false)) continue;
@@ -580,7 +580,7 @@ class BrainClient
             'body' => \wp_json_encode([
                 'pairing_code' => $pairingCode,
                 'site_ref' => $siteRef,
-                'plugin_version' => \defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '0.0.0',
+                'plugin_version' => \defined('VNSPO_VERSION') ? VNSPO_VERSION : (\defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '0.0.0'),
             ]),
         ]);
 
@@ -743,7 +743,7 @@ class BrainClient
     }
 
     /**
-     * Backward-compatible method used by NeuralCore and other existing callers.
+     * Backward-compatible method used by legacy review callers.
      */
     public function evaluate(array $payload, string $reason = 'background'): array
     {
@@ -764,7 +764,7 @@ class BrainClient
             return $this->store->get();
         }
 
-        // NeuralCore treats ai_rules as an informational snapshot and stores it
+        // Legacy callers treat ai_rules as an informational snapshot and store it
         // for the administrator; it does not apply arbitrary remote settings.
         $policy['ai_rules'] = $policy['recommendations'] ?? [];
         return $policy;
@@ -778,7 +778,7 @@ class BrainClient
             return [];
         }
 
-        // Bridge only recommendations with exact, pre-existing AIAutoPilot-safe values.
+        // Bridge only recommendations with exact, pre-existing safe local keys.
         $safeFixes = [
             'critical_css' => ['fix' => 'critical_css_enabled', 'value' => true],
             'defer_js' => ['fix' => 'defer_non_critical', 'value' => true],
@@ -802,7 +802,7 @@ class BrainClient
     /** Use a site-neutral user agent; WordPress's default includes the site URL. */
     private function remotePost(string $url, array $args)
     {
-        $version = \defined('VNSPEED_VERSION') ? (string) VNSPEED_VERSION : '1.2.0';
+        $version = \defined('VNSPO_VERSION') ? (string) VNSPO_VERSION : (\defined('VNSPEED_VERSION') ? (string) VNSPEED_VERSION : '1.2.2');
         $args['user-agent'] = 'VN-Speed-Optimizer/' . $version;
         return \wp_remote_post($url, $args);
     }

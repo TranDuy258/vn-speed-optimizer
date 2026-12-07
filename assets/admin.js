@@ -34,13 +34,10 @@
   window.vnspo_show_notice = function (msg, type) {
     var cls =
       type === "success" ? "vnspo-notice-success" : "vnspo-notice-error";
-    var $n = $(
-      '<div class="vnspo-notice ' +
-        cls +
-        '" style="margin:16px 28px 0">' +
-        msg +
-        "</div>",
-    );
+    var $n = $('<div class="vnspo-notice"></div>')
+      .addClass(cls)
+      .css("margin", "16px 28px 0")
+      .text(String(msg || ""));
     $(".vnspo-wrap").prepend($n);
     setTimeout(function () {
       $n.fadeOut(300, function () {

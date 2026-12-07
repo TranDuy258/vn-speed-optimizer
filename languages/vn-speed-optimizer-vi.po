@@ -626,8 +626,8 @@ msgstr "Bật tiêu đề bảo mật"
 msgid "Enable Self-Host CDN"
 msgstr "Bật CDN tự lưu trữ"
 
-msgid "Enable Smart Eyes to use enhanced policy recommendations"
-msgstr "Bật Smart Eyes để nhận đề xuất chính sách nâng cao"
+msgid "Enable RUM Diagnostics to use enhanced policy recommendations"
+msgstr "Bật RUM Diagnostics để nhận đề xuất chính sách nâng cao"
 
 msgid "Enable background performance analysis"
 msgstr "Bật phân tích hiệu suất chạy nền"
@@ -1448,8 +1448,8 @@ msgstr "Số yêu cầu tải trước đồng thời (mặc định: 3)"
 msgid "Smart Embeds"
 msgstr "Nhúng thông minh"
 
-msgid "Smart Eyes"
-msgstr "Smart Eyes"
+msgid "RUM Diagnostics"
+msgstr "RUM Diagnostics"
 
 msgid "Smart Fonts (Local Google Fonts)"
 msgstr "Smart Fonts (Google Fonts cục bộ)"
@@ -1682,8 +1682,8 @@ msgstr "Chờ số mili-giây này sau khi di chuột trước khi tải trướ
 msgid "Waiting for Edge node distribution data."
 msgstr "Đang chờ dữ liệu phân bố node từ Edge."
 
-msgid "Waiting for Smart Eyes RUM"
-msgstr "Đang chờ dữ liệu Smart Eyes RUM"
+msgid "Waiting for RUM Diagnostics RUM"
+msgstr "Đang chờ dữ liệu RUM Diagnostics RUM"
 
 msgid "Waiting for traffic"
 msgstr "Đang chờ lưu lượng"

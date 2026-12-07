@@ -120,7 +120,7 @@ abstract class BaseService
 	 */
 	protected function log($message, $context = array())
 	{
-		if (! WP_DEBUG || ! WP_DEBUG_LOG) {
+		if (! defined('WP_DEBUG') || ! WP_DEBUG || ! defined('WP_DEBUG_LOG') || ! WP_DEBUG_LOG) {
 			return;
 		}
 
@@ -296,8 +296,7 @@ abstract class BaseService
 		// ✅ 1. Validate allowed directory exists
 		$real_allowed = \realpath($allowed_dir);
 		if (! $real_allowed || ! \is_dir($real_allowed)) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			\error_log('VNSPO Security: Invalid allowed directory - ' . $allowed_dir);
+			$this->log('VNSPO Security: Invalid allowed directory - ' . $allowed_dir);
 			return false;
 		}
 
@@ -310,25 +309,23 @@ abstract class BaseService
 		if (! $real_dir) {
 			// Directory doesn't exist - try to create it
 			if (! \wp_mkdir_p($dir_name)) {
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-				\error_log('VNSPO Security: Cannot create directory - ' . $dir_name);
+				$this->log('VNSPO Security: Cannot create directory - ' . $dir_name);
 				return false;
 			}
 			$real_dir = \realpath($dir_name);
 		}
 
-		if (\strpos($real_dir, $real_allowed) !== 0) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			\error_log('VNSPO Security: Path traversal blocked - ' . $file);
+		$allowed_prefix = rtrim($real_allowed, '/\\') . DIRECTORY_SEPARATOR;
+		if ($real_dir !== $real_allowed && \strpos($real_dir, $allowed_prefix) !== 0) {
+			$this->log('VNSPO Security: Path traversal blocked - ' . $file);
 			return false;
 		}
 
-		$real_file = $real_dir . '/' . $base_name;
+		$real_file = $real_dir . DIRECTORY_SEPARATOR . $base_name;
 
 		// ✅ 3. Check for symlink attacks
 		if (\is_link($real_file)) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			\error_log('VNSPO Security: Symlink detected - ' . $real_file);
+			$this->log('VNSPO Security: Symlink detected - ' . $real_file);
 			return false;
 		}
 
@@ -339,8 +336,7 @@ abstract class BaseService
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Atomic write with LOCK_EX for security
 		$bytes = \file_put_contents($temp, $content, LOCK_EX);
 		if ($bytes === false) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			\error_log('VNSPO Security: Failed to write temp file - ' . $temp);
+			$this->log('VNSPO Security: Failed to write temp file - ' . $temp);
 			return false;
 		}
 
@@ -353,8 +349,7 @@ abstract class BaseService
 		if (! \rename($temp, $real_file)) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
 			\unlink($temp);
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			\error_log('VNSPO Security: Failed to rename temp file - ' . $temp);
+			$this->log('VNSPO Security: Failed to rename temp file - ' . $temp);
 			return false;
 		}
 

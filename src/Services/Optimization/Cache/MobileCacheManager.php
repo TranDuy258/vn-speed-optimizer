@@ -9,8 +9,7 @@ if (! defined('ABSPATH')) {
 /**
  * MobileCacheManager
  *
- * Manages separate cache versions for mobile and desktop.
- * Mirrors WP Rocket's mobile caching system with enhancements:
+ * Manages separate cache versions for mobile and desktop:
  * - Separate mobile cache directory
  * - Tablet-aware caching (serve desktop to tablets by default)
  * - Mobile-specific UA detection

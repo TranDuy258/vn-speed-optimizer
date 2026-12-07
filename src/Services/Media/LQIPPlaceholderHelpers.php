@@ -20,8 +20,9 @@ trait LQIPPlaceholderHelpers
 	 */
 	private function getAttributePlaceholder()
 	{
-		return defined('VNSPEED_PLUGIN_URL')
-			? VNSPEED_PLUGIN_URL . 'assets/img/placeholder.svg'
+		$plugin_url = defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
+		return '' !== $plugin_url
+			? $plugin_url . 'assets/img/placeholder.svg'
 			: 'data:image/svg+xml;base64,' . base64_encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>');
 	}
 

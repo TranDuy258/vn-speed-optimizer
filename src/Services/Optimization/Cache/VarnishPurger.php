@@ -10,7 +10,6 @@ if (! defined('ABSPATH')) {
  * VarnishPurger
  *
  * Sends PURGE requests to Varnish cache servers.
- * Mirrors WP Rocket's Varnish addon (inc/Addon/Varnish/Varnish.php).
  *
  * Features:
  * - Multiple Varnish IP support

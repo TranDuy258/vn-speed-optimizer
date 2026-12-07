@@ -108,6 +108,10 @@ class ImmutableLog
      */
     private function ensure_table()
     {
+        if (function_exists('get_option') && get_option('vnspo_immutable_log_table_created')) {
+            return;
+        }
+
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($this->table_name))) != $this->table_name) {
@@ -125,6 +129,10 @@ class ImmutableLog
             ) $charset_collate;";
             require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
             dbDelta($sql);
+        }
+
+        if (function_exists('update_option')) {
+            update_option('vnspo_immutable_log_table_created', 1, false);
         }
     }
 }

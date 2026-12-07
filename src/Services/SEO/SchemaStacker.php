@@ -1,6 +1,10 @@
 <?php
 namespace VNSPO\Services\SEO;
 
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
 class SchemaStacker {
 
     public function init() {
@@ -86,7 +90,7 @@ class SchemaStacker {
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
             );
 
-            echo "\n<!-- VN-Nexus AEO Schema Stacking -->\n";
+            echo "\n<!-- VN Speed Optimizer AEO Schema Stacking -->\n";
             // The escape flags above guarantee no </script> breakout is possible.
             echo '<script type="application/ld+json">' . $minified_schema . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         }

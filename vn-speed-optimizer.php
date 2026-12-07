@@ -3,7 +3,7 @@
  * Plugin Name: VN Speed Optimizer
  * Plugin URI: https://vn-nexus.com/vnspo-pro
  * Description: Local-first WordPress performance tools for page cache, asset optimization, lazy loading, and technical diagnostics.
- * Version: 1.2.1
+ * Version: 1.2.2
  * Author: TranDuy258
  * Author URI: https://profiles.wordpress.org/tranduy258
  * License: GPL v2 or later
@@ -25,7 +25,9 @@ namespace {
     }
 
     // Plugin version
-    define('VNSPEED_VERSION', '1.2.1');
+    if (! defined('VNSPO_VERSION')) {
+        define('VNSPO_VERSION', '1.2.2');
+    }
 
     // Edge API URL (configurable)
     if (! defined('VNSPO_EDGE_API_URL')) {
@@ -33,8 +35,12 @@ namespace {
     }
 
     // Plugin paths
-    define('VNSPEED_PLUGIN_FILE', __FILE__);
-    define('VNSPEED_PATH', plugin_dir_path(__FILE__));
+    if (! defined('VNSPO_PLUGIN_FILE')) {
+        define('VNSPO_PLUGIN_FILE', __FILE__);
+    }
+    if (! defined('VNSPO_PATH')) {
+        define('VNSPO_PATH', plugin_dir_path(__FILE__));
+    }
 
     // Plugin URL with fallback for 0.0.0.1 site_url
     $vnspo_purl = plugin_dir_url(__FILE__);
@@ -44,7 +50,9 @@ namespace {
             $vnspo_purl = rtrim($vnspo_home, '/') . '/wp-content/plugins/vn-speed-optimizer/';
         }
     }
-    define('VNSPEED_PLUGIN_URL', $vnspo_purl);
+    if (! defined('VNSPO_PLUGIN_URL')) {
+        define('VNSPO_PLUGIN_URL', $vnspo_purl);
+    }
     unset($vnspo_purl);
 
     // Fix 0.0.0.1 site URLs
@@ -64,12 +72,12 @@ namespace {
     /**
      * Get plugin URL
      */
-    function VNSPEED_URL($path = '')
+    function vnspo_url($path = '')
     {
         if (empty($path)) {
-            return VNSPEED_PLUGIN_URL;
+            return VNSPO_PLUGIN_URL;
         }
-        return rtrim(VNSPEED_PLUGIN_URL, '/') . '/' . ltrim($path, '/');
+        return rtrim(VNSPO_PLUGIN_URL, '/') . '/' . ltrim($path, '/');
     }
 }
 
@@ -84,7 +92,7 @@ namespace VNSPO {
     // Autoloader
     spl_autoload_register(function ($class) {
         $prefix = 'VNSPO\\';
-        $base_dir = VNSPEED_PATH . 'src/';
+        $base_dir = VNSPO_PATH . 'src/';
         $len = strlen($prefix);
 
         if (strncmp($prefix, $class, $len) !== 0) {
@@ -128,6 +136,12 @@ namespace VNSPO {
         $is_preview = isset($_GET['vnspo_preview']) && is_string($_GET['vnspo_preview']) && '1' === \sanitize_key(\wp_unslash($_GET['vnspo_preview']));
         if (\is_admin() || $is_preview) {
             (new \VNSPO\Services\Optimization\Assets\ScriptDependencyInventory())->boot();
+        }
+        if (class_exists(\VNSPO\Services\Optimization\AutoHealService::class)) {
+            (new \VNSPO\Services\Optimization\AutoHealService())->vnspo_register();
+        }
+        if (class_exists(\VNSPO\Services\Optimization\PriorityElementsService::class)) {
+            (new \VNSPO\Services\Optimization\PriorityElementsService())->vnspo_register();
         }
     }, 0);
 
@@ -177,12 +191,15 @@ namespace VNSPO {
     add_action('rest_api_init', function () {
         register_rest_route('vnspo/v1', '/activate-pagespeed', [
             'methods' => 'POST',
+            'permission_callback' => function () {
+                return current_user_can('manage_options');
+            },
             'callback' => function (\WP_REST_Request $request) {
                 if (! current_user_can('manage_options')) {
                     return new \WP_REST_Response(['success' => false, 'error' => 'Unauthorized'], 403);
                 }
 
-                $feature = $request->get_param('feature');
+                $feature = \sanitize_key((string) $request->get_param('feature'));
                 $options = get_option('vnspo_options', []);
 
                 $map = [
@@ -235,9 +252,6 @@ namespace VNSPO {
                     'message' => empty($activated) ? 'Features were already active.' : 'PageSpeed features activated.',
                 ], 200);
             },
-            'permission_callback' => function () {
-                return current_user_can('manage_options');
-            },
         ]);
     });
 
@@ -261,7 +275,7 @@ namespace VNSPO {
             'timeout' => 3,
             'redirection' => 0,
             'sslverify' => true,
-            'user-agent' => 'VN-Speed-Optimizer/' . VNSPEED_VERSION,
+            'user-agent' => 'VN-Speed-Optimizer/' . VNSPO_VERSION,
         ]);
 
         $is_active = ! \is_wp_error($response) && 200 === \wp_remote_retrieve_response_code($response);
@@ -627,7 +641,7 @@ namespace {
         }
 
         if (isset($lang_map[$forced_lang]) && '' !== $lang_map[$forced_lang]['mo']) {
-            $forced_mo = VNSPEED_PATH . 'languages/' . $lang_map[$forced_lang]['mo'];
+            $forced_mo = VNSPO_PATH . 'languages/' . $lang_map[$forced_lang]['mo'];
             if (\is_file($forced_mo)) {
                 \unload_textdomain('vn-speed-optimizer');
                 \load_textdomain('vn-speed-optimizer', $forced_mo, $active_wp_locale);
@@ -642,11 +656,11 @@ namespace {
         if ($wp_lang_mo && \is_file($wp_lang_mo)) {
             return;
         }
-        $mo_file = VNSPEED_PATH . 'languages/vn-speed-optimizer-' . \sanitize_file_name((string) $locale) . '.mo';
+        $mo_file = VNSPO_PATH . 'languages/vn-speed-optimizer-' . \sanitize_file_name((string) $locale) . '.mo';
         if (!\is_file($mo_file)) {
             $short = substr((string) $locale, 0, 2);
             if (isset($lang_map[$short]) && '' !== $lang_map[$short]['mo']) {
-                $mo_file = VNSPEED_PATH . 'languages/' . $lang_map[$short]['mo'];
+                $mo_file = VNSPO_PATH . 'languages/' . $lang_map[$short]['mo'];
             }
         }
         if (\is_file($mo_file)) {
@@ -664,7 +678,7 @@ namespace {
     // Cache purge on version change
     add_action('admin_init', function () {
         $cache_ver_key = 'vnspo_combined_cache_ver';
-        if (\get_option($cache_ver_key) !== VNSPEED_VERSION) {
+        if (\get_option($cache_ver_key) !== VNSPO_VERSION) {
             $upload = \wp_upload_dir();
             $dir = $upload['basedir'] . '/vnspo/min/';
             if (is_dir($dir)) {
@@ -677,7 +691,7 @@ namespace {
                     }
                 }
             }
-            \update_option($cache_ver_key, VNSPEED_VERSION, false);
+            \update_option($cache_ver_key, VNSPO_VERSION, false);
         }
     });
 

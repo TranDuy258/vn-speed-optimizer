@@ -90,7 +90,7 @@ class AggregateMetricsSender
 
         $aggregate = [
             'period_start' => (int) (\floor(\time() / 86400) * 86400),
-            'plugin_version' => \defined('VNSPEED_VERSION') ? (string) VNSPEED_VERSION : '1.2.0',
+            'plugin_version' => \defined('VNSPO_VERSION') ? (string) VNSPO_VERSION : (\defined('VNSPEED_VERSION') ? (string) VNSPEED_VERSION : '1.2.2'),
             // This is one smoothed site-level LCP summary, not an individual visit record.
             'lcp_ms' => $lcpMs,
             'lcp_samples' => 1,

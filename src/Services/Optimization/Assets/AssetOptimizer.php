@@ -151,7 +151,10 @@ class AssetOptimizer
 			// ✅ SECURITY FIX: Validate decoded CSS for XSS/Malicious content
 			if ($critical_css && $this->containsMaliciousContent($critical_css)) {
 				$critical_css = ''; // Discard malicious content
-				error_log('VNSPO Security: Blocked malicious Critical CSS injection');
+				if (defined('WP_DEBUG') && WP_DEBUG && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+					error_log('VNSPO Security: Blocked malicious Critical CSS injection');
+				}
 			}
 		}
 
@@ -170,7 +173,7 @@ class AssetOptimizer
             ";
 		}
 
-		\wp_register_style('vnspo-critical', false);
+		\wp_register_style('vnspo-critical', false, array(), defined('VNSPO_VERSION') ? VNSPO_VERSION : '1.2.2');
 		\wp_enqueue_style('vnspo-critical');
 
 		// FIXED: Late escaping - strip tags to ensure no HTML/Scripts are injected

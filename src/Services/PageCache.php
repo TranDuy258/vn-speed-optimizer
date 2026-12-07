@@ -444,7 +444,7 @@ class PageCache
 		}
 		// The default WooCommerce endpoints are known bypasses. Decide these
 		// before resolving all configured WooCommerce page permalinks below.
-		if (preg_match('#^/(?:cart|checkout|my-account)(?:/|$)#i', $path)) {
+		if (preg_match('#^/(?:cart|checkout|my-account|gio-hang|thanh-toan|tai-khoan)(?:/|$)#i', $path)) {
 			return false;
 		}
 		$query = isset($_SERVER['QUERY_STRING']) ? (string) \sanitize_text_field(\wp_unslash($_SERVER['QUERY_STRING'])) : (string) wp_parse_url($uri, PHP_URL_QUERY);
@@ -462,7 +462,8 @@ class PageCache
 		// installs whose core or public site lives below the domain root.
 		$protected_paths = array(
 			'/wp-admin', '/wp-login.php', '/wp-register.php', '/xmlrpc.php', '/wp-json',
-			'/cart', '/checkout', '/my-account',
+			'/wc-api', '/cart', '/checkout', '/my-account',
+			'/gio-hang', '/thanh-toan', '/tai-khoan',
 		);
 		$protected_urls = array(
 			home_url('/wp-json'),
@@ -498,7 +499,9 @@ class PageCache
 			'comment_author',
 			'woocommerce_items_in_cart',
 			'woocommerce_cart_hash',
+			'woocommerce_recently_viewed',
 			'wp_woocommerce_session_',
+			'yith_wcwl_session_',
 			'edd_items_in_cart',
 		);
 		$configured_rejected_cookies = isset($options['cache_reject_cookies']) ? $options['cache_reject_cookies'] : array();

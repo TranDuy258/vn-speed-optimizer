@@ -622,8 +622,8 @@ msgstr "セキュリティヘッダーを有効化"
 msgid "Enable Self-Host CDN"
 msgstr "セルフホストCDNを有効化"
 
-msgid "Enable Smart Eyes to use enhanced policy recommendations"
-msgstr "Smart Eyesを有効にして拡張ポリシーの推奨事項を使用する"
+msgid "Enable RUM Diagnostics to use enhanced policy recommendations"
+msgstr "RUM Diagnosticsを有効にして拡張ポリシーの推奨事項を使用する"
 
 msgid "Enable background performance analysis"
 msgstr "バックグラウンドでのパフォーマンス分析を有効化"
@@ -1444,7 +1444,7 @@ msgstr "同時プリロードリクエスト数（デフォルト: 3）"
 msgid "Smart Embeds"
 msgstr "スマート埋め込み"
 
-msgid "Smart Eyes"
+msgid "RUM Diagnostics"
 msgstr "スマートアイ"
 
 msgid "Smart Fonts (Local Google Fonts)"
@@ -1678,8 +1678,8 @@ msgstr "ホバー後、プリフェッチを開始するまでの待機ミリ秒
 msgid "Waiting for Edge node distribution data."
 msgstr "Edge ノードの配信データを待機中。"
 
-msgid "Waiting for Smart Eyes RUM"
-msgstr "Smart Eyes RUM を待機中"
+msgid "Waiting for RUM Diagnostics RUM"
+msgstr "RUM Diagnostics RUM を待機中"
 
 msgid "Waiting for traffic"
 msgstr "トラフィックを待機中"

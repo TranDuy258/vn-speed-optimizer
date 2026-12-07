@@ -592,7 +592,10 @@ class AssetManager extends BaseService
 				return rtrim($home_url, '/');
 			}
 			// Both broken — return site_url as-is but flag the issue
-			error_log('[VNSPO AssetManager] Warning: site_url/home_url return invalid address. Please update WordPress Site URL settings.');
+			if (defined('WP_DEBUG') && WP_DEBUG && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				error_log('[VNSPO AssetManager] Warning: site_url/home_url return invalid address. Please update WordPress Site URL settings.');
+			}
 		}
 
 		return rtrim($site_url, '/');

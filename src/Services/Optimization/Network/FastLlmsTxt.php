@@ -40,14 +40,8 @@ class FastLlmsTxt
             return;
         }
 
-        $request_uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $request_uri = isset($_SERVER['REQUEST_URI']) ? \sanitize_text_field(\wp_unslash((string) $_SERVER['REQUEST_URI'])) : '';
         $path = (string) \wp_parse_url($request_uri, PHP_URL_PATH);
-
-        if (0 === strpos($path, '/api/v1/') && class_exists('\VNSPO\Services\Cloud\LocalHubResponder')) {
-            if (\VNSPO\Services\Cloud\LocalHubResponder::maybeServeHubEndpoint($path)) {
-                return;
-            }
-        }
 
         if ($path === '/robots.txt') {
             $this->maybe_serve_robots_txt();

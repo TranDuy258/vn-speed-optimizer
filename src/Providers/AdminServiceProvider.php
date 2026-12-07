@@ -2,6 +2,10 @@
 
 namespace VNSPO\Providers;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use VNSPO\Core\ServiceProvider;
 use VNSPO\Services\Admin\AdminPage;
 use VNSPO\Services\Admin\CloudflarePairingController;

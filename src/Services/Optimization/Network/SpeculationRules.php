@@ -34,49 +34,44 @@ class SpeculationRules {
 	 * Inject API JSON
 	 */
 	public function inject_speculation_rules() {
-		// Only valid for frontend
-		if ( \is_admin() || \is_feed() || \defined( 'VNSPO_SPECULATION_INJECTED' ) ) {
+		// Only valid for anonymous non-checkout frontend requests
+		if ( \is_admin() || \is_feed() || \is_user_logged_in() || \defined( 'VNSPO_SPECULATION_INJECTED' ) ) {
+			return;
+		}
+		if ( \function_exists( 'is_cart' ) && ( \is_cart() || \is_checkout() || \is_account_page() ) ) {
 			return;
 		}
 		\define( 'VNSPO_SPECULATION_INJECTED', true );
 
-		// JSON Config
-		// Prerender: moderate (hover > 200ms or pointer down)
-		// Target: Same origin links
-		//
-		// IMPORTANT: The Speculation Rules API requires at least one of
-		// 'prefetch' or 'prerender' rules with a valid 'source' field
-		// that the browser can parse. Both are included here for
-		// broader browser compatibility (prefetch for Firefox/Safari
-		// once supported, prerender for Chrome 108+).
+		$exclusions = array(
+			array( 'href_matches' => '/*' ),
+			array( 'not' => array( 'href_matches' => '/wp-admin/*' ) ),
+			array( 'not' => array( 'href_matches' => '/wp-login.php' ) ),
+			array( 'not' => array( 'href_matches' => '/logout' ) ),
+			array( 'not' => array( 'href_matches' => '/cart*' ) ),
+			array( 'not' => array( 'href_matches' => '/checkout*' ) ),
+			array( 'not' => array( 'href_matches' => '/my-account*' ) ),
+			array( 'not' => array( 'href_matches' => '/gio-hang*' ) ),
+			array( 'not' => array( 'href_matches' => '/thanh-toan*' ) ),
+			array( 'not' => array( 'href_matches' => '/tai-khoan*' ) ),
+			array( 'not' => array( 'href_matches' => '/*\\?add-to-cart=*' ) ),
+			array( 'not' => array( 'href_matches' => '/*\\?remove_item=*' ) ),
+			array( 'not' => array( 'href_matches' => '/*\\?wc-ajax=*' ) ),
+			array( 'not' => array( 'selector_matches' => '.no-prerender, [rel~=nofollow]' ) ),
+		);
+
 		$rules = array(
 			'prefetch' => array(
 				array(
 					'source'    => 'document',
-					'where'     => array(
-						'and' => array(
-							array( 'href_matches' => '/*' ),
-							array( 'not' => array( 'href_matches' => '/wp-admin/*' ) ),
-							array( 'not' => array( 'href_matches' => '/wp-login.php' ) ),
-							array( 'not' => array( 'href_matches' => '/logout' ) ),
-							array( 'not' => array( 'href_matches' => '/*\\?add-to-cart=*' ) ),
-						),
-					),
+					'where'     => array( 'and' => $exclusions ),
 					'eagerness' => 'moderate',
 				),
 			),
 			'prerender' => array(
 				array(
 					'source'    => 'document',
-					'where'     => array(
-						'and' => array(
-							array( 'href_matches' => '/*' ),
-							array( 'not' => array( 'href_matches' => '/wp-admin/*' ) ),
-							array( 'not' => array( 'href_matches' => '/wp-login.php' ) ),
-							array( 'not' => array( 'href_matches' => '/logout' ) ),
-							array( 'not' => array( 'href_matches' => '/*\\?add-to-cart=*' ) ),
-						),
-					),
+					'where'     => array( 'and' => $exclusions ),
 					'eagerness' => 'moderate',
 				),
 			),

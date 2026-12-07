@@ -2,10 +2,10 @@
 /**
  * AEO Frontend Injection Service
  *
- * Implements Whitepaper Section 4: AEO Strategy
+ * Injects structured Quick Answer summary blocks when enabled.
  * - Injects AI-generated Quick Answer box into post content.
  * - Optimized for AI Overviews (data-nosnippet).
- * - Premium Glassmorphism UI with EuroSmart Orange.
+ * - Clean accessible card styling using plugin accent tokens.
  *
  * @package VNSPO\Services\SEO
  * @since 1.5.0
@@ -81,7 +81,7 @@ class AeoFrontend
     {
         \ob_start();
         ?>
-        <!-- VN-Nexus AEO Quick Summary -->
+        <!-- VN Speed Optimizer AEO Quick Summary -->
         <section id="vnspo-aeo-summary" aria-label="Quick Summary" data-nosnippet class="vnspo-aeo-box">
             <div class="vnspo-aeo-header">
                 <span class="vnspo-aeo-icon">⚡</span>

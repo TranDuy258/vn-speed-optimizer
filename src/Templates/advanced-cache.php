@@ -12,10 +12,12 @@ if (! defined('ABSPATH')) {
 // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Drop-in template executes before WordPress core initializes; superglobals are read safely for pre-flight static caching.
 if (! function_exists('vnspo_serve_advanced_cache')) {
 	function vnspo_serve_advanced_cache() {
-		$method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
-		if ('GET' !== $method) {
+		$vnspoStart = microtime(true);
+		$method     = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
+		if ('GET' !== $method && 'HEAD' !== $method) {
 			return;
 		}
+		$isHead = ('HEAD' === $method);
 
 		$rawUri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '/';
 		if (false !== strpos($rawUri, '?')) {
@@ -59,7 +61,9 @@ if (! function_exists('vnspo_serve_advanced_cache')) {
 					0 === strpos($name, 'comment_author_') ||
 					'woocommerce_items_in_cart' === $name ||
 					'woocommerce_cart_hash' === $name ||
-					0 === strpos($name, 'wp_woocommerce_session_')
+					'woocommerce_recently_viewed' === $name ||
+					0 === strpos($name, 'wp_woocommerce_session_') ||
+					0 === strpos($name, 'yith_wcwl_session_')
 				) {
 					return;
 				}
@@ -76,7 +80,7 @@ if (! function_exists('vnspo_serve_advanced_cache')) {
 		if ('' === $uriPath) {
 			$uriPath = '/';
 		}
-		if (preg_match('/[\\\x00-\x1F]/', $uriPath)) {
+		if (preg_match('/[\x00-\x1F\\\\]/', $uriPath)) {
 			return;
 		}
 
@@ -98,10 +102,24 @@ if (! function_exists('vnspo_serve_advanced_cache')) {
 			(isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && 'https' === strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']))
 		);
 
-		$cacheDir = defined('WP_CONTENT_DIR') ? rtrim(WP_CONTENT_DIR, '/\\') . '/uploads/vnspo-cache/' : '';
-		$ttl      = 86400;
-		$useMobile = false;
-		$useWebp   = false;
+		$cacheDir    = defined('WP_CONTENT_DIR') ? rtrim(WP_CONTENT_DIR, '/\\') . '/uploads/vnspo-cache/' : '';
+		$ttl         = 86400;
+		$useMobile   = false;
+		$useWebp     = false;
+		$excludeUris = array(
+			'/wp-admin',
+			'/wp-login.php',
+			'/wp-json',
+			'/xmlrpc.php',
+			'/wc-api',
+			'/cart',
+			'/checkout',
+			'/my-account',
+			'/gio-hang',
+			'/thanh-toan',
+			'/tai-khoan',
+			'/feed',
+		);
 
 		$configFile = defined('WP_CONTENT_DIR') ? rtrim(WP_CONTENT_DIR, '/\\') . '/vnspo-config/advanced-cache-config.php' : '';
 		if ('' !== $configFile && is_readable($configFile)) {
@@ -115,6 +133,23 @@ if (! function_exists('vnspo_serve_advanced_cache')) {
 				}
 				$useMobile = ! empty($cfg['cache_mobile']);
 				$useWebp   = ! empty($cfg['cache_webp']);
+				if (! empty($cfg['exclude_uris']) && is_array($cfg['exclude_uris'])) {
+					$excludeUris = array_values(array_unique(array_merge($excludeUris, $cfg['exclude_uris'])));
+				}
+			}
+		}
+
+		$normalizedUriPath = '/' . ltrim(strtolower($uriPath), '/');
+		foreach ($excludeUris as $exUri) {
+			if (! is_string($exUri)) {
+				continue;
+			}
+			$exPrefix = '/' . ltrim(strtolower(trim($exUri)), '/');
+			if ('/' === $exPrefix) {
+				continue;
+			}
+			if (0 === strpos($normalizedUriPath, $exPrefix)) {
+				return;
 			}
 		}
 
@@ -141,29 +176,46 @@ if (! function_exists('vnspo_serve_advanced_cache')) {
 		if (! $realCacheDir || ! $realFile || 0 !== strpos($realFile, $realCacheDir)) {
 			return;
 		}
+		if ((int) @filesize($realFile) < 64) {
+			return;
+		}
 
-		$etag = '"' . md5_file($realFile) . '"';
+		$dropinMs = number_format((microtime(true) - $vnspoStart) * 1000, 2, '.', '');
+		$etag     = '"' . md5_file($realFile) . '"';
 		if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim((string) $_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
 			header('HTTP/1.1 304 Not Modified');
+			header('Cache-Control: public, max-age=0, must-revalidate');
 			header('X-VNSPO-Cache: HIT-DROPIN');
+			header('X-VNSPO-Dropin-Ms: ' . $dropinMs);
 			exit;
 		}
 
 		$acceptEncoding = isset($_SERVER['HTTP_ACCEPT_ENCODING']) ? strtolower((string) $_SERVER['HTTP_ACCEPT_ENCODING']) : '';
-		$gzFile = $realFile . '.gz';
+		$brFile         = $realFile . '.br';
+		$gzFile         = $realFile . '.gz';
+
+		header('Content-Type: text/html; charset=UTF-8');
+		header('Cache-Control: public, max-age=0, must-revalidate');
+		header('Vary: Accept-Encoding');
+		header('ETag: ' . $etag);
+		header('X-VNSPO-Cache: HIT-DROPIN');
+		header('X-VNSPO-Dropin-Ms: ' . $dropinMs);
+
+		if ($isHead) {
+			exit;
+		}
+
+		if (false !== strpos($acceptEncoding, 'br') && is_file($brFile) && is_readable($brFile)) {
+			header('Content-Encoding: br');
+			/* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile */ readfile($brFile);
+			exit;
+		}
 		if (false !== strpos($acceptEncoding, 'gzip') && is_file($gzFile) && is_readable($gzFile)) {
-			header('Content-Type: text/html; charset=UTF-8');
 			header('Content-Encoding: gzip');
-			header('Vary: Accept-Encoding');
-			header('ETag: ' . $etag);
-			header('X-VNSPO-Cache: HIT-DROPIN');
 			/* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile */ readfile($gzFile);
 			exit;
 		}
 
-		header('Content-Type: text/html; charset=UTF-8');
-		header('ETag: ' . $etag);
-		header('X-VNSPO-Cache: HIT-DROPIN');
 		/* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile */ readfile($realFile);
 		exit;
 	}

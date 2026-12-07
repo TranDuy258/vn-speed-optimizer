@@ -92,21 +92,24 @@ class YouTubeLazyLoad
 		$options = \get_option('vnspo_options', array());
 
 		if (! empty($options['youtube_lazy'])) {
+			$plugin_url  = \defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (\defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
+			$plugin_path = \defined('VNSPO_PATH') ? \VNSPO_PATH : (\defined('VNSPEED_PATH') ? \VNSPEED_PATH : dirname(__DIR__, 3) . '/');
+			$version     = \defined('VNSPO_VERSION') ? VNSPO_VERSION : (\defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.2');
 			\wp_enqueue_style(
 				'vnspo-youtube-lazy',
-				VNSPEED_PLUGIN_URL . 'assets/css/youtube-lazy.css',
+				$plugin_url . 'assets/css/youtube-lazy.css',
 				array(),
-				VNSPEED_VERSION
+				$version
 			);
 
 			// Inline the JS if not already present from existing youtube-lazy.js
-			$script_path = \VNSPEED_PATH . 'assets/js/youtube-lazy.js';
+			$script_path = $plugin_path . 'assets/js/youtube-lazy.js';
 			if (file_exists($script_path)) {
 				\wp_enqueue_script(
 					'vnspo-youtube-lazy',
-					VNSPEED_PLUGIN_URL . 'assets/js/youtube-lazy.js',
+					$plugin_url . 'assets/js/youtube-lazy.js',
 					array(),
-					VNSPEED_VERSION,
+					$version,
 					true
 				);
 			}

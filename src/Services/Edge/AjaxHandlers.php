@@ -97,7 +97,8 @@ class AjaxHandlers
 			wp_send_json_error(array('message' => 'Unauthorized'));
 		}
 
-		$action = sanitize_text_field($_POST['todo'] ?? '');
+		$raw_action = isset($_POST['db_action']) ? $_POST['db_action'] : '';
+		$action     = \sanitize_key((string) \wp_unslash($raw_action));
 
 		// Use injected optimizer or fallback (for now, but we will inject it)
 		$optimizer = $this->db_optimizer ?: new \VNSPO\Services\Database\DatabaseOptimizer();

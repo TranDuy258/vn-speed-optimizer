@@ -9,8 +9,7 @@ defined('ABSPATH') || exit;
  *
  * Prefetches links likely to be clicked next, reducing perceived latency.
  *
- * Mirrors: WP Rocket's/prefetch, LiteSpeed's prefetch,
- * SpeedyCache link prefetch, Chrome's Speculation Rules API.
+ * Supports Speculation Rules API and prefetch fallbacks for browsers.
  *
  * Features:
  * - Speculation Rules API (Chrome 101+, modern approach)
@@ -76,6 +75,7 @@ class SmartPrefetch
 			// Still register admin menu and AJAX handlers
 			\add_action('admin_menu', array($this, 'addAdminMenu'), 100);
 			\add_action('wp_ajax_vnspo_prefetch_stats', array($this, 'ajaxPrefetchStats'));
+			\add_action('wp_ajax_nopriv_vnspo_prefetch_stats', array($this, 'ajaxPrefetchStats'));
 			return;
 		}
 
@@ -110,11 +110,13 @@ class SmartPrefetch
 			return;
 		}
 
+		$plugin_url = \defined('VNSPO_PLUGIN_URL') ? VNSPO_PLUGIN_URL : (\defined('VNSPEED_PLUGIN_URL') ? VNSPEED_PLUGIN_URL : '');
+		$version    = \defined('VNSPO_VERSION') ? VNSPO_VERSION : (\defined('VNSPEED_VERSION') ? VNSPEED_VERSION : '1.2.2');
 		\wp_enqueue_script(
 			'vnspo-smart-prefetch',
-			VNSPEED_PLUGIN_URL . 'assets/js/vn-spo-prefetch.js',
+			$plugin_url . 'assets/js/vn-spo-prefetch.js',
 			array(),
-			VNSPEED_VERSION,
+			$version,
 			true
 		);
 
@@ -317,8 +319,14 @@ class SmartPrefetch
 	 */
 	private function supportsSpeculationRules()
 	{
-		return isset($_SERVER['HTTP_USER_AGENT'])
-			&& preg_match('/Chrome\/(10[1-9]\.|11[0-9]\.)/', $_SERVER['HTTP_USER_AGENT']);
+		if (! isset($_SERVER['HTTP_USER_AGENT'])) {
+			return false;
+		}
+		$ua = (string) (function_exists('wp_unslash') ? \wp_unslash($_SERVER['HTTP_USER_AGENT']) : $_SERVER['HTTP_USER_AGENT']);
+		if (function_exists('sanitize_text_field')) {
+			$ua = \sanitize_text_field($ua);
+		}
+		return (bool) (preg_match('/Chrome\/(\d+)\./', $ua, $matches) && (int) $matches[1] >= 109);
 	}
 
 	/**
@@ -347,10 +355,10 @@ class SmartPrefetch
 		}
 		\set_transient($rate_key, $current_rate + 1, MINUTE_IN_SECONDS);
 
-		$action    = sanitize_text_field($_POST['action_type'] ?? '');
-		$url       = esc_url_raw($_POST['url'] ?? '');
+		$action    = isset($_POST['action_type']) ? \sanitize_text_field((string) \wp_unslash($_POST['action_type'])) : '';
+		$url       = isset($_POST['url']) ? \esc_url_raw((string) \wp_unslash($_POST['url'])) : '';
 		$hit       = isset($_POST['hit']) ? (bool) $_POST['hit'] : false;
-		$page_type = sanitize_text_field($_POST['page_type'] ?? '');
+		$page_type = isset($_POST['page_type']) ? \sanitize_text_field((string) \wp_unslash($_POST['page_type'])) : '';
 
 		if (empty($url)) {
 			\wp_send_json_error(array('message' => 'Empty URL'));

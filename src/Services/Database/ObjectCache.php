@@ -44,7 +44,7 @@ class ObjectCache extends BaseService
 	}
 
 	/**
-	 * Detect a working local Redis Unix socket (AZDIGI/cPanel) or TCP endpoint.
+	 * Detect a working local Redis Unix socket or TCP endpoint.
 	 *
 	 * @return array{host:string,port:int}|null
 	 */
@@ -125,7 +125,7 @@ class ObjectCache extends BaseService
 			\WP_Filesystem();
 		}
 
-		$base_path = defined('VNSPEED_PATH') ? VNSPEED_PATH : dirname(__DIR__, 3) . '/';
+		$base_path = defined('VNSPO_PATH') ? VNSPO_PATH : (defined('VNSPEED_PATH') ? VNSPEED_PATH : dirname(__DIR__, 3) . '/');
 		$source    = trailingslashit($base_path) . 'src/Templates/object-cache.php';
 		$dest      = WP_CONTENT_DIR . '/object-cache.php';
 

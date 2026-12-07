@@ -80,7 +80,10 @@ class WebPConverterService {
                 $imagick->destroy();
                 return true;
             } catch (\Exception $e) {
-                error_log('[VNSPO] WebP conversion failed: ' . $e->getMessage());
+                if (defined('WP_DEBUG') && WP_DEBUG && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('[VNSPO] WebP conversion failed: ' . $e->getMessage());
+                }
             }
         }
 
@@ -99,7 +102,10 @@ class WebPConverterService {
                 $imagick->destroy();
                 return true;
             } catch (\Exception $e) {
-                error_log('[VNSPO] AVIF conversion failed: ' . $e->getMessage());
+                if (defined('WP_DEBUG') && WP_DEBUG && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('[VNSPO] AVIF conversion failed: ' . $e->getMessage());
+                }
             }
         }
 

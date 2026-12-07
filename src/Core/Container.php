@@ -1,6 +1,10 @@
 <?php
 namespace VNSPO\Core;
 
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
 /**
  * Simple Dependency Injection Container
  */

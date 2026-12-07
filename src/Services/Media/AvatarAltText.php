@@ -3,8 +3,7 @@
 /**
  * AvatarAltText Service
  *
- * Auto-generates alt text for avatars when missing
- * Inspired by Rank Math Pro Image SEO (class-image-seo-pro.php:270-325)
+ * Auto-generates alt text for avatars when missing.
  *
  * @package VNSPO
  */
