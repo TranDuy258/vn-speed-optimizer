@@ -41,9 +41,8 @@ class ExpertPerformanceCard extends BaseComponent
 				array(
 					'name'        => 'enable_lazy_render',
 					'label'       => 'Native Lazy Render (CSS)',
-					'badge'       => $this->is_pro ? ($lazy_render_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
 					'description' => 'Uses content-visibility to skip rendering off-screen elements. Great for TBT.',
-					'disabled'    => ! $this->is_pro,
+					'disabled'    => false,
 				)
 			);
 			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -59,7 +58,7 @@ class ExpertPerformanceCard extends BaseComponent
 					'placeholder' => "#comments\n#footer\n.sidebar",
 					'rows'        => 3,
 					'monospace'   => true,
-					'disabled'    => ! $this->is_pro,
+					'disabled'    => false,
 				)
 			);
 			echo '<div class="vnspo-indent">' . $textarea->render() . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -72,9 +71,8 @@ class ExpertPerformanceCard extends BaseComponent
 				array(
 					'name'        => 'enable_interaction_delay',
 					'label'       => 'Interaction Delay (Crucial for TBT)',
-					'badge'       => $this->is_pro ? ($interaction_delay_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
 					'description' => 'Delays non-essential scripts until user interaction (Click, Scroll).',
-					'disabled'    => ! $this->is_pro,
+					'disabled'    => false,
 				)
 			);
 			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -90,7 +88,7 @@ class ExpertPerformanceCard extends BaseComponent
 					'placeholder' => "fbq\ngt\ngoogle_tag_manager",
 					'rows'        => 3,
 					'monospace'   => true,
-					'disabled'    => ! $this->is_pro,
+					'disabled'    => false,
 				)
 			);
 			echo '<div class="vnspo-indent">' . $textarea->render() . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -103,9 +101,8 @@ class ExpertPerformanceCard extends BaseComponent
 				array(
 					'name'        => 'enable_local_analytics',
 					'label'       => 'Self-Host Analytics',
-					'badge'       => $this->is_pro ? ($local_analytics_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
 					'description' => 'Localize Google Analytics/FB Pixel to leverage browser cache.',
-					'disabled'    => ! $this->is_pro,
+					'disabled'    => false,
 				)
 			);
 			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -117,7 +114,6 @@ class ExpertPerformanceCard extends BaseComponent
 				array(
 					'name'        => 'instant_touch',
 					'label'       => 'Instant Touch (Zero Latency)',
-					'badge'       => ' <span class="vnspo-badge-new" style="background:linear-gradient(45deg, #ff00cc, #333399); color:white; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">⚡ NEW</span>',
 					'description' => 'Preload pages on hover/touch. Makes navigation feel instant.',
 					'disabled'    => false, // Free feature for now (or PRO if desired)
 				)

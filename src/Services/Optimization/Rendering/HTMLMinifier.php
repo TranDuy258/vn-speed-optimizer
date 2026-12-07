@@ -37,7 +37,12 @@ class HTMLMinifier {
 	}
 
 	public function start_buffering() {
+		// Guard: prevent double-buffering with other VNSPO ob layers
+		if ( defined( 'VNSPO_HTML_MINIFIER_BUFFERING' ) ) {
+			return;
+		}
 		ob_start( array( $this, 'minify_html' ) );
+		define( 'VNSPO_HTML_MINIFIER_BUFFERING', true );
 	}
 
 	public function minify_html( $buffer ) {

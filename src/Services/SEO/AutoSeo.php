@@ -2,7 +2,8 @@
 
 namespace VNSPO\Services\SEO;
 
-use VNSPO\Services\BaseService;
+use VNSPO\Services\Core\BaseService;
+use VNSPO\Services\Core\LicenseManager;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -12,7 +13,7 @@ if (! defined('ABSPATH')) {
  * Auto SEO Service
  *
  * Automatically optimizes Technical SEO elements:
- * - Image Alt Attributes (Missing Alt Fixer)
+ * - Image Alt Attributes (Fallback Alt from Post Title / Attachment Title)
  * - Auto External Links (nofollow/noopener) [Future]
  * - Auto 404 Fixer [Future]
  *
@@ -109,9 +110,8 @@ class AutoSeo extends BaseService
 	}
 
 	/**
-	 * Generate Smart Alt Text
-	 * Format: "Post Title" (Simple but effective for keyword density)
-	 * Future v1.2: Add "Image Filename" or "AI Analysis"
+	 * Fallback Alt Text from Post or Attachment Title
+	 * Note: Uses title text as fallback when an image lacks an alt attribute.
 	 */
 	private function generate_alt_text($seed_text)
 	{

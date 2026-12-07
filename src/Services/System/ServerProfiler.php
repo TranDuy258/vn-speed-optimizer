@@ -87,14 +87,8 @@ class ServerProfiler {
 	 * Detect CPU Cores
 	 */
 	private function detect_cpu_cores() {
-		// Try nproc (Linux)
-		if ( function_exists( 'shell_exec' ) ) {
-			// $cores = @shell_exec('nproc'); // Blocked by WP.org policy rules
-			$cores = 1; // Default safe fallback
-			if ( is_numeric( $cores ) ) {
-				return intval( $cores );
-			}
-		}
+		// WP.org compliance: Process execution functions are forbidden in distributed plugins.
+		// We rely only on readable /proc/cpuinfo (read-only FS access, fully allowed).
 
 		// Try /proc/cpuinfo
 		if ( @is_readable( '/proc/cpuinfo' ) ) {

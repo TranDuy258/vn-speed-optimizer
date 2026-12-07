@@ -1,309 +1,36 @@
-<?php
-
-/**
- * Smart Media Card
- *
- * Displays Smart Image CDN and Smart Font optimization settings.
- *
- * @package VNSPO\Services\Admin\Views\Cards
- * @since 1.1.0
- */
-
-namespace VNSPO\Services\Admin\Views\Cards;
-
-defined('ABSPATH') || exit;
-
-use VNSPO\Services\Admin\Views\Components\BaseComponent;
-use VNSPO\Services\Admin\Views\Components\Toggle;
-use VNSPO\Services\Admin\Views\Components\Input;
-
-use function checked;
-use function ob_start;
-use function ob_get_clean;
-use function absint;
-
-class SmartMediaCard extends BaseComponent
-{
-
-
-	/**
-	 * Render Smart Media card
-	 *
-	 * @return string HTML output.
-	 */
-	public function render()
-	{
-		\ob_start();
-?>
-		<div class="vnspo-card">
-			<h2>🖼️ Smart Media (Cloud CDN)</h2>
-
-			<div class="vnspo-grid-2">
-				<div>
-					<h3>Video & Maps</h3>
-					<?php
-					// YouTube Lazy Load
-					$youtube_lazy_active = ! empty($this->options['youtube_lazy']);
-					$toggle              = new Toggle(
-						$this->options,
-						$this->is_pro,
-						array(
-							'name'        => 'youtube_lazy',
-							'label'       => 'Lazy Load YouTube',
-							'badge'       => $this->is_pro ? ($youtube_lazy_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
-							'description' => 'Replace iframes with clickable preview.',
-							'disabled'    => ! $this->is_pro,
-						)
-					);
-					echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
-					// Smart Maps (Click-to-Load)
-					$maps_lazy_active = ! empty($this->options['google_maps_lazy']);
-					$toggle           = new Toggle(
-						$this->options,
-						$this->is_pro,
-						array(
-							'name'        => 'google_maps_lazy',
-							'label'       => 'Smart Maps (Click-to-Load)',
-							'badge'       => $this->is_pro ? ($maps_lazy_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
-							'description' => 'Replace Maps with clickable preview (Fastest).',
-							'disabled'    => ! $this->is_pro,
-						)
-					);
-					echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-					?>
-				</div>
-			</div>
-			<hr style="border:0; border-top:1px solid var(--vnspo-border); margin:15px 0;">
-
-			<h3>Image Optimization</h3>
-
-			<?php
-			// Smart Image CDN
-			$smart_images_active = ! empty($this->options['smart_images']);
-			$desc                = 'Auto-compress & cache via Cloud.';
-			if ($smart_images_active) {
-				$desc .= ' <br><span style="color:var(--vnspo-success); font-weight:bold;">✓ Active: Images served via Edge.</span>';
-			}
-
-			$toggle = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'smart_images',
-					'label'       => 'Smart Image CDN',
-					'badge'       => $this->is_pro ? ($smart_images_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
-					'description' => $desc,
-					'disabled'    => ! $this->is_pro,
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
-			// [Compliance] Opt-in Agreement for Smart Images
-			if ($smart_images_active && empty($this->options['smart_images_agreement'])) {
-				echo '<div class="vnspo-notice-inline is-warning" style="margin-top:10px; padding:10px; background:#fff8e5; border-left:4px solid #ffb900;">
-					<label style="font-size:13px; display:flex; gap:8px; align-items:center;">
-						<input type="checkbox" name="vnspo_options[smart_images_agreement]" value="1">
-						<span>I agree to the <a href="https://github.com/weserv/images/blob/5.x/Privacy-Policy.md" target="_blank">Privacy Policy</a> & <a href="https://github.com/weserv/images/blob/5.x/LICENSE" target="_blank">Terms</a> of Weserv.nl Image CDN.</span>
-					</label>
-				</div>';
-			} elseif ($smart_images_active) {
-				echo '<input type="hidden" name="vnspo_options[smart_images_agreement]" value="1">';
-				echo '<p style="font-size:11px; color:var(--vnspo-text-muted); margin-top:5px;">✅ Service Terms Accepted.</p>';
-			}
-
-			// Local Gravatar (FlyingPress)
-			$local_gravatar_active = ! empty($this->options['local_gravatar']);
-			$toggle                = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'local_gravatar',
-					'label'       => 'Local Gravatar',
-					'badge'       => $this->is_pro ? ($local_gravatar_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
-					'description' => 'Cache avatars locally to reduce DNS lookups.',
-					'disabled'    => ! $this->is_pro,
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
-			$webp_active = ! empty($this->options['webp_converter']);
-			$toggle      = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'webp_converter',
-					'label'       => 'Auto WebP Conversion',
-					'badge'       => $this->is_pro ? ($webp_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
-					'description' => 'Convert uploads to WebP automatically.',
-					'disabled'    => ! $this->is_pro,
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
-			/**
-			 * Bulk WebP Conversion Button
-			 *
-			 * Add this snippet after line 112 in SmartMediaCard.php
-			 * (after echo $toggle->render(); for webp_converter)
-			 */
-			?>
-			<!-- Bulk WebP Conversion Tool -->
-			<?php if ($this->is_pro) : ?>
-				<div class="vnspo-tool-section" style="margin-top:15px; padding:15px; border:1px solid #ddd; border-radius:8px; background:#f9f9f9;">
-					<h4 style="margin:0 0 10px 0;">🚀 Bulk WebP Conversion</h4>
-					<p style="margin:0 0 10px 0; color:#666; font-size:13px;">
-						Convert all existing JPG/PNG images to WebP format. Reduces file sizes by ~70% and improves LCP scores significantly.
-					</p>
-					<button type="button" id="vnspo-bulk-webp-btn" class="button button-primary">
-						🖼️ Convert All Images to WebP
-					</button>
-					<div id="vnspo-bulk-webp-progress" style="display:none; margin-top:10px;">
-						<div style="background:#f0f0f0; border-radius:4px; height:20px; overflow:hidden;">
-							<div id="vnspo-bulk-webp-bar" style="background:linear-gradient(90deg, #00a32a, #00d084); height:100%; width:0%; transition:width 0.3s;"></div>
-						</div>
-						<p id="vnspo-bulk-webp-status" style="margin:5px 0 0 0; font-size:12px; color:#666;"></p>
-					</div>
-				</div>
-				<script>
-					(function($) {
-						$('#vnspo-bulk-webp-btn').on('click', function() {
-							if (!confirm('This will convert all JPG/PNG images to WebP. Continue?')) return;
-
-							const btn = $(this);
-							const progress = $('#vnspo-bulk-webp-progress');
-							const bar = $('#vnspo-bulk-webp-bar');
-							const status = $('#vnspo-bulk-webp-status');
-
-							btn.prop('disabled', true).text('\u23F3 Converting...');
-							progress.show();
-							bar.css('width', '0%');
-							status.text('Starting conversion...');
-
-							function processBatch(offset = 0) {
-								$.ajax({
-									url: ajaxurl,
-									type: 'POST',
-									data: {
-										action: 'vnspo_bulk_webp',
-										security: '<?php echo \esc_js(\wp_create_nonce('vnspo_bulk_webp_nonce')); ?>',
-										offset: offset
-									},
-									success: function(resp) {
-										if (resp.success) {
-											if (resp.data.done) {
-												bar.css('width', '100%');
-												status.text('\u2705 ' + resp.data.message);
-												btn.prop('disabled', false).text('\u2705 Conversion Complete!');
-												setTimeout(function() {
-													btn.text('\uD83D\uDDBC\uFE0F Convert All Images to WebP');
-													progress.fadeOut();
-												}, 3000);
-											} else {
-												const progress_pct = Math.min(95, (offset / 100) * 10);
-												bar.css('width', progress_pct + '%');
-												status.text(resp.data.message + ' (Processed: ' + resp.data.processed + ')');
-												processBatch(resp.data.offset);
-											}
-										} else {
-											status.text('\u274C Error: ' + (resp.data || 'Unknown error'));
-											btn.prop('disabled', false).text('\uD83D\uDDBC\uFE0F Convert All Images to WebP');
-										}
-									},
-									error: function() {
-										status.text('\u274C Network error. Please try again.');
-										btn.prop('disabled', false).text('\uD83D\uDDBC\uFE0F Convert All Images to WebP');
-									}
-								});
-							}
-
-							processBatch(0);
-						});
-					})(jQuery);
-				</script>
-			<?php endif; ?>
-			<?php
-			// Custom CDN URL
-			$input = new Input(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'smart_images_url',
-					'label'       => 'Custom CDN / Worker URL',
-					'description' => 'Optional.',
-					'placeholder' => 'https://images.weserv.nl/?url=',
-				)
-			);
-			echo $input->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			?>
-		</div>
-
-		<div class="vnspo-card">
-			<h2>🅰️ Smart Fonts (Fix CLS)</h2>
-
-			<?php
-			// Smart Fonts
-			$toggle = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'smart_fonts',
-					'label'       => 'Smart Font Fallback',
-					'description' => 'Eliminate Layout Shift (CLS).',
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
-			// Local Fonts
-			$toggle = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'smart_fonts_local',
-					'label'       => 'Local Google Fonts',
-					'description' => 'Host fonts locally (Speed + GDPR).',
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
-			// Font Display Swap (PRO)
-			$swap_active   = ! empty($this->options['font_display_swap']);
-			$swap_badge    = '';
-			$swap_disabled = false;
-
-			if ($this->is_pro) {
-				$swap_badge = $swap_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '';
-			} else {
-				$swap_badge    = ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>';
-				$swap_disabled = true;
-			}
-
-			$toggle = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'font_display_swap',
-					'label'       => 'Font Display Swap ' . $swap_badge,
-					'description' => 'Automatically add font-display:swap to all @font-face rules for faster LCP.',
-					'disabled'    => $swap_disabled,
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
-			// Primary Font Name
-			$input = new Input(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'smart_fonts_name',
-					'label'       => 'Primary Font Name',
-					'placeholder' => 'Lato',
-				)
-			);
-			echo $input->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			?>
-		</div>
-<?php
-		return \ob_get_clean();
-	}
-}
+<?php namespace VNSPO\Services\Admin\Views\Cards;
+ class SmartMediaCard {
+ private $options;
+ private $is_pro;
+ public function __construct($options, $is_pro) {
+ $this->options = $options;
+ $this->options['community_acceleration'] = \VNSPO\Services\Core\CommunitySettings::isEnabled($options) ? 1 : 0;
+ $this->is_pro = $is_pro;
+ }
+ private function checked($name, $default = 0) {
+ $val = isset($this->options[$name]) ? (int) $this->options[$name] : $default;
+ return $val ? 'checked' : '';
+ }
+ public function render() {
+ \ob_start();
+ ?> <div class="vnspo-card"> <div class="vnspo-card-header" onclick="toggleCard(this)"> <div class="vnspo-card-header-left"> <div class="vnspo-card-icon"> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/> <circle cx="8.5" cy="8.5" r="1.5"/> <polyline points="21 15 16 10 5 21"/> </svg> </div> <div class="vnspo-card-title-group"> <h3>Media & CDN</h3> <p>Image optimization, lazy loading, and CDN settings</p> </div> </div> <div class="vnspo-card-toggle"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <polyline points="6 9 12 15 18 9"/> </svg> </div> </div> <div class="vnspo-card-body"> <div class="vnspo-card-section"> <div class="vnspo-card-section-title">Image Optimization</div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Smart Image CDN</div> <p class="vnspo-toggle-desc">Auto-compress and cache images via Cloud CDN.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[smart_images]" value="1" <?php echo wp_kses_post($this->checked('smart_images'));
+ ?> <?php echo !$this->is_pro ? 'disabled' : '';
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Auto WebP Conversion</div> <p class="vnspo-toggle-desc">Automatically convert uploads to WebP format.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[webp_converter]" value="1" <?php echo wp_kses_post($this->checked('webp_converter'));
+ ?> <?php echo !$this->is_pro ? 'disabled' : '';
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper" style="border-bottom: none;"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Local Gravatar Cache</div> <p class="vnspo-toggle-desc">Cache avatars locally to reduce DNS lookups.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[local_gravatar]" value="1" <?php echo wp_kses_post($this->checked('local_gravatar'));
+ ?> <?php echo !$this->is_pro ? 'disabled' : '';
+ ?>> <span class="vnspo-slider"></span> </label> </div> </div> <div class="vnspo-card-section"> <div class="vnspo-card-section-title">Video & Embeds</div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Lazy Load YouTube</div> <p class="vnspo-toggle-desc">Replace iframes with clickable preview thumbnail.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[youtube_lazy]" value="1" <?php echo wp_kses_post($this->checked('youtube_lazy'));
+ ?> <?php echo !$this->is_pro ? 'disabled' : '';
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper" style="border-bottom: none;"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Smart Maps (Click-to-Load)</div> <p class="vnspo-toggle-desc">Replace Google Maps with clickable preview.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[google_maps_lazy]" value="1" <?php echo wp_kses_post($this->checked('google_maps_lazy'));
+ ?> <?php echo !$this->is_pro ? 'disabled' : '';
+ ?>> <span class="vnspo-slider"></span> </label> </div> </div> <div class="vnspo-card-section"> <div class="vnspo-card-section-title">Fonts</div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Smart Font Fallback</div> <p class="vnspo-toggle-desc">Eliminate layout shifts from web fonts (CLS fix).</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[smart_fonts]" value="1" <?php echo wp_kses_post($this->checked('smart_fonts'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper" style="border-bottom: none;"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Local Google Fonts</div> <p class="vnspo-toggle-desc">Host fonts locally for better performance and GDPR compliance.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[smart_fonts_local]" value="1" <?php echo wp_kses_post($this->checked('smart_fonts_local'));
+ ?> <?php echo !$this->is_pro ? 'disabled' : '';
+ ?>> <span class="vnspo-slider"></span> </label> </div> </div> <div class="vnspo-card-section"> <div class="vnspo-card-section-title">Community Edge Policy</div> <div class="vnspo-toggle-wrapper" style="border-bottom: none;"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Enable Edge asset rules</div> <p class="vnspo-toggle-desc">Requires the separate Community consent. This setting alone does not share files; only files selected in Community assets can be uploaded.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[community_acceleration]" value="1" <?php echo wp_kses_post($this->checked('community_acceleration'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> </div> <div class="vnspo-card-section"> <div class="vnspo-card-section-title">Responsive Compression</div> <p class="vnspo-toggle-desc" style="margin-bottom:12px"> Resize images to match their exact CSS display size — eliminates Google "Serve scaled images" warning. </p> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Enable Responsive Compression</div> <p class="vnspo-toggle-desc">Auto-resize library images to their max rendered width.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[responsive_compression]" value="1" <?php echo wp_kses_post($this->checked('responsive_compression'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Track Display Width (JS)</div> <p class="vnspo-toggle-desc">Record actual rendered widths via IntersectionObserver.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[responsive_track_render]" value="1" <?php echo wp_kses_post($this->checked('responsive_track_render'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-grid-inputs" style="margin-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:center;"> <div> <label style="font-size:11px; color:#64748b; display:block; margin-bottom:4px;">Min width (px)</label> <input type="number" name="vnspo_options[responsive_min_width]" value="<?php echo esc_attr($this->options['responsive_min_width'] ?? 480); ?>" min="240" max="1200" style="width:100%;padding:4px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;"> </div> <div> <label style="font-size:11px; color:#64748b; display:block; margin-bottom:4px;">Max width (px)</label> <input type="number" name="vnspo_options[responsive_max_width]" value="<?php echo esc_attr($this->options['responsive_max_width'] ?? 2560); ?>" min="800" max="7680" style="width:100%;padding:4px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;"> </div> </div> <div style="margin-top:8px;"> <label style="font-size:11px; color:#64748b; display:block; margin-bottom:4px;">JPEG Quality (<?php echo esc_attr($this->options['responsive_quality'] ?? 85);
+ ?>%)</label> <input type="range" name="vnspo_options[responsive_quality]" min="60" max="100" value="<?php echo esc_attr($this->options['responsive_quality'] ?? 85); ?>" style="width:100%;" oninput="this.previousElementSibling.textContent='JPEG Quality ('+this.value+'%)'"> </div> </div> <div class="vnspo-card-section"> <div class="vnspo-card-section-title">Compression Tool</div> <div class="vnspo-toolbar"> <button type="button" class="button vnspo-responsive-scan-btn" id="vnspo-responsive-scan"> <span class="dashicons dashicons-search" style="margin-top:2px"></span> Scan Library </button> <button type="button" class="button button-primary vnspo-responsive-bulk-btn" id="vnspo-responsive-bulk"> <span class="dashicons dashicons-image-crop" style="margin-top:2px"></span> Compress Oversized </button> <button type="button" class="button vnspo-responsive-reset-btn" id="vnspo-responsive-reset" style="color:#dc2626"> <span class="dashicons dashicons-undo" style="margin-top:2px"></span> Reset </button> </div> <div id="vnspo-responsive-status" style="margin-top:10px; font-size:12px; color:#64748b; min-height:18px;"></div> <div id="vnspo-responsive-progress-bar" style="display:none; margin-top:8px;"> <div style="background:#e2e8f0;border-radius:4px;height:6px;overflow:hidden;"> <div id="vnspo-responsive-progress-fill" style="background:#3b82f6;height:100%;width:0%;transition:width 0.3s;border-radius:4px;"></div> </div> <div id="vnspo-responsive-progress-text" style="font-size:11px;color:#64748b;margin-top:4px;"></div> </div> </div> </div> </div> <?php return \ob_get_clean();
+ }
+ }
+ 

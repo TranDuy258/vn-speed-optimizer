@@ -29,6 +29,7 @@ class PreconnectHints {
 		$defaults = array(
 			'https://fonts.googleapis.com',
 			'https://fonts.gstatic.com',
+			// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- URL pattern used for localizing/preconnect/blocking, not offloading.
 			'https://ajax.googleapis.com',
 			'https://www.google-analytics.com',
 			'https://www.googletagmanager.com',

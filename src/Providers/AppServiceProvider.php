@@ -11,25 +11,14 @@ use VNSPO\Core\ServiceProvider;
 class AppServiceProvider extends ServiceProvider {
 
 	public function register() {
-		// Bind Core Services
-		$this->app->singleton(
-			'config',
-			function () {
-				// Placeholder: In a real app, this would load config files
-				return array();
-			}
-		);
-
-		// Register other providers here if needed
+		$this->app->singleton( 'config', function () {
+			return array();
+		} );
 	}
 
 	public function boot() {
-		// Hook into WordPress here
-		add_action(
-			'init',
-			function () {
-				// Boot logic
-			}
-		);
+		\add_action( 'init', function () {
+			// Boot logic
+		} );
 	}
 }

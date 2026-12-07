@@ -1,128 +1,56 @@
-<?php
-
-/**
- * Advanced Cache Control Card
- *
- * Displays regex cache exclusions and separate mobile cache features.
- *
- * @package VNSPO\Services\Admin\Views\Cards
- * @since 1.1.0
- */
-
-namespace VNSPO\Services\Admin\Views\Cards;
-
-use VNSPO\Services\Admin\Views\Components\BaseComponent;
-use VNSPO\Services\Admin\Views\Components\Toggle;
-use VNSPO\Services\Admin\Views\Components\Textarea;
-use VNSPO\Services\Admin\Views\Components\Input;
-
-class AdvancedCacheCard extends BaseComponent
-{
-
-
-	/**
-	 * Render Advanced Cache Control card
-	 *
-	 * @return string HTML output.
-	 */
-	public function render()
-	{
-		\ob_start();
-?>
-		<div class="vnspo-card">
-			<h2>⚙️ Advanced Cache Control</h2>
-
-			<!-- Regex Cache Exclusions -->
-			<?php
-			$textarea = new Textarea(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'regex_cache_exclusions',
-					'label'       => 'Regex Cache Exclusions' . ($this->is_pro ? (! empty($this->options['regex_cache_exclusions']) ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>'),
-					'description' => 'One regex pattern per line. WooCommerce auto-excluded.',
-					'placeholder' => "/cart/.*\n/checkout/?.*\n# Comments start with #",
-					'rows'        => 4,
-					'monospace'   => true,
-					'disabled'    => ! $this->is_pro,
-				)
-			);
-			echo $textarea->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
-			// Separate Mobile Cache
-			$toggle = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'separate_mobile_cache',
-					'label'       => 'Separate Mobile Cache',
-					'badge'       => $this->is_pro ? (! empty($this->options['separate_mobile_cache']) ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
-					'description' => 'Split cache for mobile/desktop User-Agents.',
-					'show_border' => false,
-					'disabled'    => ! $this->is_pro,
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			// Object Cache (Redis)
-			$object_cache_active = ! empty($this->options['object_cache_enabled']);
-			$toggle              = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'object_cache_enabled',
-					'label'       => 'Redis Object Cache',
-					'badge'       => $this->is_pro ? ($object_cache_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
-					'description' => 'Enable Redis-based object caching (Requires PHP Redis extension).',
-					'show_border' => true,
-					'disabled'    => ! $this->is_pro,
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			// Cache Preloader
-			$preloader_active = ! empty($this->options['preloader_enabled']);
-			$toggle           = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'preloader_enabled',
-					'label'       => 'Cache Preloader',
-					'badge'       => $this->is_pro ? ($preloader_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
-					'description' => 'Automatically crawls your sitemap to warm up the cache.',
-					'show_border' => true,
-					'disabled'    => ! $this->is_pro,
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
-			// Sitemap URL (Optional)
-			$input = new Input(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'vnspo_sitemap_url',
-					'label'       => 'Sitemap URL (Optional)',
-					'description' => 'Leave empty to auto-detect (usually /sitemap_index.xml).',
-					'placeholder' => 'https://site.com/sitemap.xml',
-				)
-			);
-			echo $input->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			// HTML Minification
-			$minify_active = ! empty($this->options['enable_html_minify']);
-			$toggle        = new Toggle(
-				$this->options,
-				$this->is_pro,
-				array(
-					'name'        => 'enable_html_minify',
-					'label'       => 'Minify HTML',
-					'badge'       => $this->is_pro ? ($minify_active ? ' <span class="vnspo-badge-pro-active">PRO ONLY</span>' : '') : ' <span class="vnspo-badge-pro" style="background:#333; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:5px; vertical-align:middle;">🔒 PRO ONLY</span>',
-					'description' => 'Remove unnecessary whitespace/comments to reduce page size.',
-					'disabled'    => ! $this->is_pro,
-				)
-			);
-			echo $toggle->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			?>
-		</div>
-<?php
-		return \ob_get_clean();
-	}
-}
+<?php namespace VNSPO\Services\Admin\Views\Cards;
+ if (! defined('ABSPATH')) {
+ exit;
+ }
+ /** * AdvancedCacheCard * * Advanced cache management panel covering: * - .htaccess optimization (gzip, expires, etag, webp, mobile, cors) * - Varnish purge settings * - Cache lifespan * - SSL/mobile/webp variants * - Cache exclusions * - Preload queue status and controls * * @since 1.3.0 */
+ class AdvancedCacheCard {
+ private $options;
+ public function __construct($options) {
+ $this->options = $options;
+ }
+ private function checked($name, $default = 0) {
+ $val = isset($this->options[$name]) ? (int) $this->options[$name] : $default;
+ return $val ? 'checked' : '';
+ }
+ private function selected($name, $value) {
+ return isset($this->options[$name]) && $this->options[$name] === $value ? ' selected' : '';
+ }
+ private function val($name, $default = '') {
+ return isset($this->options[$name]) ? esc_attr($this->options[$name]) : $default;
+ }
+ public function render() {
+ $htaccess_ok = \wp_is_writable(ABSPATH . '.htaccess');
+ $htaccess_status = $htaccess_ok ? '<span style="color:var(--v-success);">Writable</span>' : '<span style="color:var(--v-danger);">Not writable</span>';
+ ob_start();
+ ?> <div class="vnspo-card"> <div class="vnspo-card-header" onclick="toggleCard(this)"> <div class="vnspo-card-header-left"> <div class="vnspo-card-icon" style="background:rgba(59,130,246,0.12);color:var(--v-info);"> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/> </svg> </div> <div class="vnspo-card-title-group"> <h3>Advanced Cache</h3> <p>.htaccess, Varnish, Preload Queue — </div> </div> <div class="vnspo-card-toggle"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <polyline points="6 9 12 15 18 9"/> </svg> </div> </div> <div class="vnspo-card-body"> <?php /* .htaccess Section */
+ ?> <div class="vnspo-card-section"> <div class="vnspo-card-section-title"> Server Optimization (.htaccess) <span style="font-weight:400;font-size:11px;color:var(--v-text-muted);margin-left:8px;"> Status: <?php /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ echo $htaccess_status;
+ ?> </span> </div>
+ <?php if (\VNSPO\Services\Optimization\Cache\DropInManager::isNginx()) : $nginx_snippet = \VNSPO\Services\Optimization\Cache\DropInManager::getNginxSnippet(); ?>
+ <div class="vnspo-field-row" style="margin-bottom:12px;display:block;">
+ <div style="font-weight:600;margin-bottom:6px;color:var(--v-warning);">Nginx Detected — Copy Config Snippet (advanced-cache.php active as fallback)</div>
+ <textarea id="vnspo-nginx-snippet" readonly rows="7" class="vnspo-textarea" style="font-family:monospace;font-size:12px;width:100%;"><?php echo esc_textarea($nginx_snippet); ?></textarea>
+ <button type="button" class="vnspo-btn-outline" style="margin-top:6px;" onclick="navigator.clipboard && navigator.clipboard.writeText(document.getElementById('vnspo-nginx-snippet').value)">Copy Config</button>
+ </div>
+ <?php endif; ?>
+ <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Gzip Compression</div> <p class="vnspo-toggle-desc">Enable mod_deflate for text, HTML, JS, CSS files. Reduces bandwidth.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[htaccess_gzip]" value="1" <?php echo wp_kses_post($this->checked('htaccess_gzip', 1));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Browser Cache (Expires Headers)</div> <p class="vnspo-toggle-desc">Set cache TTL for images, fonts, CSS, JS via mod_expires.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[htaccess_expires]" value="1" <?php echo wp_kses_post($this->checked('htaccess_expires', 1));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Remove ETags</div> <p class="vnspo-toggle-desc">Remove ETag headers to rely on Last-Modified for cache validation.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[htaccess_etag]" value="1" <?php echo wp_kses_post($this->checked('htaccess_etag', 1));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">WebP Rewrite</div> <p class="vnspo-toggle-desc">Automatically serve WebP versions when browser supports it.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[htaccess_webp]" value="1" <?php echo wp_kses_post($this->checked('htaccess_webp'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Mobile Cache Rewrite</div> <p class="vnspo-toggle-desc">Rewrite rules for serving separate mobile cache files.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[htaccess_mobile]" value="1" <?php echo wp_kses_post($this->checked('htaccess_mobile'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Web Font CORS Headers</div> <p class="vnspo-toggle-desc">Add Access-Control-Allow-Origin for web fonts.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[htaccess_cors]" value="1" <?php echo wp_kses_post($this->checked('htaccess_cors'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-field-row"> <button type="button" class="vnspo-btn-outline" onclick="vnspo_flush_htaccess()" style="margin-top:8px;"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/> </svg> Flush .htaccess Rules </button> </div> </div> <?php /* Cache Variants Section */
+ ?> <div class="vnspo-card-section"> <div class="vnspo-card-section-title">Cache Variants</div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Separate Mobile Cache</div> <p class="vnspo-toggle-desc">Create and serve separate cached pages for mobile devices.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[cache_mobile]" value="1" <?php echo wp_kses_post($this->checked('cache_mobile'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">WebP Caching</div> <p class="vnspo-toggle-desc">Cache WebP image versions alongside originals.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[cache_webp]" value="1" <?php echo wp_kses_post($this->checked('cache_webp'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">SSL Cache</div> <p class="vnspo-toggle-desc">Cache HTTPS and HTTP pages separately.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[cache_ssl]" value="1" <?php echo wp_kses_post($this->checked('cache_ssl', 1));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Common Cache for Logged-in Users</div> <p class="vnspo-toggle-desc">Serve a shared cache to all logged-in users (not per-user).</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[cache_common_logged_users]" value="1" <?php echo wp_kses_post($this->checked('cache_common_logged_users'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-field-row"> <div class="vnspo-field"> <label>Cache Lifespan (seconds)</label> <input type="number" name="vnspo_options[cache_lifespan]" value="<?php echo (int) $this->val('cache_lifespan', 86400); ?>" min="3600" max="2592000" step="3600" class="vnspo-input" style="width:140px;"> <span class="vnspo-field-hint">Default: 86400 (24h). Min: 3600 (1h), Max: 2592000 (30 days).</span> </div> </div> <div class="vnspo-field-row"> <div class="vnspo-field"> <label>Cache Exclusions (URL patterns, one per line)</label> <textarea name="vnspo_options[cache_exclusions]" rows="3" class="vnspo-textarea" placeholder="/checkout&#10;/cart&#10;/my-account"><?php echo esc_textarea($this->val('cache_exclusions'));
+ ?></textarea> </div> </div> </div> <?php /* Varnish Section */
+ ?> <div class="vnspo-card-section"> <div class="vnspo-card-section-title">Varnish Cache</div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Enable Varnish Purge</div> <p class="vnspo-toggle-desc">Send PURGE requests to Varnish when clearing cache.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[varnish_purge]" value="1" <?php echo wp_kses_post($this->checked('varnish_purge'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-field-row"> <div class="vnspo-field"> <label>Varnish Server IP</label> <input type="text" name="vnspo_options[varnish_ip]" value="<?php echo esc_attr($this->val('varnish_ip')); ?>" placeholder="127.0.0.1" class="vnspo-input"> <span class="vnspo-field-hint">IP address of your Varnish server. Leave empty for localhost.</span> </div> </div> </div> <?php /* Preload Section */
+ ?> <div class="vnspo-card-section"> <div class="vnspo-card-section-title">Cache Preloader</div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Priority Homepage Preload</div> <p class="vnspo-toggle-desc">Always preload homepage before other pages.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[preload_priority]" value="1" <?php echo wp_kses_post($this->checked('preload_priority'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-toggle-wrapper"> <div class="vnspo-toggle-info"> <div class="vnspo-toggle-label">Preload Mobile Pages</div> <p class="vnspo-toggle-desc">Also preload the mobile version of pages.</p> </div> <label class="vnspo-switch"> <input type="checkbox" name="vnspo_options[preload_mobile]" value="1" <?php echo wp_kses_post($this->checked('preload_mobile'));
+ ?>> <span class="vnspo-slider"></span> </label> </div> <div class="vnspo-field-row"> <div class="vnspo-field"> <label>Custom Sitemap URL</label> <input type="url" name="vnspo_options[preload_sitemap_url]" value="<?php echo esc_attr($this->val('preload_sitemap_url')); ?>" placeholder="<?php echo esc_attr(home_url('/sitemap_index.xml')); ?>" class="vnspo-input"> <span class="vnspo-field-hint">Leave empty to auto-detect sitemap_index.xml.</span> </div> </div> <div class="vnspo-field-row"> <div class="vnspo-field"> <label>Preload Excluded URIs (one per line)</label> <textarea name="vnspo_options[preload_excluded_uri]" rows="3" class="vnspo-textarea" placeholder="/checkout&#10;/cart&#10;/my-account"><?php echo esc_textarea($this->val('preload_excluded_uri'));
+ ?></textarea> </div> </div> <div class="vnspo-field-row" style="gap:8px;flex-wrap:wrap;"> <button type="button" class="vnspo-btn-outline" onclick="vnspo_trigger_preload()"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <polygon points="5 3 19 12 5 21 5 3"/> </svg> Start Preload </button> <button type="button" class="vnspo-btn-outline" onclick="vnspo_cancel_preload()"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/> </svg> Cancel Preload </button> <span id="preload-status" style="font-size:12px;color:var(--v-text-muted);align-self:center;"></span> </div> </div> </div> </div> <?php return ob_get_clean();
+ }
+ }
+ 

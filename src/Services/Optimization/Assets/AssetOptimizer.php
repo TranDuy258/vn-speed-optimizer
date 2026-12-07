@@ -11,7 +11,23 @@ class AssetOptimizer
 
 
 	private $exclude_css = array('flatsome', 'flatsome-style', 'style'); // Prevent FOUC on main theme
-	private $exclude_js  = array('wp-embed', 'admin-bar'); // Aggressive Mode: Defer Everything (User Requested)
+	private $exclude_js  = array(
+		'admin-bar',
+		'jquery',
+		'jquery-core',
+		'jquery-migrate',
+		'wp-api-fetch',
+		'wp-blocks',
+		'wp-components',
+		'wp-data',
+		'wp-dom-ready',
+		'wp-element',
+		'wp-hooks',
+		'wp-i18n',
+		'wp-polyfill',
+		'wp-url',
+		'wp-embed',
+	);
 
 	/**
 	 * @var \VNSPO\Services\ConfigService
@@ -47,37 +63,52 @@ class AssetOptimizer
 		// 5. Font Optimization
 		\add_filter('wp_resource_hints', array($this, 'optimizeFonts'), 10, 2);
 
-		// 6. Community Network Monitor (Beta)
-		if ($this->config->isEnabled('community_cdn')) {
-			\add_action('wp_enqueue_scripts', array($this, 'loadNetworkMonitor'), 20);
+		// 6. Non-blocking load for known below-the-fold plugin CSS (preserves theme CSS & CLS = 0)
+		if ($this->config->isEnabled('enable_defer_js') || $this->config->isEnabled('interaction_delay_v2')) {
+			\add_filter('style_loader_tag', array($this, 'deferBelowFoldPluginCss'), 20, 4);
 		}
+
 	}
 
 	/**
-	 * Load Network Performance Monitor Script
+	 * Load non-critical third-party plugin stylesheets asynchronously so they do not block LCP.
 	 */
-	public function loadNetworkMonitor()
+	public function deferBelowFoldPluginCss($tag, $handle, $href, $media)
 	{
-		\wp_enqueue_script(
-			'vnspo-monitor',
-			VNSPO_URL . 'assets/js/vnspo-network-monitor.js',
-			array(),
-			VNSPO_VERSION,
-			true
+		if (\is_admin() || \apply_filters('vnspo_async_css_active', false)) {
+			return $tag;
+		}
+		if (false !== strpos($tag, 'onload=') || false !== strpos($tag, 'media="print"') || false !== strpos($tag, "media='print'")) {
+			return $tag;
+		}
+		$non_critical_patterns = array(
+			'/plugins/wp-social/',
+			'/plugins/wp-ultimate-review/',
+			'/plugins/wp-consent-api/',
 		);
-
-		\wp_localize_script(
-			'vnspo-monitor',
-			'vnspo_monitor_config',
-			array(
-				'enabled'    => true,
-				'worker_url' => 'https://edge.vn-nexus.com', // Default Edge Node
-				'nonce'      => \wp_create_nonce('vnspo_monitor'),
-			)
+		$matched = false;
+		foreach ($non_critical_patterns as $pattern) {
+			if (false !== strpos((string) $href, $pattern)) {
+				$matched = true;
+				break;
+			}
+		}
+		if (! $matched) {
+			return $tag;
+		}
+		$target_media = ($media && 'all' !== $media) ? $media : 'all';
+		$async_tag    = preg_replace(
+			'/media=(["\'])[^"\']*\1/i',
+			'media="print" onload="this.onload=null;this.media=\'' . \esc_attr($target_media) . '\'"',
+			$tag,
+			1,
+			$count
 		);
+		if (empty($count)) {
+			$async_tag = str_replace('<link ', '<link media="print" onload="this.onload=null;this.media=\'' . \esc_attr($target_media) . '\'" ', $tag);
+		}
+		return $async_tag . '<noscript>' . $tag . '</noscript>';
 	}
-
-
 
 	/**
 	 * Defer JS: Add 'defer' attribute
@@ -89,9 +120,17 @@ class AssetOptimizer
 		}
 
 		foreach ($this->exclude_js as $exclude) {
-			if (strpos($handle, $exclude) !== false) {
+			if (strpos($handle, $exclude) !== false || strpos($src, $exclude) !== false || strpos($tag, $exclude . '-js') !== false) {
 				return $tag;
 			}
+		}
+
+		if (strpos($src, '/wp-includes/js/dist/') !== false || strpos($src, '/wp-includes/js/') !== false) {
+			return $tag;
+		}
+
+		if (strpos($tag, ' id="wp-') !== false || strpos($tag, " id='wp-") !== false) {
+			return $tag;
 		}
 
 		return str_replace(' src', ' defer src', $tag);
@@ -152,11 +191,18 @@ class AssetOptimizer
 			$image_src = wp_get_attachment_image_src($image_id, 'full');
 
 			if ($image_src && isset($image_src[0])) {
-				$url = $image_src[0];
+				$url = $this->normalizePreloadUrl($image_src[0]);
+				if (! $url) {
+					return;
+				}
 
 				// If Smart Images is active, use the CDN URL
 				if (class_exists('VNSPO\Services\SmartImages') && $this->config->isEnabled('smart_images')) {
 					$url = \VNSPO\Services\SmartImages::get_cdn_url_static($url, $this->config->all());
+					$url = $this->normalizePreloadUrl($url);
+					if (! $url) {
+						return;
+					}
 				}
 
 				printf('<link rel="preload" href="%s" as="image" fetchpriority="high">' . "\n", \esc_url($url));
@@ -170,7 +216,7 @@ class AssetOptimizer
 			$urls = explode(',', $manual_urls);
 
 			foreach ($urls as $url) {
-				$url = trim($url);
+				$url = $this->normalizePreloadUrl($url);
 				if (empty($url) || in_array($url, $preloaded_urls)) {
 					continue;
 				}
@@ -201,6 +247,42 @@ class AssetOptimizer
 	{
 		$css = preg_replace('/\s+/', ' ', $css);
 		return str_replace(array(' {', '{ ', ' }', '; ', ': '), array('{', '{', '}', ';', ':'), trim($css));
+	}
+
+	/**
+	 * Normalize and validate preload URLs before printing resource hints.
+	 *
+	 * @param string $url Resource URL.
+	 * @return string
+	 */
+	private function normalizePreloadUrl($url)
+	{
+		$url = trim((string) $url);
+		if ($url === '') {
+			return '';
+		}
+
+		if (strpos($url, '//') === 0) {
+			$url = \is_ssl() ? 'https:' . $url : 'http:' . $url;
+		} elseif (strpos($url, '/') === 0) {
+			$url = \home_url($url);
+		}
+
+		$parts = wp_parse_url($url);
+		if (empty($parts['scheme']) || empty($parts['host']) || ! in_array(strtolower($parts['scheme']), array('http', 'https'), true)) {
+			return '';
+		}
+
+		$host = strtolower($parts['host']);
+		if ($host === 'localhost' || $host === '0.0.0.0' || $host === '0.0.0.1' || ctype_digit($host)) {
+			return '';
+		}
+
+		if (filter_var($host, FILTER_VALIDATE_IP) && ! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+			return '';
+		}
+
+		return \esc_url_raw($url);
 	}
 
 	/**

@@ -26,6 +26,10 @@ class FontDisplaySwap {
 			return;
 		}
 
+		if ( is_admin() ) {
+			return;
+		}
+
 		// Start output buffering to inject font-display
 		add_action( 'template_redirect', array( $this, 'start_buffering' ), 2 );
 	}

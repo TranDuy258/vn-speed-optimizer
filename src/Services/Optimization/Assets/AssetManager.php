@@ -2,7 +2,7 @@
 
 namespace VNSPO\Services\Optimization\Assets;
 
-use VNSPO\Services\BaseService;
+use VNSPO\Services\Core\BaseService;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -94,23 +94,19 @@ class AssetManager extends BaseService
 			\add_action('wp_head', array($this, 'injectCriticalCSS'), 1);
 		}
 
-		// PRO Features
-		$validator = new \VNSPO\Services\PRO\LicenseValidator();
-		if ($validator->is_pro_active()) {
-			// Preload LCP Image
-			if ($this->getOption('preload_lcp_url')) {
-				\add_action('wp_head', array($this, 'injectLCPPreload'), 0);
-			}
+		// Preload LCP Image
+		if ($this->getOption('preload_lcp_url')) {
+			\add_action('wp_head', array($this, 'injectLCPPreload'), 0);
+		}
 
-			// Preconnect Hints
-			if ($this->getOption('preconnect_domains')) {
-				\add_filter('wp_resource_hints', array($this, 'injectPreconnectHints'), 10, 2);
-			}
+		// Preconnect Hints
+		if ($this->getOption('preconnect_domains')) {
+			\add_filter('wp_resource_hints', array($this, 'injectPreconnectHints'), 10, 2);
+		}
 
-			// Optimize LCP Image Tag (Fetch Priority + No Lazy Load)
-			if ($this->getOption('preload_lcp_url')) {
-				\add_filter('wp_content_img_tag', array($this, 'optimizeLCPImageTag'), 10, 3);
-			}
+		// Optimize LCP Image Tag (Fetch Priority + No Lazy Load)
+		if ($this->getOption('preload_lcp_url')) {
+			\add_filter('wp_content_img_tag', array($this, 'optimizeLCPImageTag'), 10, 3);
 		}
 	}
 
@@ -307,13 +303,11 @@ class AssetManager extends BaseService
 	 */
 	public function injectLCPPreload()
 	{
-		$url = $this->getOption('preload_lcp_url');
+		$url = $this->normalizePreloadUrl($this->getOption('preload_lcp_url'));
 
 		if (! empty($url)) {
-			// Basic security: Ensure it's a valid URL
-			$url = \esc_url($url);
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<link rel="preload" href="' . $url . '" as="image" />';
+			echo '<link rel="preload" href="' . \esc_url($url) . '" as="image" />';
 		}
 	}
 
@@ -355,7 +349,7 @@ class AssetManager extends BaseService
 	 */
 	public function optimizeLCPImageTag($filtered_image, $context, $attachment_id)
 	{
-		$lcp_url = $this->getOption('preload_lcp_url');
+		$lcp_url = $this->normalizePreloadUrl($this->getOption('preload_lcp_url'));
 
 		if (empty($lcp_url) || strpos($filtered_image, $lcp_url) === false) {
 			return $filtered_image;
@@ -370,6 +364,42 @@ class AssetManager extends BaseService
 		}
 
 		return $filtered_image;
+	}
+
+	/**
+	 * Normalize and validate preload URLs.
+	 *
+	 * @param string $url Resource URL.
+	 * @return string
+	 */
+	private function normalizePreloadUrl($url)
+	{
+		$url = trim((string) $url);
+		if ($url === '') {
+			return '';
+		}
+
+		if (strpos($url, '//') === 0) {
+			$url = \is_ssl() ? 'https:' . $url : 'http:' . $url;
+		} elseif (strpos($url, '/') === 0) {
+			$url = \home_url($url);
+		}
+
+		$parts = wp_parse_url($url);
+		if (empty($parts['scheme']) || empty($parts['host']) || ! in_array(strtolower($parts['scheme']), array('http', 'https'), true)) {
+			return '';
+		}
+
+		$host = strtolower($parts['host']);
+		if ($host === 'localhost' || $host === '0.0.0.0' || $host === '0.0.0.1' || ctype_digit($host)) {
+			return '';
+		}
+
+		if (filter_var($host, FILTER_VALIDATE_IP) && ! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+			return '';
+		}
+
+		return \esc_url_raw($url);
 	}
 
 	/**
@@ -530,7 +560,7 @@ class AssetManager extends BaseService
 		$url = strtok($url, '?');
 
 		// Get site URL and ABSPATH
-		$site_url = site_url();
+		$site_url = $this->getSafeSiteUrl();
 		$abspath  = ABSPATH;
 
 		// Check if URL is from this site
@@ -546,6 +576,29 @@ class AssetManager extends BaseService
 	}
 
 	/**
+	 * Get site URL with fallback validation.
+	 * Prevents returning 0.0.0.1 or other invalid URLs when WordPress home option is misconfigured.
+	 *
+	 * @return string
+	 */
+	private function getSafeSiteUrl()
+	{
+		$site_url = site_url();
+
+		// If site URL resolves to a placeholder/misconfigured IP, use home_url as fallback
+		if (preg_match('/^https?:\/\/0\.0\.0\.1(?::\d+)?/', $site_url)) {
+			$home_url = home_url();
+			if (! preg_match('/^https?:\/\/0\.0\.0\.1(?::\d+)?/', $home_url)) {
+				return rtrim($home_url, '/');
+			}
+			// Both broken — return site_url as-is but flag the issue
+			error_log('[VNSPO AssetManager] Warning: site_url/home_url return invalid address. Please update WordPress Site URL settings.');
+		}
+
+		return rtrim($site_url, '/');
+	}
+
+	/**
 	 * Check if asset is external
 	 *
 	 * @param string $url Asset URL
@@ -553,7 +606,7 @@ class AssetManager extends BaseService
 	 */
 	private function isExternalAsset($url)
 	{
-		$site_url = site_url();
+		$site_url = $this->getSafeSiteUrl();
 		return strpos($url, $site_url) !== 0 && (strpos($url, '//') === 0 || strpos($url, 'http') === 0);
 	}
 

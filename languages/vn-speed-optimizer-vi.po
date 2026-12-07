@@ -1,0 +1,1885 @@
+# Vietnamese translation for VN Speed Optimizer.
+msgid ""
+msgstr ""
+"Project-Id-Version: VN Speed Optimizer 1.2.0\n"
+"Report-Msgid-Bugs-To: https://profiles.wordpress.org/tranduy258\n"
+"PO-Revision-Date: 2026-11-17 00:00+0000\n"
+"Language-Team: Vietnamese\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "%1$s is too long. Maximum %2$d characters allowed."
+msgstr "%1$s quá dài. Tối đa %2$d ký tự."
+
+msgid "%d Accelerators Online"
+msgstr "%d nút tăng tốc đang trực tuyến"
+
+msgid "%d rollbacks"
+msgstr "%d lần hoàn nguyên"
+
+msgid "%d/%d features active"
+msgstr "%d/%d tính năng đang bật"
+
+msgid "%s active nodes / requests"
+msgstr "%s node / lượt phân tải"
+
+msgid "%s ago"
+msgstr "%s trước"
+
+msgid "%s credits"
+msgstr "%s điểm đóng góp"
+
+msgid "%s nodes online"
+msgstr "%s nút đang trực tuyến"
+
+msgid "%s online nodes • %s offloaded"
+msgstr "%s nút trực tuyến • đã phân tải %s"
+
+msgid "%s opted-in nodes active on Edge"
+msgstr "%s nút đã đồng ý tham gia đang hoạt động trên Edge"
+
+msgid "%s origin requests — enable Pro Smart Delay JS & Edge HTML Cache"
+msgstr "%s lượt qua máy chủ gốc — bật Pro Smart Delay JS & Edge HTML Cache"
+
+msgid "/year"
+msgstr "/năm"
+
+msgid "1 day ago"
+msgstr "1 ngày trước"
+
+msgid "1 starter check"
+msgstr "1 lượt chẩn đoán khởi đầu"
+
+msgid "1. Before vs After Speed"
+msgstr "1. Tốc độ Trước & Sau"
+
+msgid "2 hours ago"
+msgstr "2 giờ trước"
+
+msgid "2. Hosting Resources Saved"
+msgstr "2. Tài nguyên Hosting tiết kiệm"
+
+msgid "3 days ago"
+msgstr "3 ngày trước"
+
+msgid "3. Safety & Automation Shield"
+msgstr "3. Lá chắn An toàn & Tự động hóa"
+
+msgid "4. Community Offloading & Pro"
+msgstr "4. Phân tải Cộng đồng & Nâng cấp Pro"
+
+msgid "404 Monitor"
+msgstr "Giám sát lỗi 404"
+
+msgid "AEO Answer Engine"
+msgstr "AEO Answer Engine"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "AI Optimization"
+msgstr "Tối ưu bằng AI"
+
+msgid "AI diagnostics"
+msgstr "Chẩn đoán AI"
+
+msgid "AI performance analysis"
+msgstr "Phân tích hiệu suất AI"
+
+msgid "AI proposals awaiting review"
+msgstr "Đề xuất AI đang chờ duyệt"
+
+msgid "AI-powered Quick Answers markup for search engines"
+msgstr "Đánh dấu Quick Answers hỗ trợ AI cho công cụ tìm kiếm"
+
+msgid "AVIF Support"
+msgstr "Hỗ trợ AVIF"
+
+msgid "Active"
+msgstr "Đang hoạt động"
+
+msgid "Active Nodes by Location"
+msgstr "Node hoạt động theo khu vực"
+
+msgid "Active — %d CWV incidents"
+msgstr "Đang bật — %d sự cố CWV"
+
+msgid "Add aria-label to icon-only links"
+msgstr "Thêm aria-label cho liên kết chỉ có biểu tượng"
+
+msgid "Add font-display:swap to prevent Flash of Invisible Text (FOIT)"
+msgstr "Thêm font-display:swap để tránh nhấp nháy chữ ẩn (FOIT)"
+
+msgid "Add width/height attributes to prevent CLS"
+msgstr "Thêm thuộc tính width/height để chống dịch chuyển bố cục (CLS)"
+
+msgid "Admin language"
+msgstr "Ngôn ngữ quản trị"
+
+msgid "Admin language: %s"
+msgstr "Ngôn ngữ quản trị: %s"
+
+msgid "Admin request has login cookie; probe below runs anonymously."
+msgstr "Request quản trị có cookie đăng nhập; kiểm tra dưới đây chạy ẩn danh."
+
+msgid "Admin, login, or WooCommerce checkout paths are never cached."
+msgstr "Trang quản trị, đăng nhập hoặc luồng WooCommerce không được cache."
+
+msgid "Advanced"
+msgstr "Nâng cao"
+
+msgid "Advanced Edge policy, compatibility intelligence, and background analysis are handled by VN-Nexus services only after the related feature is enabled. The plugin never asks site owners for Cloudflare credentials in this build."
+msgstr "Chính sách Edge nâng cao, thông tin tương thích và phân tích nền chỉ được xử lý bởi dịch vụ VN-Nexus sau khi bạn bật tính năng tương ứng. Phiên bản này không yêu cầu chủ website cung cấp thông tin xác thực Cloudflare."
+
+msgid "Advanced control over resource loading. May break site if misconfigured."
+msgstr "Kiểm soát nâng cao việc tải tài nguyên. Có thể gây lỗi giao diện nếu cấu hình sai."
+
+msgid "Agency"
+msgstr "Agency"
+
+msgid "Aggregated count from Edge mesh status. Regional coordinates remain hidden until regional rollup is enabled."
+msgstr "Số liệu tổng hợp từ trạng thái lưới Edge. Tọa độ theo vùng được ẩn cho đến khi bật tổng hợp vùng."
+
+msgid "Aggressive Browser Cache"
+msgstr "Bộ nhớ đệm trình duyệt mạnh"
+
+msgid "Agree"
+msgstr "Đồng ý"
+
+msgid "AloNet"
+msgstr "AloNet"
+
+msgid "AloNet Workspace"
+msgstr "Không gian làm việc AloNet"
+
+msgid "AloNet account linked for this administrator."
+msgstr "Tài khoản AloNet đã liên kết cho quản trị viên này."
+
+msgid "AloNet could not confirm this unlink. Your workspace remains linked; retry from AloNet."
+msgstr "AloNet chưa xác nhận hủy liên kết. Không gian làm việc vẫn được giữ; hãy thử lại từ AloNet."
+
+msgid "AloNet could not redeem this one-time link. Try linking again."
+msgstr "AloNet không thể xác thực liên kết một lần này. Hãy thử liên kết lại."
+
+msgid "AloNet must confirm room-access revocation before this workspace can be cleared."
+msgstr "AloNet phải xác nhận thu hồi quyền truy cập phòng trước khi xóa không gian làm việc này."
+
+msgid "Also generate AVIF variants (better compression than WebP)"
+msgstr "Tạo thêm bản AVIF (nén tốt hơn WebP)"
+
+msgid "Anonymous HEAD probe could not reach the public URL."
+msgstr "Request HEAD ẩn danh không kết nối được tới URL công khai."
+
+msgid "Apply HSTS policy to all subdomains"
+msgstr "Áp dụng chính sách HSTS cho toàn bộ tên miền phụ"
+
+msgid "Approximate node regions"
+msgstr "Khu vực node gần đúng"
+
+msgid "Are you sure?"
+msgstr "Bạn có chắc không?"
+
+msgid "Asset Organizer"
+msgstr "Sắp xếp tài nguyên"
+
+msgid "Async CSS Loading"
+msgstr "Tải CSS bất đồng bộ"
+
+msgid "Auto Drafts"
+msgstr "Bản nháp tự động"
+
+msgid "Auto Meta Description"
+msgstr "Tự động tạo Meta Description"
+
+msgid "Auto WebP Conversion"
+msgstr "Tự động chuyển sang WebP"
+
+msgid "Auto-Convert on Upload"
+msgstr "Tự động chuyển đổi khi tải lên"
+
+msgid "Auto-Drafts"
+msgstr "Bản nháp tự động"
+
+msgid "Auto-Revisions"
+msgstr "Tự động dọn bản sửa đổi"
+
+msgid "Auto-Rollback Shield:"
+msgstr "Bảo vệ hoàn nguyên tự động:"
+
+msgid "Auto-Spam"
+msgstr "Tự động dọn spam"
+
+msgid "Auto-Transients"
+msgstr "Tự động dọn Transients"
+
+msgid "Auto-Trash"
+msgstr "Tự động dọn thùng rác"
+
+msgid "Auto-Trigger Delay (seconds)"
+msgstr "Độ trễ tự kích hoạt (giây)"
+
+msgid "Auto-compress and cache images via Cloud CDN"
+msgstr "Tự động nén và lưu đệm ảnh qua Cloud CDN"
+
+msgid "Auto-detect external domains in HTML and add preconnect hints for 50+ services"
+msgstr "Tự động nhận diện tên miền ngoài trong HTML và thêm gợi ý preconnect cho hơn 50 dịch vụ"
+
+msgid "Auto-mark comments as spam and delete spam"
+msgstr "Tự động đánh dấu bình luận spam và xóa spam"
+
+msgid "Auto-purge items in trash"
+msgstr "Tự động xóa các mục trong thùng rác"
+
+msgid "Automatically clean post revisions on schedule"
+msgstr "Tự động dọn bản sửa đổi bài viết theo lịch"
+
+msgid "Automatically convert uploads to WebP format"
+msgstr "Tự động chuyển ảnh tải lên sang định dạng WebP"
+
+msgid "Automatically generate meta descriptions from content"
+msgstr "Tự động tạo mô tả meta từ nội dung bài viết"
+
+msgid "Automatically purge Varnish cache when content changes"
+msgstr "Tự động xóa bộ nhớ đệm Varnish khi nội dung thay đổi"
+
+msgid "Automatically trigger delayed JS after this many seconds (default: 10)"
+msgstr "Tự động kích hoạt JS bị trì hoãn sau số giây này (mặc định: 10)"
+
+msgid "Avatar of %s"
+msgstr "Ảnh đại diện của %s"
+
+msgid "Avg TTFB"
+msgstr "TTFB trung bình"
+
+msgid "BYPASS: personalized path"
+msgstr "BYPASS: đường dẫn cá nhân hóa"
+
+msgid "BYPASS: query string"
+msgstr "BYPASS: query string"
+
+msgid "Background analysis only creates proposals. Review the current and proposed values before approving. Approved changes are checked after 24 hours only when at least 10 comparable administrator diagnostic samples exist for the required signals; otherwise they remain Applied. Verified means stable in those administrator checks, not a guarantee across visitor traffic. Rollback is available for seven days unless the setting changes again. Informational findings require manual investigation."
+msgstr "Phân tích nền chỉ tạo đề xuất. Hãy xem kỹ giá trị hiện tại và giá trị đề xuất trước khi duyệt. Thay đổi đã duyệt được kiểm tra lại sau 24 giờ khi có ít nhất 10 mẫu chẩn đoán quản trị tương đương; nếu chưa đủ mẫu sẽ giữ trạng thái Đã áp dụng. Đã xác minh nghĩa là ổn định trong các lần kiểm tra quản trị, không bảo đảm cho mọi lưu lượng khách truy cập. Có thể khôi phục trong 7 ngày nếu chưa đổi cấu hình. Các phát hiện mang tính thông tin cần kiểm tra thủ công."
+
+msgid "Bandwidth Saved"
+msgstr "Băng thông tiết kiệm"
+
+msgid "Bandwidth Saved:"
+msgstr "Băng thông tiết kiệm:"
+
+msgid "Batch Size"
+msgstr "Kích thước lô"
+
+msgid "Block XML-RPC pingbacks and trackbacks for security"
+msgstr "Chặn pingback và trackback XML-RPC để tăng bảo mật"
+
+msgid "Browser Cache"
+msgstr "Bộ nhớ đệm trình duyệt"
+
+msgid "Business"
+msgstr "Business"
+
+msgid "Cache"
+msgstr "Bộ nhớ đệm"
+
+msgid "Cache & Preload"
+msgstr "Bộ nhớ đệm & Tải trước"
+
+msgid "Cache HTML pages to disk for instant delivery"
+msgstr "Lưu đệm trang HTML ra ổ đĩa để phản hồi tức thì"
+
+msgid "Cache Hit Rate"
+msgstr "Tỷ lệ Cache Hit"
+
+msgid "Cache Preloader"
+msgstr "Tải trước bộ nhớ đệm"
+
+msgid "Cache avatars locally to reduce DNS lookups"
+msgstr "Lưu đệm ảnh đại diện tại máy chủ để giảm truy vấn DNS"
+
+msgid "Cache cleared"
+msgstr "Đã xóa bộ nhớ đệm"
+
+msgid "Cache: checking…"
+msgstr "Cache: đang kiểm tra…"
+
+msgid "Cache: unverified"
+msgstr "Cache: chưa xác minh"
+
+msgid "Cached (Warm Hit)"
+msgstr "Đã cache (Cache HIT)"
+
+msgid "Cached Pages"
+msgstr "Trang đã cache"
+
+msgid "Cached pages"
+msgstr "Trang trong cache"
+
+msgid "Cached performance recommendations"
+msgstr "Đề xuất hiệu suất đã lưu đệm"
+
+msgid "Cached response is above 150 ms — enable Zero-PHP (.htaccess) or Drop-in (advanced-cache.php) to bypass WordPress boot."
+msgstr "Phản hồi đã cache trên 150 ms — hãy bật Zero-PHP (.htaccess) hoặc Drop-in (advanced-cache.php) để bỏ qua bước khởi tạo WordPress."
+
+msgid "Category"
+msgstr "Chuyên mục"
+
+msgid "Change the WordPress user language in your profile"
+msgstr "Đổi ngôn ngữ tài khoản WordPress trong hồ sơ cá nhân"
+
+msgid "Checking JavaScript errors…"
+msgstr "Đang kiểm tra lỗi JavaScript…"
+
+msgid "Choose a matching property where this Google account is a verified owner."
+msgstr "Chọn thuộc tính phù hợp mà tài khoản Google này là chủ sở hữu đã xác minh."
+
+msgid "Choose an image or WOFF2 font"
+msgstr "Chọn tệp ảnh hoặc phông chữ WOFF2"
+
+msgid "Chưa kích hoạt bản quyền: HMAC secret trống. Vui lòng activate license trước khi dùng AEO."
+msgstr "Chưa kích hoạt bản quyền: HMAC secret trống. Vui lòng kích hoạt bản quyền trước khi dùng AEO."
+
+msgid "Clean expired transients automatically"
+msgstr "Tự động dọn các transient đã hết hạn"
+
+msgid "Cleaned %s MB"
+msgstr "Đã dọn %s MB"
+
+msgid "Cleanup"
+msgstr "Dọn dẹp"
+
+msgid "Cleanup & Optimization"
+msgstr "Dọn dẹp & Tối ưu"
+
+msgid "Clear Cache"
+msgstr "Xóa bộ nhớ đệm"
+
+msgid "Click \"Measure Speed Now\" above"
+msgstr "Nhấn \"Đo tốc độ ngay\" ở trên"
+
+msgid "Cloudflare Edge"
+msgstr "Cloudflare Edge"
+
+msgid "Cloudflare Edge Pairing"
+msgstr "Ghép nối Cloudflare Edge"
+
+msgid "Cloudflare Edge could not be reached. Local optimization is unchanged."
+msgstr "Không thể kết nối Cloudflare Edge. Tối ưu cục bộ không thay đổi."
+
+msgid "Cloudflare Edge could not be reached. Local optimization is unchanged; verify the endpoint and try again with a fresh code."
+msgstr "Không thể kết nối Cloudflare Edge. Tối ưu cục bộ không thay đổi; hãy kiểm tra endpoint và thử lại với mã mới."
+
+msgid "Cloudflare Edge could not be reached. The local asset was not changed."
+msgstr "Không thể kết nối Cloudflare Edge. Tài nguyên cục bộ không thay đổi."
+
+msgid "Cloudflare Edge did not confirm the sharing choice. The previous choice remains active."
+msgstr "Cloudflare Edge chưa xác nhận lựa chọn chia sẻ. Lựa chọn trước đó vẫn được giữ."
+
+msgid "Cloudflare Edge did not confirm the sharing choice. The saved choice is unchanged."
+msgstr "Cloudflare Edge chưa xác nhận lựa chọn chia sẻ. Lựa chọn đã lưu không thay đổi."
+
+msgid "Cloudflare Edge rejected this pairing code. It may be expired or already used."
+msgstr "Cloudflare Edge đã từ chối mã ghép nối này. Mã có thể đã hết hạn hoặc đã được sử dụng."
+
+msgid "Cloudflare Edge returned an unsupported consent response. The saved choice is unchanged."
+msgstr "Cloudflare Edge trả về phản hồi đồng ý không được hỗ trợ. Lựa chọn đã lưu không thay đổi."
+
+msgid "Cloudflare Edge returned an unsupported response. Local optimization is unchanged."
+msgstr "Cloudflare Edge trả về phản hồi không được hỗ trợ. Tối ưu cục bộ không thay đổi."
+
+msgid "Cloudflare Zone \"%s\" does not match site domain \"%s\"."
+msgstr "Cloudflare Zone \"%s\" không khớp với tên miền \"%s\"."
+
+msgid "Cloudflare could not confirm revocation. The local credential remains so you can retry."
+msgstr "Cloudflare chưa xác nhận thu hồi. Thông tin xác thực cục bộ vẫn được giữ để bạn thử lại."
+
+msgid "Collaborative Edge"
+msgstr "Edge cộng đồng"
+
+msgid "Combine CSS/JS Files"
+msgstr "Gộp tệp CSS/JS"
+
+msgid "Community"
+msgstr "Cộng đồng"
+
+msgid "Community Acceleration"
+msgstr "Tăng tốc cộng đồng"
+
+msgid "Community Mesh:"
+msgstr "Lưới cộng đồng:"
+
+msgid "Community network"
+msgstr "Mạng lưới cộng đồng"
+
+msgid "Community resource sharing"
+msgstr "Chia sẻ tài nguyên cộng đồng"
+
+msgid "Community sharing covers anonymous aggregate metrics and separately selected public static assets. It does not enable AI processing. Each file requires administrator selection and confirmation of redistribution rights."
+msgstr "Chia sẻ cộng đồng bao gồm chỉ số tổng hợp ẩn danh và các tệp tĩnh công khai được chọn riêng. Tính năng này không bật xử lý AI. Mỗi tệp cần quản trị viên chọn và xác nhận quyền phân phối lại."
+
+msgid "Compatibility"
+msgstr "Tương thích"
+
+msgid "Concurrent Requests"
+msgstr "Số yêu cầu đồng thời"
+
+msgid "Connect Search Console before continuing."
+msgstr "Hãy kết nối Search Console trước khi tiếp tục."
+
+msgid "Connect a Google Ads account before requesting a report."
+msgstr "Hãy kết nối tài khoản Google Ads trước khi yêu cầu báo cáo."
+
+msgid "Connected"
+msgstr "Đã kết nối"
+
+msgid "Connected to VN-Nexus Edge — %dms latency"
+msgstr "Đã kết nối VN-Nexus Edge — độ trễ %dms"
+
+msgid "Connected:"
+msgstr "Đã kết nối:"
+
+msgid "Connection"
+msgstr "Kết nối"
+
+msgid "Connection not checked."
+msgstr "Chưa kiểm tra kết nối."
+
+msgid "Connection not checked. Refresh status to begin."
+msgstr "Chưa kiểm tra kết nối. Làm mới trạng thái để bắt đầu."
+
+msgid "Content-Security-Policy (CSP)"
+msgstr "Chính sách bảo mật nội dung (CSP)"
+
+msgid "Control browser features (camera, mic, geolocation, payments)"
+msgstr "Kiểm soát quyền trình duyệt (camera, mic, vị trí, thanh toán)"
+
+msgid "Convert images to WebP immediately on media upload"
+msgstr "Chuyển ảnh sang WebP ngay khi tải lên thư viện"
+
+msgid "Core optimization continues to run locally even when Edge is unavailable."
+msgstr "Các chức năng tối ưu cốt lõi vẫn chạy trên máy chủ của bạn ngay cả khi Edge không khả dụng."
+
+msgid "Core optimization on your hosting (local)"
+msgstr "Tối ưu cốt lõi ngay trên hosting của bạn"
+
+msgid "Could not reach site URLs for loopback measurement."
+msgstr "Không thể kết nối các URL của trang để đo loopback."
+
+msgid "Could not record preview errors. The site settings were not changed."
+msgstr "Không thể ghi nhận lỗi xem trước. Cấu hình trang không thay đổi."
+
+msgid "Critical CSS Generation"
+msgstr "Tạo Critical CSS"
+
+msgid "Current"
+msgstr "Đang dùng"
+
+msgid "Current configuration is delivering fast cached responses without conflicting bottlenecks."
+msgstr "Cấu hình hiện tại đang phản hồi cache nhanh và không có điểm nghẽn xung đột."
+
+msgid "Customer ID"
+msgstr "Mã khách hàng (Customer ID)"
+
+msgid "DNS Prefetch"
+msgstr "Tìm nạp trước DNS"
+
+msgid "DNS Prefetch Enhancer"
+msgstr "Tăng cường tìm nạp trước DNS"
+
+msgid "Daily analysis creates proposals for administrator review. Only explicitly approved settings change; server files and theme files are never rewritten by this analysis."
+msgstr "Phân tích hằng ngày tạo đề xuất để quản trị viên xem xét. Chỉ các cài đặt được duyệt rõ ràng mới thay đổi; tệp máy chủ và tệp giao diện không bao giờ bị ghi đè."
+
+msgid "Dashboard"
+msgstr "Bảng điều khiển"
+
+msgid "Data Saver Aware"
+msgstr "Nhận biết chế độ tiết kiệm dữ liệu"
+
+msgid "Database"
+msgstr "Cơ sở dữ liệu"
+
+msgid "Database Size"
+msgstr "Kích thước CSDL"
+
+msgid "Database Size:"
+msgstr "Kích thước CSDL:"
+
+msgid "Database optimized"
+msgstr "Đã tối ưu cơ sở dữ liệu"
+
+msgid "Database size"
+msgstr "Dung lượng cơ sở dữ liệu"
+
+msgid "Database-backed persistent queue for preloading pages via sitemap"
+msgstr "Hàng đợi bền vững trong CSDL để tải trước trang theo sitemap"
+
+msgid "Defer JavaScript"
+msgstr "Trì hoãn JavaScript (Defer)"
+
+msgid "Delay Non-Critical JS"
+msgstr "Hoãn tải JS không thiết yếu"
+
+msgid "Delay non-critical JS until user interaction with automatic fallback"
+msgstr "Hoãn JS không thiết yếu đến khi người dùng tương tác (có cơ chế dự phòng tự động)"
+
+msgid "Direct test: uncached Origin vs Page Cache"
+msgstr "Đo trực tiếp: Origin (chưa cache) vs Page Cache"
+
+msgid "Disable Block CSS"
+msgstr "Tắt Block CSS"
+
+msgid "Disable Dashicons"
+msgstr "Tắt Dashicons"
+
+msgid "Disable Embeds"
+msgstr "Tắt Embeds"
+
+msgid "Disable Emojis"
+msgstr "Tắt Emojis"
+
+msgid "Disable RSS Feeds"
+msgstr "Tắt nguồn cấp RSS"
+
+msgid "Disable XML-RPC"
+msgstr "Tắt XML-RPC"
+
+msgid "Disable jQuery Migrate"
+msgstr "Tắt jQuery Migrate"
+
+msgid "Disable site feeds to save CPU cycles"
+msgstr "Tắt RSS feed để tiết kiệm tài nguyên CPU"
+
+msgid "Disabled"
+msgstr "Đã tắt"
+
+msgid "Disabled until administrator opts in"
+msgstr "Đang tắt cho đến khi quản trị viên chủ động bật"
+
+msgid "Disconnect deletes this site’s encrypted token and cached reports. It does not revoke the Google application grant, which may be shared with other sites. No Google Ads write API is exposed."
+msgstr "Ngắt kết nối sẽ xóa token mã hóa và báo cáo đã lưu của trang này, không thu hồi quyền ứng dụng Google dùng chung với trang khác. Không có API ghi Google Ads nào được mở."
+
+msgid "Disconnect removes this site’s encrypted tokens and reports from Edge. It does not revoke the Google application grant, which may be shared by other sites. To revoke that grant, review third-party access in your Google Account. Google data is not added to community telemetry or AI prompts."
+msgstr "Ngắt kết nối sẽ xóa token mã hóa và báo cáo của trang này khỏi Edge, không thu hồi quyền ứng dụng Google dùng chung. Để thu hồi quyền đó, hãy kiểm tra mục quyền truy cập bên thứ ba trong Tài khoản Google. Dữ liệu Google không được đưa vào telemetry cộng đồng hay prompt AI."
+
+msgid "Download and self-host Google Fonts to eliminate external requests"
+msgstr "Tải về và tự lưu trữ Google Fonts để loại bỏ yêu cầu ra ngoài"
+
+msgid "Drafts use aggregate report metrics only and stay in this screen. Invalid or unavailable AI output falls back to rule-based review notes. No campaign changes are ever applied automatically."
+msgstr "Bản nháp chỉ dùng chỉ số báo cáo tổng hợp và hiển thị tại màn hình này. Nếu AI không khả dụng, hệ thống chuyển sang ghi chú theo quy tắc. Không bao giờ tự động thay đổi chiến dịch."
+
+msgid "Drop-in (advanced-cache.php)"
+msgstr "Drop-in (advanced-cache.php)"
+
+msgid "Eager load first 3 above-the-fold images for faster LCP"
+msgstr "Tải ngay 3 ảnh đầu màn hình để cải thiện LCP"
+
+msgid "Edge"
+msgstr "Edge"
+
+msgid "Edge Cache Headers"
+msgstr "Tiêu đề Cache cho Edge"
+
+msgid "Edge Warm Queue"
+msgstr "Hàng đợi làm nóng Edge"
+
+msgid "Edge asset"
+msgstr "Tài nguyên Edge"
+
+msgid "Edge did not confirm the uploaded asset hash. The local asset was not changed."
+msgstr "Edge chưa xác nhận mã băm (hash) tài nguyên tải lên. Tệp cục bộ không thay đổi."
+
+msgid "Edge enhanced mode is active."
+msgstr "Chế độ tăng cường Edge đang hoạt động."
+
+msgid "Edge returned an invalid Google Ads authorization link."
+msgstr "Edge trả về liên kết ủy quyền Google Ads không hợp lệ."
+
+msgid "Edge returned an invalid Google Ads report."
+msgstr "Edge trả về báo cáo Google Ads không hợp lệ."
+
+msgid "Edge returned an invalid authorization link."
+msgstr "Edge trả về liên kết ủy quyền không hợp lệ."
+
+msgid "Edge returned invalid Google Ads review drafts."
+msgstr "Edge trả về bản nháp đánh giá Google Ads không hợp lệ."
+
+msgid "Edge returned no inspection diagnostics."
+msgstr "Edge không trả về dữ liệu chẩn đoán kiểm tra."
+
+msgid "Edge services"
+msgstr "Dịch vụ Edge"
+
+msgid "Eliminate render-blocking CSS by inlining critical styles"
+msgstr "Loại bỏ CSS chặn hiển thị bằng cách nhúng trực tiếp CSS thiết yếu"
+
+msgid "Enable All"
+msgstr "Bật tất cả"
+
+msgid "Enable HSTS"
+msgstr "Bật HSTS"
+
+msgid "Enable Security Headers"
+msgstr "Bật tiêu đề bảo mật"
+
+msgid "Enable Self-Host CDN"
+msgstr "Bật CDN tự lưu trữ"
+
+msgid "Enable Smart Eyes to use enhanced policy recommendations"
+msgstr "Bật Smart Eyes để nhận đề xuất chính sách nâng cao"
+
+msgid "Enable background performance analysis"
+msgstr "Bật phân tích hiệu suất chạy nền"
+
+msgid "Enable community asset sharing first."
+msgstr "Hãy bật chia sẻ tài nguyên cộng đồng trước."
+
+msgid "Enable the relevant Edge or telemetry setting before requesting remote recommendations."
+msgstr "Hãy bật cài đặt Edge hoặc telemetry liên quan trước khi yêu cầu đề xuất từ xa."
+
+msgid "Enabled by administrator"
+msgstr "Quản trị viên đã bật"
+
+msgid "English"
+msgstr "Tiếng Anh"
+
+msgid "Enhanced Lazy Load v2"
+msgstr "Tải lười nâng cao v2"
+
+msgid "Enter a valid Google Ads customer ID and report period."
+msgstr "Nhập mã khách hàng Google Ads và kỳ báo cáo hợp lệ."
+
+msgid "Error"
+msgstr "Lỗi"
+
+msgid "Error & Accessibility"
+msgstr "Lỗi & Khả năng truy cập"
+
+msgid "Example host"
+msgstr "Máy chủ ví dụ"
+
+msgid "Example name"
+msgstr "Tên ví dụ"
+
+msgid "Expand small clickable areas for mobile accessibility"
+msgstr "Mở rộng vùng chạm nhỏ để tăng khả năng thao tác trên di động"
+
+msgid "Extend cache duration for images, fonts, and media files"
+msgstr "Kéo dài thời gian lưu đệm cho ảnh, phông chữ và tệp media"
+
+msgid "External connections: %s"
+msgstr "Kết nối bên ngoài: %s"
+
+msgid "Failing scripts are excluded from this administrator preview only. Reload to check the result."
+msgstr "Các script lỗi chỉ được loại trừ trong bản xem trước của quản trị viên. Tải lại để kiểm tra kết quả."
+
+msgid "Fallback behavior"
+msgstr "Cách hoạt động dự phòng"
+
+msgid "Fallback to original if WebP conversion fails"
+msgstr "Dùng ảnh gốc nếu chuyển đổi WebP thất bại"
+
+msgid "Fix Cumulative Layout Shift from font loading"
+msgstr "Khắc phục dịch chuyển bố cục (CLS) khi tải phông chữ"
+
+msgid "Fix Empty Links"
+msgstr "Sửa liên kết rỗng"
+
+msgid "Fix Image Dimensions"
+msgstr "Sửa kích thước ảnh"
+
+msgid "Font CLS Fix"
+msgstr "Chống CLS cho phông chữ"
+
+msgid "Font Display Swap"
+msgstr "Bật Font Display Swap"
+
+msgid "Fonts"
+msgstr "Phông chữ"
+
+msgid "Fonts & CDN Assets"
+msgstr "Phông chữ & Tài nguyên CDN"
+
+msgid "For each selected file, Cloudflare may fetch the same public file from this site’s HTTPS uploads server as a peer source, verify its SHA-256, and cache it at Edge. Turning sharing off blocks future Edge delivery after consent is updated, but bytes already fetched, browser-cached, or copied cannot be recalled."
+msgstr "Với mỗi tệp được chọn, Cloudflare có thể lấy tệp công khai tương ứng từ máy chủ uploads HTTPS của trang này làm nguồn ngang hàng, xác minh SHA-256 và lưu đệm tại Edge. Tắt chia sẻ sẽ chặn phân phối Edge sau khi cập nhật đồng ý, nhưng dữ liệu đã tải hoặc lưu đệm trước đó không thể thu hồi."
+
+msgid "Force browsers to connect via HTTPS only. Only enable if your site is fully HTTPS."
+msgstr "Buộc trình duyệt chỉ kết nối qua HTTPS. Chỉ bật khi toàn bộ trang đã dùng HTTPS."
+
+msgid "Free"
+msgstr "Miễn phí"
+
+msgid "Free core"
+msgstr "Free core"
+
+msgid "Free core: Active locally"
+msgstr "Free core: Đang chạy cục bộ"
+
+msgid "Full prerender of next likely page (uses more bandwidth)"
+msgstr "Kết xuất trước toàn bộ trang tiếp theo có khả năng được mở (tốn thêm băng thông)"
+
+msgid "Generate Low Quality Image Placeholders to prevent CLS during lazy load"
+msgstr "Tạo ảnh giữ chỗ chất lượng thấp (LQIP) để chống CLS khi tải lười"
+
+msgid "Generate critical CSS for above-the-fold content"
+msgstr "Tạo Critical CSS cho vùng hiển thị đầu màn hình"
+
+msgid "Global Node Distribution"
+msgstr "Phân bố Node Toàn cầu"
+
+msgid "Google Ads authorization expired or was revoked. Connect again."
+msgstr "Ủy quyền Google Ads đã hết hạn hoặc bị thu hồi. Vui lòng kết nối lại."
+
+msgid "Google Ads did not confirm this operation. Refresh status and retry."
+msgstr "Google Ads chưa xác nhận thao tác này. Hãy làm mới trạng thái và thử lại."
+
+msgid "Google Ads integration is not configured on Edge."
+msgstr "Tích hợp Google Ads chưa được cấu hình trên Edge."
+
+msgid "Google Ads is unavailable. Local optimization continues."
+msgstr "Google Ads hiện không khả dụng. Tối ưu cục bộ vẫn tiếp tục."
+
+msgid "Google Ads reports"
+msgstr "Báo cáo Google Ads"
+
+msgid "Google Search Console"
+msgstr "Google Search Console"
+
+msgid "Google authorization expired or was revoked. Connect again."
+msgstr "Ủy quyền Google đã hết hạn hoặc bị thu hồi. Vui lòng kết nối lại."
+
+msgid "Granted"
+msgstr "Đã đồng ý"
+
+msgid "Group assets by source (core, theme, plugins) and type"
+msgstr "Nhóm tài nguyên theo nguồn (core, theme, plugin) và loại"
+
+msgid "Group by Category"
+msgstr "Nhóm theo danh mục"
+
+msgid "Hide X-Powered-By"
+msgstr "Ẩn X-Powered-By"
+
+msgid "Homepage"
+msgstr "Trang chủ"
+
+msgid "Hover Delay (ms)"
+msgstr "Độ trễ khi di chuột (ms)"
+
+msgid "I agree to contribute anonymous metrics and allow separately selected public static assets to be shared with the VN-Nexus community."
+msgstr "Tôi đồng ý đóng góp chỉ số ẩn danh và cho phép chia sẻ các tệp tĩnh công khai đã chọn riêng với cộng đồng VN-Nexus."
+
+msgid "I confirm I have the right to redistribute this selected public image file to participating sites."
+msgstr "Tôi xác nhận có quyền phân phối lại tệp ảnh công khai đã chọn này cho các trang tham gia."
+
+msgid "If you enable telemetry, the plugin sends only aggregated optimization and cache metrics. It does not send your domain, URLs, page content, or customer data through telemetry."
+msgstr "Nếu bật dữ liệu đo lường, plugin chỉ gửi số liệu tổng hợp về tối ưu và bộ nhớ đệm. Plugin không gửi tên miền, URL, nội dung trang hoặc dữ liệu khách hàng qua dữ liệu đo lường."
+
+msgid "If you use VN-Nexus managed CDN, point your asset subdomain to the managed endpoint provided in your VN-Nexus account."
+msgstr "Nếu sử dụng CDN VN-Nexus được quản lý, hãy trỏ tên miền phụ dành cho tài nguyên tới endpoint được cung cấp trong tài khoản VN-Nexus của bạn."
+
+msgid "Image file, WOFF2 font, or generated image size"
+msgstr "Tệp ảnh, phông chữ WOFF2 hoặc kích thước ảnh đã tạo"
+
+msgid "Immutable Cache Headers"
+msgstr "Tiêu đề Cache bất biến"
+
+msgid "Immutable Static Assets"
+msgstr "Tài nguyên tĩnh bất biến"
+
+msgid "Include Subdomains"
+msgstr "Bao gồm tên miền phụ"
+
+msgid "Included services"
+msgstr "Dịch vụ đi kèm"
+
+msgid "Incorrect Cloudflare Zone ID."
+msgstr "Cloudflare Zone ID không đúng."
+
+msgid "Incorrect Cloudflare email or API key."
+msgstr "Email hoặc API key Cloudflare không đúng."
+
+msgid "Initial Baseline:"
+msgstr "Mốc ban đầu:"
+
+msgid "Inline Critical CSS"
+msgstr "Nhúng trực tiếp Critical CSS"
+
+msgid "Inline Threshold (bytes)"
+msgstr "Ngưỡng nhúng trực tiếp (byte)"
+
+msgid "Inline small CSS/JS files below this size (default: 500)"
+msgstr "Nhúng trực tiếp tệp CSS/JS nhỏ hơn kích thước này (mặc định: 500)"
+
+msgid "Inspect indexed version"
+msgstr "Kiểm tra phiên bản đã lập chỉ mục"
+
+msgid "Inspected URL does not share the site origin."
+msgstr "URL kiểm tra không cùng origin với website."
+
+msgid "Install object-cache.php drop-in for persistent object caching"
+msgstr "Cài đặt drop-in object-cache.php cho bộ nhớ đệm đối tượng bền vững"
+
+msgid "Instant Touch"
+msgstr "Chạm tức thì"
+
+msgid "Instant page navigation on hover using Chrome's native Speculation Rules API"
+msgstr "Chuyển trang tức thì khi di chuột bằng Speculation Rules API của Chrome"
+
+msgid "Invalid Google Ads connection request."
+msgstr "Yêu cầu kết nối Google Ads không hợp lệ."
+
+msgid "Invalid Google Ads input."
+msgstr "Dữ liệu đầu vào Google Ads không hợp lệ."
+
+msgid "Invalid Google Ads operation."
+msgstr "Thao tác Google Ads không hợp lệ."
+
+msgid "Invalid Search Console input."
+msgstr "Dữ liệu đầu vào Search Console không hợp lệ."
+
+msgid "Invalid Search Console operation."
+msgstr "Thao tác Search Console không hợp lệ."
+
+msgid "Invalid URL"
+msgstr "URL không hợp lệ"
+
+msgid "Invalid or expired link request."
+msgstr "Yêu cầu liên kết không hợp lệ hoặc đã hết hạn."
+
+msgid "Iron Dome"
+msgstr "Iron Dome"
+
+msgid "Just now"
+msgstr "Vừa xong"
+
+msgid "LCP (Real User / CWV):"
+msgstr "LCP (Người dùng thật / CWV):"
+
+msgid "LCP Preload URL"
+msgstr "URL tải trước LCP"
+
+msgid "LQIP Placeholders"
+msgstr "Ảnh giữ chỗ LQIP"
+
+msgid "Last Edge registration"
+msgstr "Lần đăng ký Edge gần nhất"
+
+msgid "Latest Post"
+msgstr "Bài viết mới nhất"
+
+msgid "Lazy Images"
+msgstr "Tải lười ảnh"
+
+msgid "Lazy Load Backgrounds"
+msgstr "Tải lười ảnh nền"
+
+msgid "Lazy Load Iframes"
+msgstr "Tải lười Iframe"
+
+msgid "Lazy Load Images"
+msgstr "Tải lười hình ảnh"
+
+msgid "Lazy load CSS background-image with IntersectionObserver"
+msgstr "Tải lười background-image CSS bằng IntersectionObserver"
+
+msgid "Lazy load all iframes (video embeds, widgets)"
+msgstr "Tải lười toàn bộ iframe (video nhúng, tiện ích)"
+
+msgid "Lazy load all images including background images and picture sources"
+msgstr "Tải lười tất cả hình ảnh bao gồm ảnh nền và thẻ picture"
+
+msgid "Learn about Pro"
+msgstr "Tìm hiểu bản Pro"
+
+msgid "Link my AloNet account"
+msgstr "Liên kết tài khoản AloNet của tôi"
+
+msgid "Link your personal AloNet account to use your authorized Matrix rooms here. Your Matrix session and keys stay on the AloNet origin."
+msgstr "Liên kết tài khoản AloNet cá nhân để sử dụng các phòng Matrix được cấp quyền tại đây. Phiên và khóa Matrix luôn nằm trên máy chủ AloNet."
+
+msgid "Live aggregate count from Edge; IP addresses and domains are never exposed."
+msgstr "Số liệu tổng hợp trực tiếp từ Edge; địa chỉ IP và tên miền không bao giờ bị lộ."
+
+msgid "Live aggregate node distribution from Edge PoPs & opted-in sites; visitor IPs are never exposed."
+msgstr "Phân bố tổng hợp trực tiếp từ các điểm Edge PoP & website tham gia; không bao giờ lộ IP người dùng."
+
+msgid "Load campaign report"
+msgstr "Tải báo cáo chiến dịch"
+
+msgid "Load images only when scrolled into viewport using IntersectionObserver"
+msgstr "Chỉ tải ảnh khi cuộn tới vùng nhìn thấy bằng IntersectionObserver"
+
+msgid "Load properties first"
+msgstr "Tải danh sách thuộc tính trước"
+
+msgid "Load stylesheets asynchronously to eliminate render-blocking (preload+onload pattern)"
+msgstr "Tải stylesheet bất đồng bộ để loại bỏ chặn hiển thị (mẫu preload+onload)"
+
+msgid "Local CDN: Font Awesome"
+msgstr "CDN cục bộ: Font Awesome"
+
+msgid "Local CDN: Google Fonts"
+msgstr "CDN cục bộ: Google Fonts"
+
+msgid "Local CDN: cdnjs"
+msgstr "CDN cục bộ: cdnjs"
+
+msgid "Local CDN: jsDelivr"
+msgstr "CDN cục bộ: jsDelivr"
+
+msgid "Local Gravatar Cache"
+msgstr "Lưu đệm Gravatar cục bộ"
+
+msgid "Local caching and optimization continue if Cloudflare is unavailable. Recommendation requests contain only allowlisted versions, enabled feature names, and performance metrics."
+msgstr "Bộ nhớ đệm và tối ưu cục bộ vẫn chạy nếu Cloudflare gián đoạn. Yêu cầu đề xuất chỉ chứa phiên bản hợp lệ, tên tính năng đang bật và chỉ số hiệu suất."
+
+msgid "Local mode is active."
+msgstr "Chế độ cục bộ đang hoạt động."
+
+msgid "Local performance snapshot"
+msgstr "Tổng quan hiệu suất cục bộ"
+
+msgid "Local-first optimization with optional Edge services"
+msgstr "Tối ưu cục bộ với các dịch vụ Edge tùy chọn"
+
+msgid "Manager ID (optional)"
+msgstr "Mã người quản lý (tùy chọn)"
+
+msgid "Mark versioned assets as immutable to prevent unnecessary revalidation"
+msgstr "Đánh dấu tài nguyên có phiên bản là bất biến để tránh kiểm tra lại không cần thiết"
+
+msgid "Mark versioned assets as long-lived for faster repeat visits"
+msgstr "Đánh dấu tài nguyên có phiên bản lưu lâu dài cho các lần truy cập lại"
+
+msgid "Master toggle for all HTTP security headers"
+msgstr "Công tắc tổng cho tất cả tiêu đề bảo mật HTTP"
+
+msgid "Measure Speed Now"
+msgstr "Đo tốc độ ngay"
+
+msgid "Measuring..."
+msgstr "Đang đo..."
+
+msgid "Media"
+msgstr "Media"
+
+msgid "Media & Images"
+msgstr "Media & Hình ảnh"
+
+msgid "Merge multiple CSS/JS files into single requests for HTTP/1.x optimization"
+msgstr "Gộp nhiều tệp CSS/JS thành một yêu cầu cho tối ưu HTTP/1.x"
+
+msgid "Minify HTML"
+msgstr "Nén HTML"
+
+msgid "Mirror Font Awesome locally"
+msgstr "Lưu bản sao Font Awesome cục bộ"
+
+msgid "Mirror Google Fonts locally"
+msgstr "Lưu bản sao Google Fonts cục bộ"
+
+msgid "Mirror cdnjs assets locally"
+msgstr "Lưu bản sao tài nguyên cdnjs cục bộ"
+
+msgid "Mirror jsDelivr assets locally"
+msgstr "Lưu bản sao tài nguyên jsDelivr cục bộ"
+
+msgid "Missed Edge Acceleration:"
+msgstr "Tốc độ đang bỏ lỡ:"
+
+msgid "Missing Cloudflare Zone ID."
+msgstr "Thiếu Cloudflare Zone ID."
+
+msgid "Mobile Touch Targets"
+msgstr "Vùng chạm trên di động"
+
+msgid "Move non-critical JS to footer"
+msgstr "Chuyển JS không thiết yếu xuống chân trang"
+
+msgid "Native Lazy Render"
+msgstr "Kết xuất lười tự nhiên"
+
+msgid "No cached recommendations are available yet. Recommendations are requested in the background only after AI diagnostic consent is enabled."
+msgstr "Chưa có đề xuất nào được lưu đệm. Đề xuất chỉ được yêu cầu chạy nền sau khi bạn đồng ý chẩn đoán AI."
+
+msgid "No current proposals."
+msgstr "Hiện chưa có đề xuất nào."
+
+msgid "No live node locations reported yet"
+msgstr "Chưa có vị trí node hoạt động được báo cáo"
+
+msgid "No participant counts or locations are shown until verified aggregate data is available."
+msgstr "Chưa hiển thị số lượng hoặc vị trí người tham gia cho đến khi có dữ liệu tổng hợp đã xác minh."
+
+msgid "No real measurement recorded yet. Click \"Measure Speed Now\" to compare uncached Origin vs cached response time across your pages."
+msgstr "Chưa có dữ liệu đo thực tế. Nhấn \"Đo tốc độ ngay\" để so sánh thời gian phản hồi Origin (chưa cache) và khi đã cache trên nhiều trang."
+
+msgid "No real measurement recorded yet. Click \"Measure Speed Now\" to compare uncached Origin vs cached response time on your homepage."
+msgstr "Chưa có dữ liệu đo thực tế. Nhấn \"Đo tốc độ ngay\" để so sánh thời gian phản hồi Origin (chưa cache) và khi đã cache trên trang chủ."
+
+msgid "No real optimization activity recorded yet."
+msgstr "Chưa có hoạt động tối ưu thực tế nào được ghi nhận."
+
+msgid "No script errors detected during this preview."
+msgstr "Không phát hiện lỗi script trong bản xem trước này."
+
+msgid "No, thanks"
+msgstr "Không, cảm ơn"
+
+msgid "Node map"
+msgstr "Bản đồ node"
+
+msgid "Not connected"
+msgstr "Chưa kết nối"
+
+msgid "Not granted"
+msgstr "Chưa đồng ý"
+
+msgid "Not measured"
+msgstr "Chưa đo"
+
+msgid "Not paired"
+msgstr "Chưa ghép nối"
+
+msgid "Not participating"
+msgstr "Chưa tham gia"
+
+msgid "Not registered yet"
+msgstr "Chưa đăng ký"
+
+msgid "Object Cache (Redis/Memcached)"
+msgstr "Bộ nhớ đệm đối tượng (Redis/Memcached)"
+
+msgid "Off"
+msgstr "Tắt"
+
+msgid "Offline"
+msgstr "Ngoại tuyến"
+
+msgid "On"
+msgstr "Bật"
+
+msgid "One-time pairing code"
+msgstr "Mã ghép nối dùng một lần"
+
+msgid "Online"
+msgstr "Trực tuyến"
+
+msgid "Only opted-in participants can appear here. Locations are grouped by broad region after privacy checks."
+msgstr "Chỉ các website chủ động tham gia mới xuất hiện tại đây. Vị trí được gộp theo khu vực rộng sau khi kiểm tra quyền riêng tư."
+
+msgid "Only prefetch when user has not enabled data saver mode"
+msgstr "Chỉ tải trước khi người dùng không bật chế độ tiết kiệm dữ liệu"
+
+msgid "Only public images and WOFF2 fonts can be shared."
+msgstr "Chỉ có thể chia sẻ ảnh công khai và phông chữ WOFF2."
+
+msgid "Only the selected public image or WOFF2 font file is shared. Its public HTTPS uploads URL may serve as a peer source for Edge cache fills. JavaScript, CSS, page content, customer data, and visitor devices are not shared by this control. You can select an original image, one generated responsive size, or an uploaded WOFF2 font."
+msgstr "Chỉ tệp ảnh công khai hoặc phông WOFF2 được chọn mới được chia sẻ. URL HTTPS công khai trong uploads có thể làm nguồn ngang hàng để lấp đầy cache Edge. JavaScript, CSS, nội dung trang, dữ liệu khách hàng và thiết bị người xem không bị chia sẻ."
+
+msgid "Open full AloNet client"
+msgstr "Mở ứng dụng AloNet đầy đủ"
+
+msgid "Opt-in required"
+msgstr "Cần được quản trị viên chủ động bật"
+
+msgid "Opted in"
+msgstr "Đã chủ động bật"
+
+msgid "Optimization score"
+msgstr "Điểm tối ưu"
+
+msgid "Optimize Tables"
+msgstr "Tối ưu bảng dữ liệu"
+
+msgid "Optimize embedded content (videos, maps, social posts)"
+msgstr "Tối ưu nội dung nhúng (video, bản đồ, bài đăng mạng xã hội)"
+
+msgid "Optimizer Dashboard"
+msgstr "Bảng Điều Khiển Tối Ưu"
+
+msgid "Optional"
+msgstr "Tùy chọn"
+
+msgid "Optional Managed CDN"
+msgstr "CDN được quản lý (tùy chọn)"
+
+msgid "Optional read-only connection for this site. Choose a matching verified-owner property. URL Inspection describes Google’s indexed version; it cannot force indexing or promise a ranking change. Local optimization continues if Google or Edge is unavailable."
+msgstr "Kết nối chỉ đọc tùy chọn cho trang này. Chọn thuộc tính có quyền chủ sở hữu đã xác minh. Kiểm tra URL mô tả bản Google đã lập chỉ mục; không ép buộc lập chỉ mục hay cam kết thứ hạng. Tối ưu cục bộ vẫn chạy nếu Google hoặc Edge gián đoạn."
+
+msgid "Optional read-only reporting. Google’s OAuth scope can authorize writes, but VN Speed exposes only fixed report queries. Campaigns, bids, budgets, targeting and spend are never changed. AI drafts receive only opted-in aggregate performance metrics; customer and campaign identifiers, campaign names and raw reports are excluded. Data is not sent to community telemetry."
+msgstr "Báo cáo chỉ đọc tùy chọn. VN Speed chỉ mở các truy vấn báo cáo cố định, không bao giờ thay đổi chiến dịch, giá thầu, ngân sách hay chi tiêu. Bản nháp AI chỉ nhận chỉ số hiệu suất tổng hợp khi bạn đồng ý."
+
+msgid "Optional, privacy-conscious sharing of public static assets."
+msgstr "Chia sẻ tài nguyên tĩnh công khai theo lựa chọn, có chú trọng quyền riêng tư."
+
+msgid "Origin %d ms / Cached %d ms"
+msgstr "Origin %d ms / Đã cache %d ms"
+
+msgid "Origin (Uncached)"
+msgstr "Origin (Chưa cache)"
+
+msgid "Origin did not return a recognized X-VNSPO-Cache header."
+msgstr "Origin không trả header X-VNSPO-Cache đã nhận diện."
+
+msgid "Overview"
+msgstr "Tổng quan"
+
+msgid "PHP Page Cache"
+msgstr "PHP Page Cache"
+
+msgid "PHP/DB Requests Avoided:"
+msgstr "Lượt tránh xử lý PHP/DB:"
+
+msgid "Page Cache disabled"
+msgstr "Chưa bật Page Cache"
+
+msgid "Page Cache is currently off — enable Page Cache to serve static HTML directly."
+msgstr "Page Cache đang tắt — hãy bật Page Cache để phục vụ HTML tĩnh trực tiếp."
+
+msgid "Page cache, asset optimization, lazy load, database cleanup, and safe presets remain available without any external service."
+msgstr "Bộ nhớ đệm trang, tối ưu tài nguyên, tải trì hoãn, dọn dẹp cơ sở dữ liệu và các cấu hình an toàn vẫn hoạt động mà không cần dịch vụ bên ngoài."
+
+msgid "Pair this WordPress site with its dedicated Cloudflare credential. The one-time pairing code is issued by an authorized VN-Nexus Edge operator."
+msgstr "Ghép nối trang WordPress này với thông tin xác thực Cloudflare riêng. Mã ghép nối một lần được cấp bởi quản trị viên VN-Nexus Edge."
+
+msgid "Pair this site with Cloudflare Edge before changing community sharing consent."
+msgstr "Hãy ghép nối trang này với Cloudflare Edge trước khi đổi lựa chọn chia sẻ cộng đồng."
+
+msgid "Pair this site with Cloudflare Edge before sharing assets."
+msgstr "Hãy ghép nối trang này với Cloudflare Edge trước khi chia sẻ tài nguyên."
+
+msgid "Pair this site with Edge before connecting Google Ads."
+msgstr "Hãy ghép nối trang này với Edge trước khi kết nối Google Ads."
+
+msgid "Pair this site with Edge before connecting Search Console."
+msgstr "Hãy ghép nối trang này với Edge trước khi kết nối Search Console."
+
+msgid "Pair with Cloudflare Edge"
+msgstr "Ghép nối với Cloudflare Edge"
+
+msgid "Paired"
+msgstr "Đã ghép nối"
+
+msgid "Pairing failed. Check that the code is valid, unused, and not expired."
+msgstr "Ghép nối thất bại. Kiểm tra xem mã có hợp lệ, chưa sử dụng và còn hạn không."
+
+msgid "Pairing was not sent because this server cannot encrypt the site credential. Enable PHP OpenSSL and configure WordPress authentication salts."
+msgstr "Không gửi yêu cầu ghép nối vì máy chủ chưa mã hóa được thông tin xác thực. Hãy bật PHP OpenSSL và cấu hình WordPress salts."
+
+msgid "Participation on"
+msgstr "Đang tham gia"
+
+msgid "Peer delivery: %s"
+msgstr "Phân phối qua node: %s"
+
+msgid "Performance"
+msgstr "Hiệu suất"
+
+msgid "Period"
+msgstr "Kỳ báo cáo"
+
+msgid "Permissions-Policy"
+msgstr "Permissions-Policy"
+
+msgid "Personalized cookie bypasses cache; probe below sends no cookies."
+msgstr "Cookie cá nhân hóa sẽ bypass cache; kiểm tra dưới đây không gửi cookie."
+
+msgid "Plans"
+msgstr "Các gói dịch vụ"
+
+msgid "Plugin activated"
+msgstr "Đã kích hoạt plugin"
+
+msgid "Post Revisions"
+msgstr "Bản sửa đổi bài viết"
+
+msgid "Pre-establish TCP/TLS connections to third-party origins"
+msgstr "Thiết lập sẵn kết nối TCP/TLS tới tên miền bên thứ ba"
+
+msgid "Pre-resolve DNS for external domains to speed up connections"
+msgstr "Phân giải trước DNS cho tên miền ngoài để tăng tốc kết nối"
+
+msgid "Preconnect Hints"
+msgstr "Gợi ý Preconnect"
+
+msgid "Predict likely next pages and prepare navigation without exposing infrastructure details"
+msgstr "Dự đoán trang tiếp theo và chuẩn bị điều hướng mà không làm lộ thông tin hạ tầng"
+
+msgid "Prefetch links currently in or near the viewport"
+msgstr "Tải trước các liên kết đang nằm trong hoặc gần vùng nhìn thấy"
+
+msgid "Prefetch next page when user hovers a link for zero-latency navigation"
+msgstr "Tải trước trang tiếp theo khi người dùng di chuột qua liên kết"
+
+msgid "Prefetch pages based on hover intent, viewport visibility, and data-saver mode"
+msgstr "Tải trước trang theo ý định di chuột, vùng nhìn thấy và chế độ tiết kiệm dữ liệu"
+
+msgid "Preload Queue"
+msgstr "Hàng đợi tải trước"
+
+msgid "Preload the LCP (largest contentful paint) image URL for faster LCP"
+msgstr "Tải trước URL ảnh LCP để cải thiện tốc độ hiển thị nội dung lớn nhất"
+
+msgid "Prepare copy drafts for review"
+msgstr "Chuẩn bị bản nháp nội dung để xem xét"
+
+msgid "Prerender Next Page"
+msgstr "Kết xuất trước trang tiếp theo"
+
+msgid "Prevent MIME-type sniffing (nosniff)"
+msgstr "Ngăn dò kiểu MIME (nosniff)"
+
+msgid "Prevent others from embedding your site (oEmbed)"
+msgstr "Ngăn trang khác nhúng nội dung của bạn (oEmbed)"
+
+msgid "Preview"
+msgstr "Xem trước"
+
+msgid "Preview on site"
+msgstr "Xem trước trên trang"
+
+msgid "Preview only. No settings have been saved."
+msgstr "Chỉ xem trước. Chưa lưu thay đổi nào."
+
+msgid "Primary navigation"
+msgstr "Điều hướng chính"
+
+msgid "Privacy by design"
+msgstr "Quyền riêng tư theo thiết kế"
+
+msgid "Pro"
+msgstr "Pro"
+
+msgid "Pro Edge HTML Cache & Smart Delay JS active"
+msgstr "Pro Edge HTML Cache & Smart Delay JS đang bật"
+
+msgid "Pro add-on: %s"
+msgstr "Tiện ích Pro: %s"
+
+msgid "Proposal"
+msgstr "Đề xuất"
+
+msgid "Protected (Cart, Checkout, Account)"
+msgstr "Đã bảo vệ (Giỏ hàng, Thanh toán, Tài khoản)"
+
+msgid "Purge All Page Cache"
+msgstr "Xóa Toàn Bộ Page Cache"
+
+msgid "Purge Cloudflare Edge Cache"
+msgstr "Xóa Cloudflare Edge Cache"
+
+msgid "Purge This Page Cache"
+msgstr "Xóa Cache Trang Này"
+
+msgid "Query string is not in the normalized tracking allowlist."
+msgstr "Query không thuộc nhóm tracking được phép chuẩn hóa."
+
+msgid "Quick Actions"
+msgstr "Thao tác nhanh"
+
+msgid "RSS Feeds are disabled on this site."
+msgstr "Nguồn cấp RSS đã bị tắt trên trang này."
+
+msgid "Rate"
+msgstr "Đánh giá"
+
+msgid "Re-order and group CSS/JS by dependency for optimal loading sequence"
+msgstr "Sắp xếp và nhóm CSS/JS theo phụ thuộc để tối ưu thứ tự tải"
+
+msgid "Read X-VNSPO-Cache from anonymous HEAD response."
+msgstr "Đã đọc X-VNSPO-Cache từ phản hồi HEAD ẩn danh."
+
+msgid "Ready (No-cache rules active)"
+msgstr "Sẵn sàng (Quy tắc không cache đang bật)"
+
+msgid "Real Homepage Speed (TTFB)"
+msgstr "Tốc độ trang chủ thực tế (TTFB)"
+
+msgid "Real Site Speed (Multi-Page TTFB)"
+msgstr "Tốc độ website thực tế (Đo nhiều trang)"
+
+msgid "Recent Activity"
+msgstr "Hoạt động gần đây"
+
+msgid "Recommended Setup"
+msgstr "Tối ưu khuyến nghị"
+
+msgid "Recommended safe optimizations enabled"
+msgstr "Đã bật các tối ưu an toàn khuyến nghị"
+
+msgid "Recommended setup applied"
+msgstr "Đã áp dụng cấu hình khuyến nghị"
+
+msgid "Reload preview"
+msgstr "Tải lại bản xem trước"
+
+msgid "Remove Gutenberg block library CSS if using Page Builder"
+msgstr "Gỡ bỏ CSS thư viện block Gutenberg nếu đang dùng Page Builder"
+
+msgid "Remove Shortlink, RSD, WLW manifest, and Windows Live Writer tags"
+msgstr "Xóa các thẻ Shortlink, RSD, WLW manifest và Windows Live Writer"
+
+msgid "Remove Unused CSS (RUCSS)"
+msgstr "Loại bỏ CSS thừa (RUCSS)"
+
+msgid "Remove auto-drafts periodically"
+msgstr "Xóa bản nháp tự động định kỳ"
+
+msgid "Remove dashicons.min.css from frontend"
+msgstr "Gỡ bỏ dashicons.min.css khỏi trang khách"
+
+msgid "Remove legacy jQuery migration script"
+msgstr "Gỡ bỏ script jQuery Migrate cũ"
+
+msgid "Remove server signature from HTTP headers"
+msgstr "Ẩn thông tin chữ ký máy chủ khỏi HTTP headers"
+
+msgid "Remove unused CSS rules from stylesheets to reduce file size"
+msgstr "Loại bỏ quy tắc CSS không dùng khỏi stylesheet để giảm dung lượng"
+
+msgid "Remove whitespace and HTML comments from page output"
+msgstr "Xóa khoảng trắng và chú thích HTML khỏi đầu ra trang"
+
+msgid "Remove wp-emoji.js from frontend to save bandwidth"
+msgstr "Gỡ bỏ wp-emoji.js khỏi trang khách để tiết kiệm băng thông"
+
+msgid "Replace Google Maps with clickable preview"
+msgstr "Thay Google Maps bằng ảnh xem trước bấm để tải"
+
+msgid "Replace iframes with clickable preview thumbnail (privacy-enhanced)"
+msgstr "Thay iframe bằng ảnh thu nhỏ bấm để tải (tăng quyền riêng tư)"
+
+msgid "Review drafts"
+msgstr "Xem bản nháp"
+
+msgid "Review manually; no plugin settings are changed."
+msgstr "Hãy tự kiểm tra; cài đặt của các plugin sẽ không bị thay đổi."
+
+msgid "Review sharing settings"
+msgstr "Xem cài đặt chia sẻ"
+
+msgid "Review the plugins listed below for overlapping features. VNSPO only yields page-cache ownership when a supported page-cache plugin is active; it does not deactivate or delete other plugins."
+msgstr "Kiểm tra các plugin bên dưới để tìm chức năng trùng lặp. VNSPO chỉ nhường quyền quản lý bộ nhớ đệm trang khi có plugin cache tương thích đang hoạt động; plugin không tự tắt hoặc xóa plugin khác."
+
+msgid "Revoke and disconnect this site"
+msgstr "Thu hồi và ngắt kết nối trang này"
+
+msgid "Runs on this hosting"
+msgstr "Chạy trên hosting này"
+
+msgid "SEO"
+msgstr "SEO"
+
+msgid "Safe 100%"
+msgstr "An toàn 100%"
+
+msgid "Safety Shield"
+msgstr "Lá chắn an toàn"
+
+msgid "Save community sharing choice"
+msgstr "Lưu lựa chọn chia sẻ cộng đồng"
+
+msgid "Saved"
+msgstr "Đã lưu"
+
+msgid "Script & CSS Manager"
+msgstr "Quản Lý Scripts & CSS"
+
+msgid "Search Console did not confirm this operation. Refresh its status and retry."
+msgstr "Search Console chưa xác nhận thao tác này. Hãy làm mới trạng thái và thử lại."
+
+msgid "Search Console is not configured on Edge yet."
+msgstr "Search Console chưa được cấu hình trên Edge."
+
+msgid "Search Console is unavailable. Local optimization continues."
+msgstr "Search Console hiện không khả dụng. Tối ưu cục bộ vẫn tiếp tục."
+
+msgid "Secure credential storage is unavailable on this server. Request a new pairing code after resolving the server configuration."
+msgstr "Lưu trữ xác thực an toàn chưa khả dụng trên máy chủ này. Hãy cấp lại mã ghép nối sau khi khắc phục cấu hình."
+
+msgid "Secure credential storage is unavailable. Enable PHP OpenSSL and configure WordPress authentication salts before pairing."
+msgstr "Lưu trữ xác thực an toàn chưa khả dụng. Hãy bật PHP OpenSSL và cấu hình WordPress salts trước khi ghép nối."
+
+msgid "Security"
+msgstr "Bảo mật"
+
+msgid "Security & Headers"
+msgstr "Bảo mật & HTTP Headers"
+
+msgid "Select public media to share"
+msgstr "Chọn tệp media công khai để chia sẻ"
+
+msgid "Self-host remote assets (fonts, icons) locally to eliminate external requests"
+msgstr "Tự lưu trữ tài nguyên từ xa (phông chữ, biểu tượng) tại máy chủ để loại bỏ yêu cầu ngoài"
+
+msgid "Send cache-friendly headers for static HTML and edge accelerators"
+msgstr "Gửi tiêu đề thân thiện với cache cho HTML tĩnh và máy chủ tăng tốc Edge"
+
+msgid "Separately allow VN-Nexus AI to analyze the plugin version, enabled optimization features, coarse performance metrics, and one-way theme/plugin fingerprints to return recommendations."
+msgstr "Cho phép riêng VN-Nexus AI phân tích phiên bản plugin, các tính năng tối ưu đang bật, chỉ số hiệu suất tổng quát và dấu vân tay một chiều của theme/plugin để trả về đề xuất."
+
+msgid "Serve cached content immediately while fetching updates in background"
+msgstr "Phục vụ nội dung đã cache ngay lập tức trong khi cập nhật ngầm"
+
+msgid "Set Cache-Control and Expires headers via .htaccess for static assets"
+msgstr "Thiết lập tiêu đề Cache-Control và Expires qua .htaccess cho tài nguyên tĩnh"
+
+msgid "Setting updated"
+msgstr "Đã cập nhật cài đặt"
+
+msgid "Settings saved"
+msgstr "Đã lưu cài đặt"
+
+msgid "Shared assets on this site"
+msgstr "Tài nguyên đang chia sẻ trên trang này"
+
+msgid "Sharing is off until an administrator opts in."
+msgstr "Chia sẻ đang tắt cho đến khi quản trị viên chủ động bật."
+
+msgid "Shop"
+msgstr "Cửa hàng"
+
+msgid "Simultaneous preload requests (default: 3)"
+msgstr "Số yêu cầu tải trước đồng thời (mặc định: 3)"
+
+msgid "Smart Embeds"
+msgstr "Nhúng thông minh"
+
+msgid "Smart Eyes"
+msgstr "Smart Eyes"
+
+msgid "Smart Fonts (Local Google Fonts)"
+msgstr "Smart Fonts (Google Fonts cục bộ)"
+
+msgid "Smart Head Cleanup"
+msgstr "Dọn dẹp thẻ Head thông minh"
+
+msgid "Smart Image CDN"
+msgstr "Smart Image CDN"
+
+msgid "Smart Maps (Click-to-Load)"
+msgstr "Smart Maps (Bấm để tải)"
+
+msgid "Smart Prefetch"
+msgstr "Tải trước thông minh"
+
+msgid "Smart WooCommerce"
+msgstr "Tối ưu WooCommerce thông minh"
+
+msgid "Spam Comments"
+msgstr "Bình luận spam"
+
+msgid "Speakable Schema"
+msgstr "Speakable Schema"
+
+msgid "Special handling for WooCommerce asset loading order"
+msgstr "Xử lý đặc biệt thứ tự tải tài nguyên cho WooCommerce"
+
+msgid "Speculation Rules API"
+msgstr "Speculation Rules API"
+
+msgid "Speed Improvement"
+msgstr "Mức cải thiện"
+
+msgid "Stale-While-Revalidate"
+msgstr "Stale-While-Revalidate"
+
+msgid "Static Page Cache"
+msgstr "Bộ nhớ đệm trang tĩnh"
+
+msgid "Status / action"
+msgstr "Trạng thái / thao tác"
+
+msgid "Support"
+msgstr "Hỗ trợ"
+
+msgid "TTFB benchmark measured"
+msgstr "Đã đo tốc độ TTFB"
+
+msgid "TTFB:"
+msgstr "TTFB:"
+
+msgid "Telemetry consent"
+msgstr "Đồng ý gửi dữ liệu đo lường"
+
+msgid "The Google Ads report budget is exhausted. Retry later."
+msgstr "Hạn mức báo cáo Google Ads đã hết. Hãy thử lại sau."
+
+msgid "The code expires after a short time and can be used once. It is sent directly from this server to Cloudflare over HTTPS."
+msgstr "Mã hết hạn sau thời gian ngắn và chỉ dùng một lần, được gửi trực tiếp từ máy chủ này tới Cloudflare qua HTTPS."
+
+msgid "The inspection budget is exhausted. Use cached results and retry later."
+msgstr "Hạn mức kiểm tra URL đã hết. Hãy xem kết quả đã lưu và thử lại sau."
+
+msgid "The map does not expose IP addresses, domains, or exact coordinates."
+msgstr "Bản đồ không hiển thị địa chỉ IP, tên miền hoặc tọa độ chính xác."
+
+msgid "The pairing code is invalid."
+msgstr "Mã ghép nối không hợp lệ."
+
+msgid "The selected asset could not be read or hashed."
+msgstr "Không thể đọc hoặc tạo mã băm (hash) cho tài nguyên đã chọn."
+
+msgid "The selected asset was not shared. Check the consent, file type, and Edge connection."
+msgstr "Tài nguyên đã chọn chưa được chia sẻ. Hãy kiểm tra sự đồng ý, loại tệp và kết nối Edge."
+
+msgid "The selected file must be a readable file inside wp-content."
+msgstr "Tệp được chọn phải là tệp đọc được nằm bên trong wp-content."
+
+msgid "The selected file must be between 1 byte and 5 MiB."
+msgstr "Tệp được chọn phải có kích thước từ 1 byte đến 5 MiB."
+
+msgid "The selected public asset is verified and available through VN-Nexus Edge."
+msgstr "Tài nguyên công khai đã chọn đã được xác minh và sẵn sàng qua VN-Nexus Edge."
+
+msgid "The server did not respond after 3 attempts. Image rewriting was paused automatically to protect the site."
+msgstr "Máy chủ không phản hồi sau 3 lần thử. Tính năng viết lại ảnh đã tự động tạm dừng để bảo vệ website."
+
+msgid "The site credential could not be saved securely. Request a new pairing code after resolving the server storage issue."
+msgstr "Không thể lưu thông tin xác thực trang một cách an toàn. Hãy cấp mã ghép nối mới sau khi xử lý lỗi lưu trữ máy chủ."
+
+msgid "The site credential was revoked in Cloudflare and removed locally."
+msgstr "Thông tin xác thực đã bị thu hồi trên Cloudflare và xóa khỏi máy chủ cục bộ."
+
+msgid "This Edge credential is bound to a different site origin. Ask the Edge operator to review the site binding."
+msgstr "Thông tin xác thực Edge này đang gắn với tên miền khác. Hãy liên hệ quản trị viên Edge để kiểm tra lại."
+
+msgid "This does not send page content, customer data, visitor identifiers, or raw plugin/theme names. AI processing is off until this box is selected; disabling it also clears cached remote recommendations."
+msgstr "Không gửi nội dung trang, dữ liệu khách hàng, mã định danh người xem hay tên thô của theme/plugin. Xử lý AI chỉ bật khi tích chọn ô này; tắt đi sẽ xóa các đề xuất từ xa đã lưu."
+
+msgid "This indicates a local credential exists; it does not claim the Worker is currently reachable."
+msgstr "Trạng thái này chỉ báo đã có thông tin xác thực cục bộ, không khẳng định Worker đang kết nối được."
+
+msgid "This site is not paired with Cloudflare Edge."
+msgstr "Trang này chưa được ghép nối với Cloudflare Edge."
+
+msgid "This site is paired with Cloudflare Edge. The credential is stored server-side."
+msgstr "Trang này đã ghép nối với Cloudflare Edge. Thông tin xác thực được lưu ở phía máy chủ."
+
+msgid "This workspace changed during unlink. Reload and retry from AloNet."
+msgstr "Không gian làm việc đã thay đổi trong lúc hủy liên kết. Tải lại và thử lại từ AloNet."
+
+msgid "Tools"
+msgstr "Công cụ"
+
+msgid "Tools & SEO"
+msgstr "Công cụ & SEO"
+
+msgid "Track and log 404 errors for analysis"
+msgstr "Theo dõi và ghi nhật ký lỗi 404 để phân tích"
+
+msgid "Tracking query was stripped from probe; status reflects canonical URL."
+msgstr "Query tracking được loại khỏi kiểm tra; trạng thái là của URL chuẩn hóa."
+
+msgid "Transients"
+msgstr "Transients"
+
+msgid "Trashed Comments"
+msgstr "Bình luận trong thùng rác"
+
+msgid "Trashed Posts"
+msgstr "Bài viết trong thùng rác"
+
+msgid "URL Inspection"
+msgstr "Kiểm tra URL"
+
+msgid "URLs to preload per batch (default: 10)"
+msgstr "Số URL tải trước mỗi lô (mặc định: 10)"
+
+msgid "Unauthorized"
+msgstr "Không có quyền thực hiện"
+
+msgid "Uncached Origin TTFB exceeds 600 ms — enable Preload Queue so first-time visitors hit warm cache."
+msgstr "TTFB Origin chưa cache vượt 600 ms — hãy bật Hàng đợi tải trước (Preload Queue) để khách đầu tiên vẫn trúng cache."
+
+msgid "Unlink this AloNet workspace"
+msgstr "Hủy liên kết không gian làm việc AloNet này"
+
+msgid "Unload WooCommerce scripts and styles on non-shop pages"
+msgstr "Gỡ script và style của WooCommerce khỏi các trang không phải cửa hàng"
+
+msgid "Use CSS content-visibility:auto to skip rendering off-screen elements"
+msgstr "Dùng CSS content-visibility:auto để bỏ qua kết xuất phần tử ngoài màn hình"
+
+msgid "Use native lazy loading with IntersectionObserver fallback for older browsers"
+msgstr "Dùng tải lười tự nhiên kèm IntersectionObserver dự phòng cho trình duyệt cũ"
+
+msgid "Use property"
+msgstr "Dùng thuộc tính"
+
+msgid "User avatar"
+msgstr "Ảnh đại diện người dùng"
+
+msgid "VN Speed Optimizer"
+msgstr "VN Speed Optimizer"
+
+msgid "VN Speed Optimizer Settings"
+msgstr "Cài đặt VN Speed Optimizer"
+
+msgid "VN Speed Optimizer optimizes website delivery and caching. By default, it does not collect or share any personal visitor data."
+msgstr "VN Speed Optimizer tối ưu truyền tải và bộ nhớ đệm website. Mặc định plugin không thu thập hay chia sẻ dữ liệu cá nhân của khách truy cập."
+
+msgid "VN Speed Optimizer works locally without a paid license. Connecting VN-Nexus only enables managed policy sync, support diagnostics, and edge-assisted services when the site owner opts in."
+msgstr "VN Speed Optimizer hoạt động cục bộ mà không cần giấy phép trả phí. Kết nối VN-Nexus chỉ bật đồng bộ chính sách được quản lý, chẩn đoán hỗ trợ và các dịch vụ Edge khi chủ website chủ động đồng ý."
+
+msgid "VN Speed Optimizer — Consent for anonymous data sharing"
+msgstr "VN Speed Optimizer — Chia sẻ đo lường ẩn danh để tối ưu chính xác hơn"
+
+msgid "VN Speed Optimizer — Edge network paused"
+msgstr "VN Speed Optimizer — Mạng Edge đã tạm dừng"
+
+msgid "VN Speed Optimizer — Edge-powered performance"
+msgstr "VN Speed Optimizer — Hiệu suất tăng cường từ Edge"
+
+msgid "VN Speed Optimizer: Autoptimize detected. Disable one of the plugins to avoid conflicts."
+msgstr "VN Speed Optimizer: Phát hiện Autoptimize đang bật. Hãy tắt một trong hai plugin để tránh xung đột."
+
+msgid "VN Speed Optimizer: overlapping optimization plugins"
+msgstr "VN Speed Optimizer: plugin tối ưu có chức năng trùng lặp"
+
+msgid "VN-Nexus Edge"
+msgstr "Edge VN-Nexus"
+
+msgid "VN-Nexus Edge Network"
+msgstr "Mạng lưới VN-Nexus Edge"
+
+msgid "VN-Nexus Edge is a managed acceleration layer. This WordPress.org build does not require customers to enter Cloudflare account credentials, API tokens, R2 keys, KV IDs, or zone settings."
+msgstr "VN-Nexus Edge là lớp tăng tốc được quản lý. Bản phân phối trên WordPress.org không yêu cầu khách hàng nhập thông tin tài khoản Cloudflare, API token, khóa R2, KV ID hoặc cài đặt zone."
+
+msgid "Varnish Auto-Purge"
+msgstr "Tự động xóa Varnish"
+
+msgid "Verified property"
+msgstr "Thuộc tính đã xác minh"
+
+msgid "Verifies header from an anonymous request; never guesses from PHP cache."
+msgstr "Xác minh header từ request ẩn danh; không suy đoán từ cache PHP."
+
+msgid "Verify and share selected file"
+msgstr "Xác minh và chia sẻ tệp đã chọn"
+
+msgid "Vietnamese"
+msgstr "Tiếng Việt"
+
+msgid "Viewport Images Priority (VPI)"
+msgstr "Ưu tiên ảnh trong vùng nhìn thấy (VPI)"
+
+msgid "Viewport Prefetch"
+msgstr "Tải trước theo vùng nhìn thấy"
+
+msgid "Visitor devices never participate in the network."
+msgstr "Thiết bị của khách truy cập không tham gia mạng."
+
+msgid "Voice search optimization markup"
+msgstr "Đánh dấu tối ưu tìm kiếm bằng giọng nói"
+
+msgid "Wait this many ms after hover before prefetching (default: 200)"
+msgstr "Chờ số mili-giây này sau khi di chuột trước khi tải trước (mặc định: 200)"
+
+msgid "Waiting for Edge node distribution data."
+msgstr "Đang chờ dữ liệu phân bố node từ Edge."
+
+msgid "Waiting for Smart Eyes RUM"
+msgstr "Đang chờ dữ liệu Smart Eyes RUM"
+
+msgid "Waiting for traffic"
+msgstr "Đang chờ lưu lượng"
+
+msgid "Warm important pages gradually so repeat visitors hit hot cache sooner"
+msgstr "Làm nóng dần các trang quan trọng để khách quay lại trúng cache nhanh hơn"
+
+msgid "Warm up page cache by crawling your XML sitemap automatically"
+msgstr "Tự động làm nóng bộ nhớ đệm trang bằng cách quét XML sitemap"
+
+msgid "Warmup Cache Now"
+msgstr "Làm Ấm Cache Ngay (Warmup)"
+
+msgid "WebP Fallback"
+msgstr "Dự phòng WebP"
+
+msgid "Website service status"
+msgstr "Trạng thái dịch vụ website"
+
+msgid "When anonymous telemetry or Community Acceleration is enabled with administrator consent, only public static assets (CSS, JS, images, fonts) and aggregate performance metrics are processed. No personally identifiable information (PII) is collected or stored."
+msgstr "Khi bật telemetry ẩn danh hoặc Tăng tốc cộng đồng với sự đồng ý của quản trị viên, chỉ tệp tĩnh công khai (CSS, JS, ảnh, phông chữ) và chỉ số hiệu suất tổng hợp được xử lý. Không thu thập hay lưu trữ dữ liệu định danh cá nhân (PII)."
+
+msgid "WooCommerce Optimization"
+msgstr "Tối ưu WooCommerce"
+
+msgid "WooCommerce Safe Bypass:"
+msgstr "Bảo vệ giỏ hàng WooCommerce:"
+
+msgid "Working..."
+msgstr "Đang xử lý..."
+
+msgid "World map with %d active community nodes"
+msgstr "Bản đồ thế giới với %d nút cộng đồng đang hoạt động"
+
+msgid "World map with no live node locations reported yet"
+msgstr "Bản đồ thế giới, chưa có vị trí node hoạt động được báo cáo"
+
+msgid "X-Content-Type-Options"
+msgstr "X-Content-Type-Options"
+
+msgid "You are not allowed to manage Edge pairing."
+msgstr "Bạn không có quyền quản lý ghép nối Edge."
+
+msgid "You are not allowed to manage this workspace."
+msgstr "Bạn không có quyền quản lý không gian làm việc này."
+
+msgid "You do not have permission to access this page."
+msgstr "Bạn không có quyền truy cập trang này."
+
+msgid "YouTube Lazy Load"
+msgstr "Tải lười YouTube"
+
+msgid "Your community sharing choice was confirmed by Cloudflare Edge."
+msgstr "Lựa chọn chia sẻ cộng đồng của bạn đã được Cloudflare Edge xác nhận."
+
+msgid "Zero-PHP (.htaccess)"
+msgstr "Zero-PHP (.htaccess)"
+
+msgid "Zero-PHP Hit Rate:"
+msgstr "Tỷ lệ Zero-PHP Hit:"
+
+msgid "original"
+msgstr "bản gốc"
+
+msgid "pages"
+msgstr "trang"
+
+msgid "temporary preview"
+msgstr "bản xem trước tạm thời"
+
+
+msgid "VN Speed Optimizer — Help optimize your site faster & unlock Smart Sync"
+msgstr "VN Speed Optimizer — Hỗ trợ tối ưu website nhanh hơn & mở khóa Smart Sync"
+
+msgid "Sharing anonymous optimization & cache metrics helps us fine-tune your site faster, unlocks automatic Conflict-Safe JS/CSS Exclusion Rules, and activates the Live Global Edge Map. Zero domains, URLs, page content, or customer data are ever sent."
+msgstr "Chia sẻ dữ liệu đo lường ẩn danh về tối ưu và bộ nhớ đệm giúp chúng tôi tinh chỉnh website của bạn chính xác hơn, tự động cập nhật bộ quy tắc loại trừ JS/CSS chống xung đột và kích hoạt Bản đồ Edge Toàn cầu trực tiếp. Không bao giờ gửi tên miền, URL, nội dung trang hoặc dữ liệu khách hàng."
+
+msgid "Agree & Unlock Benefits"
+msgstr "Đồng ý & Mở khóa lợi ích"
+
+msgid "Community Acceleration & Smart Sync"
+msgstr "Tăng tốc Cộng đồng & Đồng bộ Thông minh"
+
+msgid "Unlock 3 free benefits: (1) Live Global Edge PoP Map, (2) Auto-updated Conflict-Safe JS/CSS Rules, and (3) 1st-Run Deep AI Audit (300 AI Credits). Zero PII, URLs, or customer data are ever collected."
+msgstr "Mở khóa 3 quyền lợi miễn phí: (1) Bản đồ Edge PoP toàn cầu trực tiếp, (2) Tự động cập nhật quy tắc JS/CSS chống xung đột, và (3) Quét AI chuyên sâu lần đầu (300 AI Credits). Tuyệt đối không thu thập PII, URL hay dữ liệu khách hàng."
+
+msgid "VN-Nexus Global Edge: Standby"
+msgstr "VN-Nexus Global Edge: Chế độ chờ"
+
+msgid "Local edge-ready headers and preload settings are managed here. Global Edge Acceleration activates automatically with Pro."
+msgstr "Các tiêu đề hỗ trợ Edge và thiết lập tải trước cục bộ được quản lý tại đây. Tăng tốc Edge toàn cầu sẽ tự động kích hoạt với bản Pro."
+
+msgid "OTA Exclusion Policy:"
+msgstr "Chính sách loại trừ OTA:"
+
+msgid "Default local rules"
+msgstr "Quy tắc cục bộ mặc định"
+
+msgid "Sync Rules Now"
+msgstr "Đồng bộ quy tắc ngay"
+
+msgid "Local optimization settings:"
+msgstr "Thiết lập tối ưu cục bộ:"
+
+msgid "Enabled by settings"
+msgstr "Đã bật theo cấu hình"
+
+msgid "Disabled by settings"
+msgstr "Đã tắt theo cấu hình"
+
+msgid "These WordPress settings control local cache, preload, and navigation features. This screen does not verify runtime execution and does not disable local settings when remote health is unknown. Remote edge health will be shown separately after secure pairing and live health checks are available."
+msgstr "Các thiết lập WordPress này điều khiển bộ nhớ đệm cục bộ, tải trước và tính năng điều hướng. Màn hình này không kiểm tra trạng thái thực thi thời gian thực và không tắt thiết lập cục bộ khi chưa rõ tình trạng từ xa. Tình trạng Edge từ xa sẽ hiển thị riêng sau khi ghép nối an toàn và kiểm tra trực tiếp."
+
+msgid "High (>800KB)"
+msgstr "Cao (>800KB)"
+
+msgid "Moderate (>400KB)"
+msgstr "Trung bình (>400KB)"
+
+msgid "Healthy (<400KB)"
+msgstr "Tốt (<400KB)"
+
+msgid "Advanced Database"
+msgstr "Cơ sở dữ liệu nâng cao"
+
+msgid "Autoload:"
+msgstr "Tự nạp (Autoload):"
+
+msgid "Schedules, Background sweep"
+msgstr "Lịch trình, Dọn dẹp nền"
+
+msgid "Manual Cleanup & Health"
+msgstr "Dọn dẹp thủ công & Sức khỏe DB"
+
+msgid "Autoload Options Memory:"
+msgstr "Bộ nhớ Autoload Options:"
+
+msgid "Clean"
+msgstr "Dọn dẹp"
+
+msgid "Clean Everything"
+msgstr "Dọn sạch tất cả"
+
+msgid "Auto Cleanup Schedules"
+msgstr "Lịch dọn dẹp tự động"
+
+msgid "Schedule automatic database cleanup to keep your site lean without manual intervention."
+msgstr "Lên lịch dọn dẹp cơ sở dữ liệu tự động để giữ website gọn nhẹ mà không cần thao tác thủ công."
+
+msgid "Auto-clean Revisions"
+msgstr "Tự động dọn bản sửa đổi"
+
+msgid "Automatically delete old post revisions."
+msgstr "Tự động xóa các bản sửa đổi bài viết cũ."
+
+msgid "Auto-clean Auto-drafts"
+msgstr "Tự động dọn bản nháp tự động"
+
+msgid "Automatically delete abandoned auto-drafts."
+msgstr "Tự động xóa các bản nháp tự động bị bỏ quên."
+
+msgid "Auto-clean Trash (30+ days)"
+msgstr "Tự động dọn thùng rác (30+ ngày)"
+
+msgid "Automatically delete trashed posts older than 30 days."
+msgstr "Tự động xóa các bài viết trong thùng rác quá 30 ngày."
+
+msgid "Auto-clean Spam Comments"
+msgstr "Tự động dọn bình luận spam"
+
+msgid "Automatically delete comments marked as spam."
+msgstr "Tự động xóa các bình luận bị đánh dấu là spam."
+
+msgid "Auto-clean Expired Transients"
+msgstr "Tự động dọn Transients hết hạn"
+
+msgid "Automatically delete expired transient cache entries."
+msgstr "Tự động xóa các bộ nhớ đệm transient đã hết hạn."
+
+msgid "Cleanup Frequency"
+msgstr "Tần suất dọn dẹp"
+
+msgid "Daily"
+msgstr "Hàng ngày"
+
+msgid "Twice Daily"
+msgstr "Hai lần mỗi ngày"
+
+msgid "Weekly"
+msgstr "Hàng tuần"
+
+msgid "Monthly"
+msgstr "Hàng tháng"
+
+msgid "Fast /llms.txt (Agentic Ready)"
+msgstr "Tạo nhanh /llms.txt (Chuẩn AI Agent)"
+
+msgid "Serve a lightweight cached /llms.txt compliant with llmstxt.org without SEO-plugin timeouts"
+msgstr "Phục vụ /llms.txt siêu nhẹ có cache chuẩn llmstxt.org, không bị timeout như plugin SEO tạo động"

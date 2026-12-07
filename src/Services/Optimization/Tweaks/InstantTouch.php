@@ -34,7 +34,12 @@ class InstantTouch {
 	}
 
 	public function inject_script() {
-		// Check for Data Saver
+		if ( defined( 'VNSPO_INSTANT_PAGE_INJECTED' ) ) {
+			return;
+		}
+		// Mark that instant.page has been injected so Edge\InstantTouch skips.
+		// Tweaks\InstantTouch runs at priority 99; Edge\InstantTouch runs at 9999.
+		define( 'VNSPO_INSTANT_PAGE_INJECTED', true );
 		?>
 		<script id="vnspo-instant-touch">
 			(function() {

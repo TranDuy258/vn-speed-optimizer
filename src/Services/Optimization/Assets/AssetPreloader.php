@@ -26,6 +26,11 @@ class AssetPreloader
             return;
         }
 
+        // Frontend only
+        if ( \is_admin() ) {
+            return;
+        }
+
         \add_action('wp_head', array($this, 'dns_prefetch'), 1);
         \add_action('wp_head', array($this, 'preload_fonts'), 1);
         \add_action('wp_head', array($this, 'preload_lcp_image'), 1);
@@ -91,7 +96,7 @@ class AssetPreloader
         $options = \get_option('vnspo_options', array());
 
         // Manual override or Auto-detected
-        $lcp_url = $options['lcp_preload_url'] ?? '';
+        $lcp_url = $this->normalize_preload_url($options['lcp_preload_url'] ?? '');
 
         if (empty($lcp_url)) {
             return;
@@ -99,6 +104,39 @@ class AssetPreloader
 
         echo "\n<!-- VNSPO LCP Preload -->\n";
         echo '<link rel="preload" href="' . \esc_url($lcp_url) . '" as="image" fetchpriority="high" />' . "\n";
+    }
+
+    /**
+     * Normalize and validate preload URLs.
+     */
+    private function normalize_preload_url($url)
+    {
+        $url = trim((string) $url);
+        if ($url === '') {
+            return '';
+        }
+
+        if (strpos($url, '//') === 0) {
+            $url = \is_ssl() ? 'https:' . $url : 'http:' . $url;
+        } elseif (strpos($url, '/') === 0) {
+            $url = \home_url($url);
+        }
+
+        $parts = wp_parse_url($url);
+        if (empty($parts['scheme']) || empty($parts['host']) || ! in_array(strtolower($parts['scheme']), array('http', 'https'), true)) {
+            return '';
+        }
+
+        $host = strtolower($parts['host']);
+        if ($host === 'localhost' || $host === '0.0.0.0' || $host === '0.0.0.1' || ctype_digit($host)) {
+            return '';
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP) && ! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return '';
+        }
+
+        return \esc_url_raw($url);
     }
 
     /**
@@ -151,4 +189,3 @@ class AssetPreloader
 <?php
     }
 }
-

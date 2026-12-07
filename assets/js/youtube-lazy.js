@@ -1,27 +1,32 @@
 document.addEventListener('DOMContentLoaded', function () {
-    var lazyVideos = document.querySelectorAll('.vnspo-yt-lazy');
+	document.querySelectorAll('.vnspo-yt-lazy').forEach(function (container) {
+		var playButton = container.querySelector('.vnspo-yt-play');
 
-    lazyVideos.forEach(function (wrapper) {
-        var playBtn = wrapper.querySelector('.vnspo-yt-play');
+		function loadVideo() {
+			var videoId = container.getAttribute('data-vid');
+			if (!videoId || !/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) {
+				return;
+			}
 
-        function loadVideo() {
-            var vid = wrapper.getAttribute('data-vid');
-            var iframe = document.createElement('iframe');
+			var frame = document.createElement('iframe');
+			frame.setAttribute('src', 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(videoId) + '?autoplay=1&rel=0');
+			frame.setAttribute('title', 'YouTube video');
+			frame.setAttribute('frameborder', '0');
+			frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
+			frame.setAttribute('allowfullscreen', 'true');
+			frame.setAttribute('loading', 'lazy');
+			container.textContent = '';
+			container.appendChild(frame);
+			container.classList.add('loaded');
+		}
 
-            iframe.setAttribute('src', 'https://www.youtube.com/embed/' + vid + '?autoplay=1&rel=0');
-            iframe.setAttribute('frameborder', '0');
-            iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
-            iframe.setAttribute('allowfullscreen', 'true');
+		container.addEventListener('click', loadVideo);
 
-            wrapper.innerHTML = '';
-            wrapper.appendChild(iframe);
-            wrapper.classList.add('loaded');
-        }
-
-        wrapper.addEventListener('click', loadVideo);
-        if (playBtn) playBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            loadVideo();
-        });
-    });
+		if (playButton) {
+			playButton.addEventListener('click', function (event) {
+				event.stopPropagation();
+				loadVideo();
+			});
+		}
+	});
 });

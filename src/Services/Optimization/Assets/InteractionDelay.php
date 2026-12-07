@@ -11,7 +11,11 @@ class InteractionDelay
     {
         $options = \get_option('vnspo_options', array());
 
-        if (empty($options['enable_interaction_delay'])) {
+        if (empty($options['interaction_delay_v2']) && empty($options['enable_interaction_delay'])) {
+            return;
+        }
+
+        if ( \is_admin() ) {
             return;
         }
 
@@ -78,6 +82,48 @@ class InteractionDelay
 
         $html = $tags->get_updated_html();
 
+        // 1. Strip unused Google Fonts preconnect tags emitted directly by themes/builders regardless of attribute order
+        if (stripos($html, 'fonts.googleapis.com/css') === false) {
+            $html = preg_replace_callback('/<link\b[^>]*>\s*/i', function ($m) {
+                $tag = $m[0];
+                if (preg_match('/\brel=["\']?preconnect["\']?/i', $tag)
+                    && preg_match('/fonts\.(?:googleapis|gstatic)\.com/i', $tag)
+                ) {
+                    return '';
+                }
+                return $tag;
+            }, $html);
+        }
+
+        // 2. Auto-preload the first fetchpriority="high" LCP image in <head> when enabled and not already preloaded
+        $options = \get_option('vnspo_options', array());
+        if ((! empty($options['lcp_optimizer']) || ! empty($options['lcp_preload_url']))
+            && stripos($html, 'as="image"') === false
+            && stripos($html, "as='image'") === false
+            && preg_match('/<img[^>]+fetchpriority=["\']high["\'][^>]*>/i', $html, $img_match)
+            && preg_match('/\bsrc=["\'](https?:\/\/[^"\']+|\/\/[^"\']+)["\']/i', $img_match[0], $src_match)
+        ) {
+            $lcp_href = \esc_url($src_match[1]);
+            if ($lcp_href !== '') {
+                $preload_tag = '<link rel="preload" as="image" href="' . $lcp_href . '" fetchpriority="high">' . "\n";
+                $html = preg_replace('/<\/head>/i', $preload_tag . '</head>', $html, 1);
+            }
+        }
+
+        // Also delay inline tracker snippets (FB Pixel / GTM / PYS) so they don't inject external scripts before interaction
+        $html = preg_replace_callback(
+            '/<script(?![^>]*\bsrc=)(?![^>]*\btype=["\']?(?:application\/ld\+json|speculationrules|vnspo\/delay))([^>]*)>([\s\S]*?)<\/script>/i',
+            function ($m) {
+                $attrs = $m[1];
+                $body  = $m[2];
+                if (preg_match('/fbevents\.js|fbq\s*\(|googletagmanager\.com\/gtm\.js|pysPbidPrefetch|var\s+pysOptions\s*=/i', $body)) {
+                    return '<script type="vnspo/delay"' . $attrs . '>' . $body . '</script>';
+                }
+                return $m[0];
+            },
+            $html
+        );
+
         // Inject Loader
         return str_replace('</body>', $this->get_loader_script() . '</body>', $html);
     }
@@ -85,6 +131,12 @@ class InteractionDelay
     private function should_delay($str)
     {
         if (empty($str)) return false;
+
+        // Never delay scripts identified by the local compatibility rules or
+        // the optional Edge policy cached in PolicyStore.
+        if (\VNSPO\Services\Optimization\Assets\DelayJsConfig::should_exclude($str, $str)) {
+            return false;
+        }
 
         $options = \get_option('vnspo_options', array());
         // Cache keywords to avoid exploding every time
@@ -94,7 +146,7 @@ class InteractionDelay
 
             // Smart Defaults: If enabled but no keywords, use common heavy scripts
             if (empty($raw_keywords)) {
-                $raw_keywords = "google-analytics\nfacebook\npixel\ngtag\nchat\ntidio\nzalo\nrecaptcha\nadsbygoogle\nautoptimize\nchunk.\nflatsome\nleaflet\ninstagram\ntwitter";
+                $raw_keywords = "google-analytics\ngoogletagmanager\nfacebook\nfbevents\npixel\npixelyoursite\ngtag\nchat\nchatbot\nalonet\ntidio\nzalo\nrecaptcha\nadsense\nadsbygoogle\nsourcebuster\norder-attribution\nstats.wp.com\nautoptimize\nchunk.\nflatsome\nleaflet\ninstagram\ntwitter";
             }
 
             $keywords = explode("\n", $raw_keywords);

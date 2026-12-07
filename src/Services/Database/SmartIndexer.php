@@ -76,8 +76,8 @@ class SmartIndexer
 	private function index_exists($table, $index_name)
 	{
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- SHOW INDEX with WP table parameter
-		$indexes = $wpdb->get_results("SHOW INDEX FROM {$table}");
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- SHOW INDEX with WP table parameter
+		$indexes = $wpdb->get_results("SHOW INDEX FROM `{$table}`");
 
 		foreach ($indexes as $index) {
 			if ($index->Key_name === $index_name) {

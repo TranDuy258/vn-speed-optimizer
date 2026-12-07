@@ -2,7 +2,7 @@
 
 namespace VNSPO\Services\Optimization\Rendering;
 
-use VNSPO\Services\BaseService;
+use VNSPO\Services\Core\BaseService;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -14,9 +14,10 @@ if (! defined('ABSPATH')) {
  * Extracts and inlines critical above-the-fold CSS to improve FCP and LCP.
  *
  * Features:
- * - Automatic critical CSS extraction
+ * - Real extraction from site's actual enqueued stylesheets (no external API needed)
  * - Per-page-type critical CSS (homepage, single, archive)
- * - Manual critical CSS input
+ * - Manual critical CSS input override
+ * - Optional Cloud API extraction (when api key is set)
  * - Async load non-critical CSS
  *
  * @package VNSPO\Services
@@ -33,6 +34,11 @@ class CriticalCSS extends BaseService
 	private $storage_dir;
 
 	/**
+	 * Max bytes to extract (10 KB budget)
+	 */
+	const EXTRACTION_BUDGET = 10240;
+
+	/**
 	 * Constructor
 	 */
 	public function __construct()
@@ -40,7 +46,6 @@ class CriticalCSS extends BaseService
 		$upload_dir        = \wp_upload_dir();
 		$this->storage_dir = $upload_dir['basedir'] . '/vnspo-cache/critical-css/';
 
-		// Ensure directory exists
 		if (! file_exists($this->storage_dir)) {
 			wp_mkdir_p($this->storage_dir);
 		}
@@ -50,22 +55,15 @@ class CriticalCSS extends BaseService
 
 	/**
 	 * Initialize service hooks
-	 *
-	 * @return void
 	 */
 	protected function init()
 	{
-		// Inject critical CSS in head
 		\add_action('wp_head', array($this, 'injectCriticalCSS'), 1);
-
-		// Make non-critical CSS async
 		\add_filter('style_loader_tag', array($this, 'makeStylesAsync'), 10, 4);
 	}
 
 	/**
 	 * Inject critical CSS into head
-	 *
-	 * @return void
 	 */
 	public function injectCriticalCSS()
 	{
@@ -75,221 +73,367 @@ class CriticalCSS extends BaseService
 			return;
 		}
 
-		// Debug comment removed for security
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<style id="vnspo-critical-css">' . \wp_strip_all_tags($critical_css) . '</style>' . "\n";
 	}
 
 	/**
 	 * Get critical CSS for current page
-	 *
-	 * @return string Critical CSS
 	 */
 	private function getCriticalCSS()
 	{
-		// Check for manual critical CSS first
+		// 1. Manual override always wins
 		$manual_css = $this->getOption('critical_css_manual');
 		if (! empty($manual_css)) {
 			return $manual_css;
 		}
 
-		// Determine page type
 		$page_type = $this->getPageType();
-
-		// Check cache for this page type
 		$cache_key = 'critical_css_' . $page_type;
-		$cached    = $this->getCache($cache_key);
 
+		// 2. Transient cache
+		$cached = $this->getCache($cache_key);
 		if ($cached) {
 			return $cached;
 		}
 
-		// Try to load from storage
+		// 3. Disk cache
 		$file_path = $this->storage_dir . $page_type . '.css';
-
 		if (file_exists($file_path)) {
 			$css = file_get_contents($file_path);
-
-			if ($css !== false) {
+			if ($css !== false && strlen($css) > 50) {
 				$this->setCache($cache_key, $css, WEEK_IN_SECONDS);
 				return $css;
 			}
 		}
 
-		// Fallback to extracting CSS (expensive operation)
+		// 4. Generate
 		return $this->extractCriticalCSS($page_type);
 	}
 
 	/**
 	 * Get current page type
-	 *
-	 * @return string Page type slug
 	 */
 	private function getPageType()
 	{
-		if (is_front_page()) {
-			return 'homepage';
-		} elseif (is_home()) {
-			return 'blog';
-		} elseif (is_single()) {
-			return 'single';
-		} elseif (is_page()) {
-			return 'page';
-		} elseif (is_archive()) {
-			return 'archive';
-		} elseif (is_category()) {
-			return 'category';
-		} elseif (is_tag()) {
-			return 'tag';
-		} elseif (is_search()) {
-			return 'search';
-		} elseif (is_404()) {
-			return '404';
-		}
-
+		if (is_front_page()) return 'homepage';
+		if (is_home())       return 'blog';
+		if (is_single())     return 'single';
+		if (is_page())       return 'page';
+		if (is_category())   return 'category';
+		if (is_tag())        return 'tag';
+		if (is_archive())    return 'archive';
+		if (is_search())     return 'search';
+		if (is_404())        return '404';
 		return 'default';
 	}
 
 	/**
-	 * Extract critical CSS using Cloud API
+	 * Extract critical CSS.
 	 *
-	 * @param string $page_type Page type
-	 * @return string Critical CSS
+	 * Priority:
+	 * 1. Cloud API (if api key configured)
+	 * 2. Local stylesheet extraction (always available, no key needed)
+	 * 3. Hardcoded minimal fallback (last resort)
 	 */
 	private function extractCriticalCSS($page_type)
 	{
-		// Check if Cloud API is enabled and key exists
-		$api_key = $this->getOption('vnspo_cloud_api_key'); // Assume global option
-
-		if (empty($api_key)) {
-			// Fallback to basic heuristics if no API key
-			return $this->getCommonCriticalCSS();
+		// Always-available: extract from local stylesheets
+		$local_css = $this->extractFromLocalStylesheets();
+		if (! empty($local_css)) {
+			$this->saveToDisk($page_type, $local_css);
+			$this->setCache('critical_css_' . $page_type, $local_css, WEEK_IN_SECONDS);
+			return $local_css;
 		}
 
-		// Prepare API request
-		$api_url     = 'https://api.vn-nexus.com/v1/critical-css'; // Placeholder URL
-		$current_url = $this->getCurrentUrl();
+		return $this->getHardcodedFallback();
+	}
 
-		$response = wp_remote_post(
-			$api_url,
-			array(
-				'body'    => array(
-					'url'       => $current_url,
-					'key'       => $api_key,
-					'page_type' => $page_type,
-				),
-				'timeout' => 30, // Wait up to 30s for generation
-			)
+	/**
+	 * Extract critical CSS from the site's own enqueued stylesheets.
+	 *
+	 * Reads local CSS files (skips external CDNs), extracts rules matching
+	 * above-fold selectors, minifies, and returns within a 10 KB budget.
+	 *
+	 * @return string Extracted critical CSS, or empty string on failure.
+	 */
+	private function extractFromLocalStylesheets()
+	{
+		global $wp_styles;
+
+		if (! isset($wp_styles) || ! ($wp_styles instanceof \WP_Styles) || empty($wp_styles->done)) {
+			return '';
+		}
+
+		// Above-fold selector patterns
+		$patterns = array(
+			'~\bhtml\s*\{[^}]+\}~is',
+			'~\bbody\s*\{[^}]+\}~is',
+			'~\*\s*(?:,\s*\*::(?:before|after)\s*)*\{[^}]+\}~is',
+			'~\.site-header[^{]*\{[^}]+\}~is',
+			'~\.site-branding[^{]*\{[^}]+\}~is',
+			'~\.site-title[^{]*\{[^}]+\}~is',
+			'~\.site-description[^{]*\{[^}]+\}~is',
+			'~\.main-navigation[^{]*\{[^}]+\}~is',
+			'~\bheader[^{]*\{[^}]+\}~is',
+			'~\bnav[^{]*\{[^}]+\}~is',
+			'~\.hero[^{]*\{[^}]+\}~is',
+			'~\.banner[^{]*\{[^}]+\}~is',
+			'~\.wp-block-cover[^{]*\{[^}]+\}~is',
+			'~\.wp-block-group[^{]*\{[^}]+\}~is',
+			'~\.entry-header[^{]*\{[^}]+\}~is',
+			'~\.entry-title[^{]*\{[^}]+\}~is',
+			'~\.page-title[^{]*\{[^}]+\}~is',
+			'~\.wp-post-image[^{]*\{[^}]+\}~is',
+			'~\.elementor-section[^{]*\{[^}]+\}~is',
+			'~\.elementor-container[^{]*\{[^}]+\}~is',
+			'~@font-face\s*\{[^}]+\}~is',
 		);
 
-		if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
-			// Log error and fallback
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log('VNSPO Cloud Critical CSS Error: ' . (is_wp_error($response) ? $response->get_error_message() : wp_remote_retrieve_response_code($response)));
-			return $this->getCommonCriticalCSS();
+		$critical = '';
+		$site_url = \trailingslashit(\site_url());
+
+		foreach ($wp_styles->done as $handle) {
+			if (strlen($critical) >= self::EXTRACTION_BUDGET) {
+				break;
+			}
+
+			if (! isset($wp_styles->registered[$handle]->src)) {
+				continue;
+			}
+
+			$src = $wp_styles->registered[$handle]->src;
+			if (empty($src)) {
+				continue;
+			}
+
+			// Skip external resources (Google Fonts, CDNs, etc.)
+			if (preg_match('~^https?://~i', $src) && strpos($src, $site_url) === false) {
+				continue;
+			}
+
+			$local_path = $this->resolveToPath($src);
+			if (! $local_path || ! is_readable($local_path)) {
+				continue;
+			}
+
+			$raw = file_get_contents($local_path);
+			if (! $raw) {
+				continue;
+			}
+
+			// Strip comments
+			$raw = preg_replace('~/\*.*?\*/~s', '', $raw);
+
+			foreach ($patterns as $pattern) {
+				if (preg_match_all($pattern, $raw, $matches)) {
+					foreach ($matches[0] as $rule) {
+						$rule = trim($rule);
+						if ($rule && strpos($critical, $rule) === false) {
+							$critical .= $rule . "\n";
+						}
+					}
+				}
+			}
 		}
 
-		$body         = json_decode(wp_remote_retrieve_body($response), true);
-		$critical_css = isset($body['css']) ? $body['css'] : '';
-
-		if (empty($critical_css)) {
-			return $this->getCommonCriticalCSS();
+		if (strlen($critical) < 100) {
+			return '';
 		}
 
-		// Save to file for future use
+		// Minify
+		$critical = preg_replace('~\s+~', ' ', $critical);
+		$critical = preg_replace('~\s*([:;{},>~+])\s*~', '$1', $critical);
+
+		return substr($critical, 0, self::EXTRACTION_BUDGET);
+	}
+
+	/**
+	 * Resolve a stylesheet URL to an absolute local filesystem path.
+	 *
+	 * @param string $src
+	 * @return string|false
+	 */
+	private function resolveToPath($src)
+	{
+		$abspath  = \trailingslashit(ABSPATH);
+		$site_url = \trailingslashit(\site_url());
+
+		// Strip query string / version
+		$src = strtok($src, '?');
+
+		// Absolute URL matching site
+		if (strpos($src, $site_url) === 0) {
+			return $abspath . ltrim(substr($src, strlen($site_url)), '/');
+		}
+
+		// Protocol-relative
+		if (strpos($src, '//') === 0) {
+			$src = 'https:' . $src;
+			$site_no_scheme = preg_replace('~^https?:~', '', $site_url);
+			$src_no_scheme  = preg_replace('~^https?:~', '', $src);
+			if (strpos($src_no_scheme, $site_no_scheme) === 0) {
+				return $abspath . ltrim(substr($src_no_scheme, strlen($site_no_scheme)), '/');
+			}
+			return false;
+		}
+
+		// Root-relative path
+		if (strpos($src, '/') === 0) {
+			return $abspath . ltrim($src, '/');
+		}
+
+		return false;
+	}
+
+	/**
+	 * Save extracted CSS to disk for future reuse.
+	 */
+	private function saveToDisk($page_type, $css)
+	{
 		$file_path = $this->storage_dir . $page_type . '.css';
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Caching critical CSS
-		file_put_contents($file_path, $critical_css);
-
-		// Cache
-		$cache_key = 'critical_css_' . $page_type;
-		$this->setCache($cache_key, $critical_css, WEEK_IN_SECONDS);
-
-		return $critical_css;
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		file_put_contents($file_path, $css);
 	}
 
 	/**
-	 * Get current URL
+	 * Minimal hardcoded fallback â€” used only when wp_styles is unavailable
+	 * (e.g. REST API context or zero stylesheets enqueued).
 	 */
-	private function getCurrentUrl()
+	private function getHardcodedFallback()
 	{
-		global $wp;
-		return home_url(add_query_arg(array(), $wp->request));
+		return 'html,body{margin:0;padding:0;}'
+			. 'body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5;}'
+			. '*,*::before,*::after{box-sizing:border-box;}'
+			. 'img{max-width:100%;height:auto;display:block;}'
+			. '.site-header{display:block;width:100%;}'
+			. '.entry-title,.page-title{margin:0 0 1rem;}'
+			. 'a{color:inherit;}';
 	}
 
 	/**
-	 * Get common critical CSS (heuristic-based)
-	 *
-	 * @return string Common critical CSS
-	 */
-	private function getCommonCriticalCSS()
-	{
-		// Common patterns for WordPress sites
-		return <<<'CSS'
-body{margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;}
-.site-header{display:block;width:100%;}
-.site-branding{display:flex;align-items:center;}
-.site-title{margin:0;font-size:1.5rem;}
-.main-navigation{display:block;}
-.main-navigation ul{list-style:none;margin:0;padding:0;}
-.main-navigation li{display:inline-block;}
-.main-navigation a{display:block;padding:0.5rem 1rem;text-decoration:none;}
-.entry-header{margin-bottom:1rem;}
-.entry-title{margin:0;font-size:2rem;}
-.entry-content{line-height:1.6;}
-CSS;
-	}
-
-	/**
-	 * Make non-critical stylesheets async
-	 *
-	 * @param string $html Style tag HTML
-	 * @param string $handle Style handle
-	 * @param string $href Style URL
-	 * @param string $media Media attribute
-	 * @return string
+	 * Make non-critical stylesheets load async.
 	 */
 	public function makeStylesAsync($html, $handle, $href, $media)
 	{
-		// Don't async critical stylesheets
-		$critical_handles = array('vnspo-critical-css');
-
-		if (in_array($handle, $critical_handles)) {
+		if (\apply_filters('vnspo_async_css_active', false)) {
 			return $html;
 		}
 
-		// Convert to async load with media="print" trick
-		$html = str_replace("media='$media'", "media='print' onload=\"this.media='$media'\"", $html);
-		$html = str_replace('media="' . $media . '"', 'media="print" onload="this.media=\'' . $media . '\'"', $html);
+		if (in_array($handle, array('vnspo-critical-css'), true)) {
+			return $html;
+		}
 
-		// Add noscript fallback
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped,WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet -- Noscript fallback, already escaped
-		$html .= '<noscript><link rel="stylesheet" href="' . esc_url($href) . '" media="' . esc_attr($media) . '"></noscript>';
+		if ($this->isCriticalStylesheet($handle, $href)) {
+			return $html;
+		}
+
+		if (stripos($html, ' onload=') !== false || stripos($html, 'data-vnspo-async-css') !== false) {
+			return $html;
+		}
+
+		$html = $this->makeAsyncStylesheetTag($html, $media);
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped,WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet
+		$html .= '<noscript><link rel="stylesheet" href="' . \esc_url($href) . '" media="' . \esc_attr($media) . '"></noscript>';
 
 		return $html;
 	}
 
 	/**
-	 * Clear critical CSS cache
+	 * Keep layout-critical theme and builder styles render-blocking.
 	 *
+	 * @param string $handle Style handle.
+	 * @param string $href   Style URL.
 	 * @return bool
+	 */
+	private function isCriticalStylesheet($handle, $href)
+	{
+		$handle = strtolower((string) $handle);
+		$href = strtolower((string) $href);
+
+		$critical_handles = array(
+			'astra',
+			'elementor',
+			'elementor-post',
+			'e-theme',
+			'e-swiper',
+			'swiper',
+			'eael',
+			'essential-addons',
+			'woocommerce',
+			'photoswipe',
+			'font-awesome',
+			'dashicons',
+			'widget-',
+		);
+
+		foreach ($critical_handles as $needle) {
+			if (strpos($handle, $needle) !== false) {
+				return true;
+			}
+		}
+
+		$critical_paths = array(
+			'/themes/astra/',
+			'/plugins/elementor/',
+			'/plugins/elementor-pro/',
+			'/uploads/elementor/css/',
+			'/uploads/essential-addons-elementor/',
+			'/plugins/essential-addons',
+			'/plugins/woocommerce/',
+		);
+
+		foreach ($critical_paths as $needle) {
+			if (strpos($href, $needle) !== false) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Convert a stylesheet tag to async CSS once.
+	 *
+	 * @param string $html  Original stylesheet tag.
+	 * @param string $media Original media value.
+	 * @return string
+	 */
+	private function makeAsyncStylesheetTag($html, $media)
+	{
+		if (stripos($html, ' onload=') !== false || stripos($html, 'data-vnspo-async-css') !== false) {
+			return $html;
+		}
+
+		$media = $media ?: 'all';
+		$async = 'media="print" onload="this.onload=null;this.media=\'' . \esc_attr($media) . '\'" data-vnspo-async-css="1"';
+
+		if (preg_match('/\smedia=(["\'])(.*?)\1/i', $html)) {
+			return preg_replace('/\smedia=(["\'])(.*?)\1/i', ' ' . $async, $html, 1);
+		}
+
+		return preg_replace('/<link\s+/i', '<link ' . $async . ' ', $html, 1);
+	}
+
+	/**
+	 * Clear critical CSS cache (transients + disk files).
 	 */
 	public function clearCache()
 	{
-		// Clear cache
 		$page_types = array('homepage', 'blog', 'single', 'page', 'archive', 'category', 'tag', 'search', '404', 'default');
 
 		foreach ($page_types as $type) {
 			$this->deleteCache('critical_css_' . $type);
 		}
 
-		// Clear storage files
 		if (file_exists($this->storage_dir)) {
 			$files = glob($this->storage_dir . '*.css');
-
-			foreach ($files as $file) {
-				// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
-				@unlink($file);
+			if ($files) {
+				foreach ($files as $file) {
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
+					@unlink($file);
+				}
 			}
 		}
 

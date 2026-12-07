@@ -119,6 +119,7 @@ class BloatControl
 			'wp_resource_hints',
 			function ($urls, $relation_type) {
 				if ('dns-prefetch' == $relation_type) {
+					// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- URL pattern used for localizing/preconnect/blocking, not offloading.
 					$emoji_svg_url = 'https://s.w.org/images/core/emoji/';
 					$urls          = \array_diff($urls, array($emoji_svg_url));
 				}

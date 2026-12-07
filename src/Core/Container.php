@@ -1,65 +1,110 @@
 <?php
-
 namespace VNSPO\Core;
 
+/**
+ * Simple Dependency Injection Container
+ */
 class Container
 {
+    /** @var Container|null */
+    protected static $instance;
 
-	protected static $instance;
-	protected $bindings  = array();
-	protected $instances = array();
+    /** @var array */
+    protected $bindings = [];
 
-	public function bind($abstract, $concrete = null, $shared = false)
-	{
-		if (is_null($concrete)) {
-			$concrete = $abstract;
-		}
+    /** @var array */
+    protected $instances = [];
 
-		$this->bindings[$abstract] = compact('concrete', 'shared');
-	}
+    /** @var array */
+    protected $aliases = [];
 
-	public function singleton($abstract, $concrete = null)
-	{
-		$this->bind($abstract, $concrete, true);
-	}
+    /**
+     * Register a binding
+     */
+    public function bind($abstract, $concrete = null, $shared = false)
+    {
+        if (is_null($concrete)) {
+            $concrete = $abstract;
+        }
+        $this->bindings[$abstract] = compact('concrete', 'shared');
+    }
 
-	public function make($abstract, $parameters = array())
-	{
-		if (! isset($this->bindings[$abstract])) {
-			// Simple auto-wiring or return new instance if class exists
-			if (class_exists($abstract)) {
-				return new $abstract();
-			}
-			/* translators: %s: Class or Interface name */
-			throw new \Exception(sprintf(\esc_html__('Target [%s] is not binding.', 'vn-speed-optimizer'), \esc_html($abstract)));
-		}
+    /**
+     * Register a singleton binding
+     */
+    public function singleton($abstract, $concrete = null)
+    {
+        $this->bind($abstract, $concrete, true);
+    }
 
-		$binding = $this->bindings[$abstract];
+    /**
+     * Alias a type to a different name
+     */
+    public function alias($abstract, $alias)
+    {
+        $this->aliases[$alias] = $abstract;
+    }
 
-		if ($binding['shared'] && isset($this->instances[$abstract])) {
-			return $this->instances[$abstract];
-		}
+    /**
+     * Resolve a service
+     */
+    public function make($abstract, $parameters = [])
+    {
+        if (isset($this->aliases[$abstract])) {
+            $abstract = $this->aliases[$abstract];
+        }
+        if (! isset($this->bindings[$abstract])) {
+            if (class_exists($abstract)) {
+                return new $abstract();
+            }
+            throw new \Exception(\esc_html(
+                sprintf('Target [%s] is not binding.', $abstract)
+            ));
+        }
 
-		$concrete = $binding['concrete'];
-		$object   = ($concrete instanceof \Closure) ? $concrete($this) : new $concrete();
+        $binding = $this->bindings[$abstract];
 
-		if ($binding['shared']) {
-			$this->instances[$abstract] = $object;
-		}
+        if ($binding['shared'] && isset($this->instances[$abstract])) {
+            return $this->instances[$abstract];
+        }
 
-		return $object;
-	}
+        $concrete = $binding['concrete'];
+        $object = ($concrete instanceof \Closure) ? $concrete($this) : new $concrete();
 
-	public static function getInstance()
-	{
-		if (is_null(static::$instance)) {
-			static::$instance = new static();
-		}
-		return static::$instance;
-	}
+        if ($binding['shared']) {
+            $this->instances[$abstract] = $object;
+        }
 
-	public static function setInstance(Container $container = null)
-	{
-		return static::$instance = $container;
-	}
+        return $object;
+    }
+
+    /**
+     * Get singleton instance
+     */
+    public static function getInstance()
+    {
+        if (is_null(static::$instance)) {
+            static::$instance = new static();
+        }
+        return static::$instance;
+    }
+
+    /**
+     * Set singleton instance
+     */
+    public static function setInstance(?Container $container = null)
+    {
+        return static::$instance = $container;
+    }
+
+    /**
+     * Check if service is bound
+     */
+    public function bound($abstract)
+    {
+        if (isset($this->aliases[$abstract])) {
+            $abstract = $this->aliases[$abstract];
+        }
+        return isset($this->bindings[$abstract]) || isset($this->instances[$abstract]);
+    }
 }

@@ -1,44 +1,65 @@
 <?php
-
 namespace VNSPO\Core;
 
-class Application extends Container {
+/**
+ * Application Container
+ */
+class Application extends Container
+{
+    /** @var array */
+    protected $providers = [];
 
-	protected $providers = array();
-	protected $booted    = false;
+    /** @var bool */
+    protected $booted = false;
 
-	public function __construct() {
-		static::setInstance( $this );
-	}
+    /**
+     * Constructor
+     */
+    public function __construct()
+    {
+        static::setInstance($this);
+    }
 
-	public function register( $provider ) {
-		if ( is_string( $provider ) ) {
-			$provider = new $provider( $this );
-		}
+    /**
+     * Register a service provider
+     */
+    public function register($provider)
+    {
+        if (is_string($provider)) {
+            $provider = new $provider($this);
+        }
 
-		$provider->register();
-		$this->providers[] = $provider;
+        $provider->register();
+        $this->providers[] = $provider;
 
-		if ( $this->booted ) {
-			$this->bootProvider( $provider );
-		}
-	}
+        if ($this->booted) {
+            $this->bootProvider($provider);
+        }
+    }
 
-	public function boot() {
-		if ( $this->booted ) {
-			return;
-		}
+    /**
+     * Boot all providers
+     */
+    public function boot()
+    {
+        if ($this->booted) {
+            return;
+        }
 
-		foreach ( $this->providers as $provider ) {
-			$this->bootProvider( $provider );
-		}
+        foreach ($this->providers as $provider) {
+            $this->bootProvider($provider);
+        }
 
-		$this->booted = true;
-	}
+        $this->booted = true;
+    }
 
-	protected function bootProvider( $provider ) {
-		if ( method_exists( $provider, 'boot' ) ) {
-			$provider->boot();
-		}
-	}
+    /**
+     * Boot a single provider
+     */
+    protected function bootProvider($provider)
+    {
+        if (method_exists($provider, 'boot')) {
+            $provider->boot();
+        }
+    }
 }

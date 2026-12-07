@@ -2,7 +2,7 @@
 
 namespace VNSPO\Services\Database;
 
-use VNSPO\Services\BaseService;
+use VNSPO\Services\Core\BaseService;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -155,6 +155,7 @@ class DatabaseOptimizer extends BaseService
 		// Keep latest 5 revisions per post
 		$keep_revisions = $this->getOption('keep_revisions', 5);
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database optimization maintenance query
 		return $wpdb->query($wpdb->prepare(
 			"
             DELETE FROM {$wpdb->posts}
@@ -201,6 +202,7 @@ class DatabaseOptimizer extends BaseService
 		global $wpdb;
 
 		// Delete trashed posts
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database optimization maintenance query
 		$posts_deleted = $wpdb->query(
 			$wpdb->prepare(
 				"
@@ -212,6 +214,7 @@ class DatabaseOptimizer extends BaseService
 		);
 
 		// Delete trashed comments
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database optimization maintenance query
 		$comments_deleted = $wpdb->query(
 			$wpdb->prepare(
 				"
@@ -234,6 +237,7 @@ class DatabaseOptimizer extends BaseService
 	{
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database optimization maintenance query
 		return $wpdb->query(
 			$wpdb->prepare(
 				"
@@ -257,6 +261,7 @@ class DatabaseOptimizer extends BaseService
 		// Delete expired transients
 		$time = time();
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database optimization maintenance query
 		$deleted = $wpdb->query(
 			$wpdb->prepare(
 				"
@@ -271,6 +276,7 @@ class DatabaseOptimizer extends BaseService
 
 		// Delete corresponding transient options
 		// ✅ SECURITY: Use prepared statement
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database optimization maintenance query
 		$wpdb->query(
 			$wpdb->prepare(
 				"
@@ -301,6 +307,7 @@ class DatabaseOptimizer extends BaseService
 
 		// Clean orphaned postmeta
 		// Note: These JOIN queries don't have user input, but using prepare() for consistency
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Database maintenance query without placeholders
 		$postmeta_deleted = $wpdb->query(
 			"
             DELETE pm FROM {$wpdb->postmeta} pm
@@ -310,6 +317,7 @@ class DatabaseOptimizer extends BaseService
 		);
 
 		// Clean orphaned usermeta
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Database maintenance query without placeholders
 		$usermeta_deleted = $wpdb->query(
 			"
             DELETE um FROM {$wpdb->usermeta} um

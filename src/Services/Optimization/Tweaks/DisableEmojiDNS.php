@@ -47,6 +47,7 @@ class DisableEmojiDNS {
 		$urls = array_filter(
 			$urls,
 			function ( $url ) {
+				// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- URL pattern used for localizing/preconnect/blocking, not offloading.
 				return false === strpos( $url, 's.w.org' );
 			}
 		);

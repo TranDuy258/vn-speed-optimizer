@@ -1,29 +1,41 @@
 <?php
-
 namespace VNSPO\Core;
 
-abstract class ServiceProvider {
+/**
+ * Base Service Provider
+ */
+abstract class ServiceProvider
+{
+    /** @var Application */
+    protected $app;
 
+    /**
+     * Constructor
+     */
+    public function __construct($app)
+    {
+        $this->app = $app;
+    }
 
-	protected $app;
+    /**
+     * Register services
+     */
+    abstract public function register();
 
-	public function __construct( $app ) {
-		$this->app = $app;
-	}
+    /**
+     * Boot services
+     */
+    public function boot()
+    {
+        // Override in subclasses
+    }
 
-	abstract public function register();
-
-	public function boot() {}
-
-	/**
-	 * Get option value from WordPress options table
-	 *
-	 * @param string $key Option key with VNSPO_ prefix
-	 * @param mixed  $default Default value if option doesn't exist
-	 * @return mixed Option value
-	 */
-	protected function getOption( $key, $default = null ) {
-		$option_key = 'VNSPO_' . $key;
-		return get_option( $option_key, $default );
-	}
+    /**
+     * Get option value
+     */
+    protected function getOption($key, $default = null)
+    {
+        $option_key = 'VNSPO_' . $key;
+        return get_option($option_key, $default);
+    }
 }

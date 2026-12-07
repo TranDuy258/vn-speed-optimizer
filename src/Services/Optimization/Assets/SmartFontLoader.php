@@ -16,8 +16,11 @@ class SmartFontLoader
 		$this->fonts_dir = $upload_dir['basedir'] . '/vnspo-fonts/';
 		$this->fonts_url = $upload_dir['baseurl'] . '/vnspo-fonts/';
 
-		// Hooks
-		// We check the option in the hook callback to allow for dynamic enabling/disabling if needed
+		// Hooks — frontend only
+		if ( is_admin() ) {
+			return;
+		}
+
 		add_action('wp_head', array($this, 'replace_google_fonts'), 1);
 		add_filter('style_loader_tag', array($this, 'filter_style_tag'), 10, 2);
 	}

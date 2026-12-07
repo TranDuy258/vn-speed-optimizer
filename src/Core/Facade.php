@@ -1,30 +1,47 @@
 <?php
-
 namespace VNSPO\Core;
 
-abstract class Facade {
+/**
+ * Facade Base Class
+ */
+abstract class Facade
+{
+    /** @var Application|null */
+    protected static $app;
 
-	protected static $app;
+    /**
+     * Get the accessor name
+     */
+    protected static function getFacadeAccessor()
+    {
+        throw new \RuntimeException(
+            'Facade does not implement getFacadeAccessor method.'
+        );
+    }
 
-	protected static function getFacadeAccessor() {
-		throw new \RuntimeException( 'Facade does not implement getFacadeAccessor method.' );
-	}
+    /**
+     * Handle static calls
+     */
+    public static function __callStatic($method, $args)
+    {
+        $instance = static::resolveFacadeInstance(static::getFacadeAccessor());
 
-	public static function __callStatic( $method, $args ) {
-		$instance = static::resolveFacadeInstance( static::getFacadeAccessor() );
+        if (! $instance) {
+            throw new \RuntimeException('A facade root has not been set.');
+        }
 
-		if ( ! $instance ) {
-			throw new \RuntimeException( 'A facade root has not been set.' );
-		}
+        return $instance->$method(...$args);
+    }
 
-		return $instance->$method( ...$args );
-	}
+    /**
+     * Resolve facade instance
+     */
+    protected static function resolveFacadeInstance($name)
+    {
+        if (is_object($name)) {
+            return $name;
+        }
 
-	protected static function resolveFacadeInstance( $name ) {
-		if ( is_object( $name ) ) {
-			return $name;
-		}
-
-		return Container::getInstance()->make( $name );
-	}
+        return Container::getInstance()->make($name);
+    }
 }

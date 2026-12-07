@@ -1,0 +1,75 @@
+/* VN Speed Optimizer — Setup Wizard CSS */
+*,*::before,*::after{box-sizing:border-box}
+body.vnspo-wizard-page{margin:0;padding:0;background:#f0f0f1;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d2327}
+
+.vnspo-wizard-container{max-width:740px;margin:40px auto;padding:0 20px 60px}
+
+/* Progress bar */
+.vnspo-wizard-progress{background:#fff;border-radius:12px;padding:24px 32px;margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.vnspo-progress-bar{height:6px;background:#e0e0e0;border-radius:3px;margin-bottom:16px;overflow:hidden}
+.vnspo-progress-fill{height:100%;background:linear-gradient(90deg,#2271b1,#72aee6);border-radius:3px;transition:width .4s ease}
+.vnspo-progress-steps{display:flex;justify-content:space-between}
+.vnspo-step{font-size:13px;color:#8c8f94;font-weight:500}
+.vnspo-step.active{color:#2271b1;font-weight:600}
+.vnspo-step.done{color:#00a32a}
+
+/* Step panels */
+.vnspo-wizard-step{display:none;background:#fff;border-radius:12px;padding:40px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.vnspo-wizard-step.active{display:block}
+
+/* Welcome */
+.vnspo-welcome{text-align:center}
+.vnspo-welcome h1{font-size:28px;font-weight:700;margin:0 0 12px;color:#1d2327}
+.vnspo-subtitle{font-size:16px;color:#646970;margin:0 0 32px}
+.vnspo-welcome-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:32px}
+.vnspo-stat{background:#f6f7f7;border-radius:8px;padding:20px 12px;text-align:center}
+.vnspo-stat-number{display:block;font-size:28px;font-weight:700;color:#2271b1}
+.vnspo-stat-label{display:block;font-size:12px;color:#646970;margin-top:4px}
+
+/* Buttons */
+.vnspo-btn-primary{display:inline-flex;align-items:center;gap:8px;background:#2271b1;color:#fff;border:none;border-radius:8px;padding:14px 28px;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s}
+.vnspo-btn-primary:hover{background:#135e96}
+.vnspo-btn-secondary{display:inline-flex;align-items:center;background:transparent;color:#646970;border:1px solid #c3c4c7;border-radius:8px;padding:12px 24px;font-size:14px;cursor:pointer;transition:all .2s}
+.vnspo-btn-secondary:hover{border-color:#8c8f94;color:#1d2327}
+.vnspo-btn-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+
+/* Mode selection */
+.vnspo-modes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.vnspo-mode-card{border:2px solid #e0e0e0;border-radius:10px;padding:20px;cursor:pointer;transition:all .2s;text-align:left}
+.vnspo-mode-card:hover,.vnspo-mode-card.selected{border-color:#2271b1;background:#f0f6fc}
+.vnspo-mode-card h3{margin:0 0 6px;font-size:15px;color:#1d2327}
+.vnspo-mode-card p{margin:0;font-size:13px;color:#646970}
+.vnspo-mode-badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;margin-bottom:8px}
+.badge-recommended{background:#d1fae5;color:#065f46}
+.badge-manual{background:#fef3c7;color:#92400e}
+
+/* Cloud step */
+.vnspo-cloud-info{background:#f0f6fc;border:1px solid #72aee6;border-radius:8px;padding:16px 20px;margin:20px 0;font-size:14px;color:#1d2327}
+.vnspo-cloud-info p{margin:0 0 8px}
+.vnspo-cloud-info p:last-child{margin:0}
+.vnspo-field{margin-bottom:16px}
+.vnspo-field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#1d2327}
+.vnspo-field input{width:100%;padding:10px 14px;border:1px solid #c3c4c7;border-radius:6px;font-size:14px;color:#1d2327}
+.vnspo-field input:focus{outline:none;border-color:#2271b1;box-shadow:0 0 0 2px rgba(34,113,177,.2)}
+
+/* Done step */
+.vnspo-done{text-align:center}
+.vnspo-done-icon{font-size:64px;margin-bottom:16px}
+.vnspo-done h2{font-size:24px;font-weight:700;color:#1d2327;margin:0 0 12px}
+.vnspo-done p{color:#646970;margin:0 0 24px}
+.vnspo-features-applied{text-align:left;background:#f6f7f7;border-radius:8px;padding:16px 20px;margin:0 0 24px}
+.vnspo-features-applied li{font-size:14px;color:#1d2327;padding:4px 0}
+
+/* Loading spinner */
+.vnspo-loading{display:inline-block;width:20px;height:20px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Step title */
+.vnspo-step-title{font-size:22px;font-weight:700;margin:0 0 8px;color:#1d2327}
+.vnspo-step-desc{font-size:15px;color:#646970;margin:0 0 28px}
+
+@media(max-width:600px){
+  .vnspo-welcome-stats{grid-template-columns:1fr}
+  .vnspo-modes{grid-template-columns:1fr}
+  .vnspo-wizard-step{padding:24px}
+}

@@ -1,88 +1,53 @@
 <?php
 
-/**
- * PreconnectHints Service
- *
- * Adds preconnect hints for critical external resources
- * Pattern from WP Rocket resource optimization
- *
- * @package VNSPO
- */
-
 namespace VNSPO\Services\Optimization\Network;
 
-defined('ABSPATH') || exit;
+defined( 'ABSPATH' ) || exit;
 
-class PreconnectHints
-{
+/**
+ * Preconnect Hints Service
+ *
+ * Auto-add preconnect hints for critical external resources.
+ *
+ * @package VNSPO\Services\Optimization\Network
+ */
+class PreconnectHints {
 
 
-	/**
-	 * Boot the service
-	 */
-	public function boot()
-	{
-		$options = get_option('vnspo_options', array());
+	public function __construct() {
+		add_action( 'wp_head', array( $this, 'add_preconnect_hints' ), 1 );
+	}
 
-		if (empty($options['preconnect_hints'])) {
+	public function add_preconnect_hints() {
+		$options = get_option( 'vnspo_options', array() );
+
+		if ( empty( $options['preconnect_hints'] ) ) {
 			return;
 		}
 
-		// Add preconnect hints
-		add_action('wp_head', array($this, 'add_preconnect_hints'), 1);
-	}
-
-	/**
-	 * Add preconnect link tags
-	 */
-	public function add_preconnect_hints()
-	{
-		$options = get_option('vnspo_options', array());
-
-		// Default preconnect URLs
-		$default_urls = array(
-			'https://fonts.gstatic.com'    => true,  // Needs crossorigin
-			'https://fonts.googleapis.com' => false, // CSS entry point (no crossorigin usually needed for CSS file itself, but good practice to check)
+		// Common critical domains to preconnect
+		$defaults = array(
+			'https://fonts.googleapis.com',
+			'https://fonts.gstatic.com',
+			// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- URL pattern used for localizing/preconnect/blocking, not offloading.
+			'https://ajax.googleapis.com',
+			'https://www.google-analytics.com',
+			'https://www.googletagmanager.com',
 		);
 
-		// Custom URLs from settings
-		$custom_urls = array();
-		if (! empty($options['preconnect_urls'])) {
-			$lines = array_map('trim', explode("\n", $options['preconnect_urls']));
+		// Merge with user defined if any (though currently no UI for custom list in Pro requirements, assume defaults + smart detection)
+		// User requirement: "Auto-add preconnect hints for critical external resources (fonts, CDNs)."
 
-			foreach ($lines as $line) {
-				if (empty($line)) {
-					continue;
-				}
-
-				// Format: URL or URL|crossorigin
-				$parts       = explode('|', $line);
-				$url         = trim($parts[0]);
-				$crossorigin = isset($parts[1]) && trim($parts[1]) === 'crossorigin';
-
-				$custom_urls[$url] = $crossorigin;
-			}
+		// If custom CDN is enabled
+		if ( ! empty( $options['smart_images_url'] ) ) {
+			$defaults[] = $options['smart_images_url'];
 		}
 
-		// Merge
-		$urls = array_merge($default_urls, $custom_urls);
+		// Filter unique
+		$urls = array_unique( $defaults );
 
-		// Output preconnect hints
-		foreach ($urls as $url => $crossorigin) {
-			$url = esc_url($url);
-
-			if (empty($url)) {
-				continue;
-			}
-
-			// 1. Preconnect (High Priority)
-			$crossorigin_attr = $crossorigin ? ' crossorigin' : '';
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<link rel="preconnect" href="' . $url . '"' . $crossorigin_attr . '>' . "\n";
-
-			// 2. DNS-Prefetch (Fallback)
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<link rel="dns-prefetch" href="' . $url . '">' . "\n";
+		foreach ( $urls as $url ) {
+			echo '<link rel="preconnect" href="' . esc_url( $url ) . '" crossorigin>' . "\n";
 		}
 	}
 }

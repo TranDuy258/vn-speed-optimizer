@@ -1,0 +1,112 @@
+/* VN-Nexus AEO Dashboard CSS */
+#vnspo-aeo-container {
+    padding: 10px 0;
+    text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+.aeo-gauge-wrap {
+    position: relative;
+    width: 200px;
+    height: 100px;
+    margin: 0 auto 20px;
+}
+
+#aeo-gauge {
+    width: 100%;
+    height: 100%;
+}
+
+.gauge-bg {
+    stroke: #e2e8f0; /* Light gray */
+}
+
+.gauge-value {
+    /* Mặc định màu xám, sẽ đổi qua JS */
+    stroke: #94a3b8; 
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s ease-out, stroke 0.5s ease;
+}
+
+.aeo-score-text {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 32px;
+    font-weight: 800;
+    color: #1e293b;
+    line-height: 1;
+}
+
+#vnspo-analyze-aeo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#aeo-results-box {
+    text-align: left;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+}
+
+#aeo-results-box h4 {
+    margin: 15px 0 8px;
+    color: #334155;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+#aeo-results-box h4:first-child {
+    margin-top: 0;
+}
+
+.aeo-qa-box {
+    background: #fff;
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #475569;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.aeo-checklist {
+    margin: 0;
+    padding: 0 0 0 20px;
+    font-size: 13px;
+    color: #b91c1c; /* Đỏ cảnh báo */
+}
+
+.aeo-checklist li {
+    margin-bottom: 6px;
+}
+
+.aeo-entity-box {
+    font-size: 13px;
+    font-weight: 500;
+    color: #0369a1; /* Xanh tin cậy */
+    background: #e0f2fe;
+    padding: 8px 12px;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+/* Spinner for Loading State */
+.vnspo-spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    100% { transform: rotate(360deg); }
+}

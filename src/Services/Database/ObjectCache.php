@@ -2,7 +2,7 @@
 
 namespace VNSPO\Services\Database;
 
-use VNSPO\Services\BaseService;
+use VNSPO\Services\Core\BaseService;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -12,6 +12,7 @@ if (! defined('ABSPATH')) {
  * Class ObjectCache
  *
  * Manages the installation and removal of the object-cache.php drop-in.
+ * Handles Redis/Memcached integration.
  */
 class ObjectCache extends BaseService
 {
@@ -43,10 +44,80 @@ class ObjectCache extends BaseService
 	}
 
 	/**
+	 * Detect a working local Redis Unix socket (AZDIGI/cPanel) or TCP endpoint.
+	 *
+	 * @return array{host:string,port:int}|null
+	 */
+	public static function detect_and_probe_redis(): ?array
+	{
+		if (! class_exists('Redis')) {
+			return null;
+		}
+
+		$candidates = array();
+		if (defined('WP_REDIS_PATH') && is_string(WP_REDIS_PATH) && '' !== WP_REDIS_PATH) {
+			$candidates[] = array('host' => WP_REDIS_PATH, 'port' => 0);
+		}
+		if (defined('ABSPATH')) {
+			$dir = untrailingslashit((string) ABSPATH);
+			for ($i = 0; $i < 3; $i++) {
+				$parent = dirname($dir);
+				if (! $parent || $parent === $dir || '/' === $parent) {
+					break;
+				}
+				foreach (array('/.redis/redis.sock', '/redis/redis.sock', '/.cagefs/tmp/redis.sock') as $rel) {
+					$sock = $parent . $rel;
+					if (@file_exists($sock)) {
+						$candidates[] = array('host' => $sock, 'port' => 0);
+					}
+				}
+				$dir = $parent;
+			}
+		}
+		foreach (array('/tmp/redis.sock', '/var/run/redis/redis.sock', '/run/redis/redis.sock') as $sys_sock) {
+			if (@file_exists($sys_sock)) {
+				$candidates[] = array('host' => $sys_sock, 'port' => 0);
+			}
+		}
+
+		$tcp_host = defined('WP_REDIS_HOST') ? (string) WP_REDIS_HOST : '127.0.0.1';
+		$tcp_port = defined('WP_REDIS_PORT') ? (int) WP_REDIS_PORT : 6379;
+		$candidates[] = array('host' => $tcp_host, 'port' => $tcp_port);
+
+		foreach ($candidates as $cand) {
+			try {
+				$redis = new \Redis();
+				$connected = 0 === (int) $cand['port']
+					? @$redis->connect($cand['host'], 0, 1.0)
+					: @$redis->connect($cand['host'], (int) $cand['port'], 1.0);
+				if (! $connected) {
+					continue;
+				}
+				if (defined('WP_REDIS_PASSWORD') && '' !== (string) WP_REDIS_PASSWORD) {
+					@$redis->auth(WP_REDIS_PASSWORD);
+				}
+				$pong = @$redis->ping();
+				if (true === $pong || '+PONG' === $pong || 'PONG' === $pong) {
+					return $cand;
+				}
+			} catch (\Throwable $e) {
+				continue;
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * Enable Object Cache (Copy Drop-in)
 	 */
 	public function enable()
 	{
+		if (! class_exists('Redis')) {
+			add_settings_error('vnspo_options', 'redis_missing', 'Redis extension not found. Object Cache cannot be enabled.', 'error');
+			return false;
+		}
+
 		global $wp_filesystem;
 
 		if (empty($wp_filesystem)) {
@@ -54,22 +125,18 @@ class ObjectCache extends BaseService
 			\WP_Filesystem();
 		}
 
-		$source = plugin_dir_path(VNSPO_FILE) . 'src/Templates/object-cache.php';
-		$dest   = WP_CONTENT_DIR . '/object-cache.php';
+		$base_path = defined('VNSPEED_PATH') ? VNSPEED_PATH : dirname(__DIR__, 3) . '/';
+		$source    = trailingslashit($base_path) . 'src/Templates/object-cache.php';
+		$dest      = WP_CONTENT_DIR . '/object-cache.php';
 
-		if ($wp_filesystem->exists($dest)) {
-			// Check if it's ours, or backup existing?
-			// For simplicity: If it's not ours, we don't overwrite blindly without warning in UI.
-			// But for now, we assume user clicked "Enable".
-			// Let's at least check if Redis extension exists.
-			if (! class_exists('Redis')) {
-				add_settings_error('vnspo_options', 'redis_missing', 'Redis extension not found. Object Cache cannot be enabled.', 'error');
-				return false;
+		if (file_exists($source)) {
+			if ($wp_filesystem && method_exists($wp_filesystem, 'copy')) {
+				if ($wp_filesystem->copy($source, $dest, true, defined('FS_CHMOD_FILE') ? FS_CHMOD_FILE : 0644)) {
+					return true;
+				}
 			}
-		}
-
-		if ($wp_filesystem->exists($source)) {
-			return $wp_filesystem->copy($source, $dest, true, FS_CHMOD_FILE);
+			// phpcs:ignore PluginCheck.CodeAnalysis.WriteFile.PluginDirectoryWrite -- WordPress requires object-cache.php drop-in directly in WP_CONTENT_DIR.
+			return @copy($source, $dest);
 		}
 		return false;
 	}

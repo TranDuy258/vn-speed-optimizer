@@ -35,6 +35,10 @@ class DNSPrefetch
 			return;
 		}
 
+		if ( is_admin() ) {
+			return;
+		}
+
 		// Add DNS prefetch hints
 		add_action('wp_head', array($this, 'add_dns_prefetch'), 1);
 	}

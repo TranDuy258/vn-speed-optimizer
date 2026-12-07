@@ -2,591 +2,506 @@
 
 namespace VNSPO\Providers;
 
-defined('ABSPATH') || exit;
-
-use VNSPO\Services\AdminPage;
+use VNSPO\Services\Admin\AdminPage;
 use VNSPO\Core\ServiceProvider;
-use VNSPO\Services\Optimization\Assets\AssetManager;
 use VNSPO\Services\Database\DatabaseOptimizer;
 use VNSPO\Services\Media\ImageGateway;
 
-class MainServiceProvider extends ServiceProvider
-{
+if ( ! defined( 'ABSPATH' ) ) exit;
 
+class MainServiceProvider extends ServiceProvider {
 
+	// =========================================================================
+	// REGISTER
+	// =========================================================================
 
-	public function register()
-	{
-		$this->app->singleton(
-			'asset.manager',
-			function () {
-				return new AssetManager();
-			}
-		);
+	public function register() {
 
-		$this->app->singleton(
-			'db.optimizer',
-			function () {
-				return new DatabaseOptimizer();
-			}
-		);
+		// Static Facade bootstrap
+		\VNSPO\Services\Core\SmartFacade::setApplication( $this->app );
 
-		$this->app->singleton(
-			'auto.seo',
-			function () {
-				return new \VNSPO\Services\SEO\AutoSeo();
-			}
-		);
+		// â”€â”€ Core helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-		$this->app->singleton(
-			'instant.indexing',
-			function () {
-				return new \VNSPO\Services\SEO\InstantIndexing();
-			}
-		);
+		$this->app->singleton( 'db.optimizer', function () {
+			return new DatabaseOptimizer();
+		} );
 
-		$this->app->singleton(
-			'auto.fix.404',
-			function () {
-				return new \VNSPO\Services\SEO\AutoFix404();
-			}
-		);
+		$this->app->singleton( 'auto.seo', function () {
+			return new \VNSPO\Services\SEO\AutoSeo();
+		} );
 
-		$this->app->singleton(
-			'smart.font.loader',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Assets\SmartFontLoader();
-			}
-		);
+		$this->app->singleton( 'aeo.metabox', function () {
+			return new \VNSPO\Services\SEO\AeoMetabox();
+		} );
 
-		$this->app->singleton(
-			'pagespeed.monitor',
-			function ($app) {
-				return new \VNSPO\Services\PageSpeedMonitor();
-			}
-		);
+		$this->app->singleton( 'schema.stacker', function () {
+			return new \VNSPO\Services\SEO\SchemaStacker();
+		} );
 
-		$this->app->singleton(
-			'security.enhancer',
-			function ($app) {
-				return new \VNSPO\Services\Security\SecurityEnhancer();
-			}
-		);
+		$this->app->singleton( 'security.enhancer', function ( $app ) {
+			return new \VNSPO\Services\System\Security\SecurityEnhancer();
+		} );
 
-		$this->app->singleton(
-			'smart.asset.manager',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Assets\SmartAssetManager();
-			}
-		);
+		$this->app->singleton( 'scheduled.actions', function ( $app ) {
+			$class = '\\VNSPO\\Services\\Database\\ScheduledActions';
+			return \class_exists( $class ) ? new $class() : null;
+		} );
 
-		$this->app->singleton(
-			'mobile.optimizer',
-			function ($app) {
-				return new \VNSPO\Services\Media\MobileOptimizer();
-			}
-		);
+		$this->app->singleton( 'avatar.alt.text', function ( $app ) {
+			return new \VNSPO\Services\Media\AvatarAltText();
+		} );
 
-		$this->app->singleton(
-			'image.dimensions.fixer',
-			function ($app) {
-				return new \VNSPO\Services\Media\ImageDimensionsFixer();
-			}
-		);
+		$this->app->singleton( 'image.caption.autofill', function ( $app ) {
+			return new \VNSPO\Services\Media\ImageCaptionAutofill();
+		} );
 
-		$this->app->singleton(
-			'scheduled.actions',
-			function ($app) {
-				return new \VNSPO\Services\Database\ScheduledActions();
-			}
-		);
+		// â”€â”€ Network / Edge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-		$this->app->singleton(
-			'font.display.swap',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Assets\FontDisplaySwap();
-			}
-		);
+		$this->app->singleton( 'dns.prefetch', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Network\DNSPrefetch();
+		} );
 
-		// Phase 4 Quick Wins (6 services)
-		$this->app->singleton(
-			'lazyload.smilies',
-			function ($app) {
-				return new \VNSPO\Services\Media\LazyloadSmilies();
-			}
-		);
+		$this->app->singleton( 'preconnect.hints', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Tweaks\PreconnectHints();
+		} );
 
-		$this->app->singleton(
-			'avatar.alt.text',
-			function ($app) {
-				return new \VNSPO\Services\Media\AvatarAltText();
-			}
-		);
+		// â”€â”€ PRO Services (gated by option) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-		$this->app->singleton(
-			'nojs.fallback',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Rendering\NoJSFallback();
-			}
-		);
+		if ( $this->getOption( 'auto_optimization' ) ) {
 
-		$this->app->singleton(
-			'image.caption.autofill',
-			function ($app) {
-				return new \VNSPO\Services\Media\ImageCaptionAutofill();
-			}
-		);
+			$this->app->singleton( 'lcp.detector', function ( $app ) {
+				$detector = new \VNSPO\Services\Edge\LCPDetector();
+				$detector->boot();
+				return $detector;
+			} );
 
-		$this->app->singleton(
-			'disable.core.lazyload',
-			function ($app) {
-				return new \VNSPO\Services\Media\DisableCoreLazyload();
-			}
-		);
+			$this->app->singleton( 'resource.scanner', function ( $app ) {
+				return new \VNSPO\Services\Edge\ResourceScanner();
+			} );
 
-		$this->app->singleton(
-			'lazyload.css.backgrounds',
-			function ($app) {
-				return new \VNSPO\Services\Media\LazyloadCSSBackgrounds();
-			}
-		);
+			$this->app->singleton( 'critical.css', function ( $app ) {
+				$generator = new \VNSPO\Services\Edge\CriticalCSSGenerator();
+				\add_action( 'wp_head', array( $generator, 'inline_critical_css' ), 1 );
+				return $generator;
+			} );
 
-		// Moat Features (8 services)
-		$this->app->singleton(
-			'disable.emoji.dns',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Tweaks\DisableEmojiDNS();
-			}
-		);
-
-		$this->app->singleton(
-			'query.string.removal',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Tweaks\QueryStringRemoval();
-			}
-		);
-
-		$this->app->singleton(
-			'accessibility.fixer',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Tweaks\AccessibilityFixer();
-			}
-		);
-
-		$this->app->singleton(
-			'dns.prefetch',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Network\DNSPrefetch();
-			}
-		);
-
-		$this->app->singleton(
-			'preconnect.hints',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Network\PreconnectHints();
-			}
-		);
-
-		$this->app->singleton(
-			'font.display',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Assets\FontDisplaySwap();
-			}
-		);
-
-		// PRO Services
-		if ($this->getOption('auto_optimization')) {
-			$this->app->singleton(
-				'lcp.detector',
-				function ($app) {
-					$detector = new \VNSPO\Services\PRO\LCPDetector();
-					$detector->boot();
-					return $detector;
-				}
-			);
-
-			$this->app->singleton(
-				'resource.scanner',
-				function ($app) {
-					return new \VNSPO\Services\PRO\ResourceScanner();
-				}
-			);
-
-			$this->app->singleton(
-				'critical.css',
-				function ($app) {
-					$generator = new \VNSPO\Services\PRO\CriticalCSSGenerator();
-					// Inline critical CSS if available
-					\add_action('wp_head', array($generator, 'inline_critical_css'), 1);
-					return $generator;
-				}
-			);
-
-			// AJAX Handlers moved outside conditional block
-
-			// Background Optimizer
-			$bg_optimizer = new \VNSPO\Services\PRO\BackgroundOptimizer();
+			$bg_optimizer = new \VNSPO\Services\Edge\BackgroundOptimizer();
 			$bg_optimizer->boot();
 
-			// Auto Critical CSS
-			$auto_css = new \VNSPO\Services\PRO\AutoCriticalCSS();
+			$auto_css = new \VNSPO\Services\Edge\AutoCriticalCSS();
 			$auto_css->boot();
 
-			// Page Optimization Meta Box
-			$page_meta = new \VNSPO\Services\PRO\PageOptimizationMeta();
+			$page_meta = new \VNSPO\Services\Edge\PageOptimizationMeta();
 			$page_meta->boot();
 		}
 
-		// AJAX Handlers (License activation must work regardless of PRO status)
-		// Fix VNSPO-SEC-01: Use DI instead of internal instantiation
-		$ajax_handlers = new \VNSPO\Services\PRO\AjaxHandlers(
-			$this->app->make('db.optimizer'),
-			$this->app->make('image.optimizer')
-		);
-		$ajax_handlers->boot();
+		// â”€â”€ AJAX handlers (always registered) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-		$this->app->singleton(
-			'redirect.logger',
-			function ($app) {
-				return new \VNSPO\Services\SEO\RedirectLogger();
-			}
-		);
+		$ajax = new \VNSPO\Services\Edge\AjaxHandlers();
+		$ajax->boot();
 
-		$this->app->singleton(
-			'auto.meta.title',
-			function ($app) {
-				return new \VNSPO\Services\SEO\AutoMetaTitle();
-			}
-		);
+		// â”€â”€ Redirect logger â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-		$this->app->singleton(
-			'regex.cache.exclusions',
-			function ($app) {
-				return new \VNSPO\Services\RegexCacheExclusions();
-			}
-		);
+		$this->app->singleton( 'redirect.logger', function ( $app ) {
+			return new \VNSPO\Services\SEO\RedirectLogger();
+		} );
 
-		$this->app->singleton(
-			'separate.mobile.cache',
-			function ($app) {
-				return new \VNSPO\Services\SeparateMobileCache();
-			}
-		);
+		// â”€â”€ Smart services â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-		// Competitor Features (Activated)
-		$this->app->singleton(
-			'smart.facade',
-			function ($app) {
-				return new \VNSPO\Services\SmartFacade();
-			}
-		);
+		$this->app->singleton( 'regex.cache.exclusions', function ( $app ) {
+			return new \VNSPO\Services\Edge\RegexCacheExclusions();
+		} );
 
-		$this->app->singleton(
-			'smart.images',
-			function ($app) {
-				return new \VNSPO\Services\Media\SmartImages();
-			}
-		);
-		$this->app->singleton(
-			'ObjectCache',
-			function ($app) {
-				return new \VNSPO\Services\Database\ObjectCache();
-			}
-		);
+		$this->app->singleton( 'separate.mobile.cache', function ( $app ) {
+			return new \VNSPO\Services\Edge\Cache\SeparateMobileCache();
+		} );
 
-		$this->app->singleton(
-			'CloudflareCleaner',
-			function ($app) {
-				return new \VNSPO\Services\Integrations\CloudflareCleaner();
-			}
-		);
+		$this->app->singleton( 'smart.facade', function ( $app ) {
+			return new \VNSPO\Services\Core\SmartFacade();
+		} );
 
-		$this->app->singleton(
-			'GenericCdn',
-			function ($app) {
-				return new \VNSPO\Services\Integrations\GenericCdn();
-			}
-		);
+		$this->app->singleton( 'smart.images', function ( $app ) {
+			return new \VNSPO\Services\Media\SmartImages();
+		} );
 
-		$this->app->singleton(
-			'CachePreloader',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Network\CachePreloader();
-			}
-		);
+		$this->app->singleton( 'ObjectCache', function ( $app ) {
+			return new \VNSPO\Services\Database\ObjectCache();
+		} );
 
-		// Tier 2 Features
-		$this->app->singleton(
-			'WebPConverter',
-			function ($app) {
-				return new \VNSPO\Services\Media\WebPConverter();
-			}
-		);
+		$this->app->singleton( 'CloudflareCleaner', function ( $app ) {
+			$class = '\\VNSPO\\Services\\Cloud\\CloudflareCleaner';
+			return \class_exists( $class ) ? new $class() : null;
+		} );
 
-		$this->app->singleton(
-			'BloatControl',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Tweaks\BloatControl();
-			}
-		);
+		$this->app->singleton( 'GenericCdn', function ( $app ) {
+			return new \VNSPO\Services\Cloud\GenericCdn();
+		} );
 
-		// Phase 9 FlyingPress
-		$this->app->singleton(
-			'LazyRender',
-			function ($app) {
-				return new \VNSPO\Services\Media\LazyRender();
-			}
-		);
+		$this->app->singleton( 'CachePreloader', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Network\CachePreloader();
+		} );
 
-		$this->app->singleton(
-			'LocalGravatar',
-			function ($app) {
-				return new \VNSPO\Services\LocalGravatar();
-			}
-		);
+		$this->app->singleton( 'preload.queue.v2', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Preload\PreloadQueueV2();
+		} );
 
-		// Phase 6 High-Performance (Applied Skills)
-		$this->app->singleton(
-			'smart.embeds',
-			function ($app) {
-				return new \VNSPO\Services\Media\SmartEmbeds();
-			}
-		);
+		$this->app->singleton( 'webp.optimizer', function ( $app ) {
+			return new \VNSPO\Services\Media\WebPOptimizer();
+		} );
 
-		$this->app->singleton(
-			'speculation.rules',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Network\SpeculationRules();
-			}
-		);
+		$this->app->singleton( 'LocalGravatar', function ( $app ) {
+			return new \VNSPO\Services\Media\LocalGravatar();
+		} );
 
-		// Phase 11 App Performance
-		// Duplicate 'db.optimizer' removed (Line 398)
+		$this->app->singleton( 'smart.embeds', function ( $app ) {
+			return new \VNSPO\Services\Media\SmartEmbeds();
+		} );
 
-		$this->app->singleton(
-			'asset.preloader',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Assets\AssetPreloader();
-			}
-		);
+		$this->app->singleton( 'speculation.rules', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Network\SpeculationRules();
+		} );
 
-		// Phase 12 Advanced SEO
-		$this->app->singleton(
-			'schema.engine',
-			function ($app) {
-				return new \VNSPO\Services\SEO\SchemaRulesEngine();
-			}
-		);
+		$this->app->singleton( 'schema.engine', function ( $app ) {
+			return new \VNSPO\Services\SEO\SchemaEngine();
+		} );
 
-		// Phase 15 Performance Tier 3
-		$this->app->singleton(
-			'native.lazy_render',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Rendering\NativeLazyRender();
-			}
-		);
+		$this->app->singleton( 'smart.maps', function ( $app ) {
+			return new \VNSPO\Services\SEO\SmartMaps();
+		} );
 
-		$this->app->singleton(
-			'asset.localizer',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Assets\AssetLocalizer();
-			}
-		);
+		$this->app->singleton( 'smart.schema', function ( $app ) {
+			return new \VNSPO\Services\SEO\SmartSchema();
+		} );
 
-		$this->app->singleton(
-			'interaction.delay',
-			function ($app) {
-				return new \VNSPO\Services\Optimization\Assets\InteractionDelay();
-			}
-		);
+		$this->app->singleton( 'smart.accessibility', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Tweaks\AccessibilityFixer();
+		} );
 
-		// Phase 16: Activation of Sleeping Giants
-		$this->app->singleton(
-			'smart.maps',
-			function ($app) {
-				return new \VNSPO\Services\SEO\SmartMaps();
-			}
-		);
+		$this->app->singleton( 'instant.touch', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Tweaks\InstantTouch();
+		} );
 
-		$this->app->singleton(
-			'social.boost',
-			function ($app) {
-				return new \VNSPO\Services\SEO\SocialBoost();
-			}
-		);
+		$this->app->singleton( 'edge.integration', function ( $app ) {
+			$class = '\\VNSPO\\Services\\Edge\\EdgeIntegration';
+			return \class_exists( $class ) ? new $class() : null;
+		} );
 
-		$this->app->singleton(
-			'smart.schema',
-			function ($app) {
-				return new \VNSPO\Services\SEO\SmartSchema();
-			}
-		);
+		// â”€â”€ Collaborative Edge Cache v2.0 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+		// Layer 1: Global Asset Mirroring (server -> R2 -> server)
+		// Server-side Edge cache service; no visitor WebRTC peer runtime
 
-		$this->app->singleton(
-			'smart.accessibility',
-			function ($app) {
-				return new \VNSPO\Services\SmartAccessibility();
-			}
-		);
+		$this->app->singleton( 'edge.cache', function ( $app ) {
+			$class = '\VNSPO\Services\Edge\EdgeCacheService';
+			return \class_exists( $class ) ? new $class() : null;
+		} );
 
-		$this->app->singleton(
-			'instant.touch',
-			function ($app) {
-				return new \VNSPO\Services\InstantTouch();
-			}
-		);
+		// Backward-compat aliases
+		$this->app->singleton( 'collaborative.edge', function ( $app ) {
+			return $app->make( 'edge.cache' );
+		} );
 
-		// Phase 20 Whitepaper Realization (Edge Uplink)
-		$this->app->singleton(
-			'edge.integration',
-			function ($app) {
-				return new \VNSPO\Services\Edge\EdgeIntegration();
-			}
-		);
+		$this->app->singleton( 'community.network', function ( $app ) {
+			return $app->make( 'edge.cache' );
+		} );
 
-		$this->app->singleton(
-			'image.gateway',
-			function ($app) {
-				return new ImageGateway();
-			}
-		);
+		// R2 Storage v2.0 - AWS SigV4 + worker proxy mode
+		$this->app->singleton( 'r2.storage', function ( $app ) {
+			$class = '\VNSPO\Services\Edge\R2Storage';
+			return \class_exists( $class ) ? new $class() : null;
+		} );
 
-		$this->app->singleton(
-			'image.cdn.race',
-			function ($app) {
-				return new \VNSPO\Services\Media\ImageCDNRace();
+		// Deferred R2 upload verification cron (15s after fire-and-forget)
+		\add_action( 'vnspo_r2_verify_upload', function ( $hash ) {
+			$app = $this->app;
+			try {
+				$r2 = $app->make( 'r2.storage' );
+				if ( $r2 instanceof \VNSPO\Services\Edge\R2Storage ) {
+					$r2->verify_upload( $hash );
+				}
+			} catch ( \Throwable $e ) {
+				\error_log( '[VNSPO] vnspo_r2_verify_upload: ' . $e->getMessage() );
 			}
-		);
+		} );
 
-		// Missing Services Registration (Fix Fatal Error)
-		$this->app->singleton(
-			'smart.indexer',
-			function ($app) {
-				return new \VNSPO\Services\Database\SmartIndexer();
-			}
-		);
+		// Smart Asset Optimizer - Elementor/WooCommerce/CF7 assets -> R2
+		$this->app->singleton( 'smart.asset.optimizer', function ( $app ) {
+			$class = '\VNSPO\Services\Edge\SmartAssetOptimizer';
+			$edge = $app->make( 'edge.cache' );
+			return ( \class_exists( $class ) && $edge ) ? new $class( $edge ) : null;
+		} );
 
-		$this->app->singleton(
-			'query.optimizer',
-			function ($app) {
-				return new \VNSPO\Services\Database\QueryOptimizer();
-			}
-		);
+		// â”€â”€ Routing + Bandwidth â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-		$this->app->singleton(
-			'seo.404.monitor',
-			function ($app) {
-				return new \VNSPO\Services\SEO\FourOhFourMonitor();
+		$this->app->singleton( 'routing.engine', function ( $app ) {
+			$class = '\VNSPO\Services\Edge\Routing\RoutingEngine';
+			if ( ! \class_exists( $class ) ) {
+				return null;
 			}
-		);
+			$edge_cache      = $app->make( 'edge.cache' );
+			$adaptive_engine = $app->make( 'adaptive.engine' );
+			return new $class( $edge_cache, $adaptive_engine );
+		} );
 
-		$this->app->singleton(
-			'seo.image.auto',
-			function ($app) {
-				return new \VNSPO\Services\SEO\ImageSeo();
-			}
-		);
+		// â”€â”€ AI + Image â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-		// Compatibility Manager (Binding)
-		$this->app->singleton(
-			'CompatibilityManager',
-			function ($app) {
-				return new \VNSPO\Services\CompatibilityManager();
+		$this->app->singleton( 'adaptive.engine', function ( $app ) {
+			if ( class_exists( \VNSPO\Services\AI\AdaptiveEngine::class ) ) {
+				return new \VNSPO\Services\AI\AdaptiveEngine();
 			}
-		);
+			return null;
+		} );
+
+		$this->app->singleton( 'cwv.adaptive.engine', function ( $app ) {
+			if ( class_exists( \VNSPO\Services\Optimization\AdaptiveEngine::class ) ) {
+				return new \VNSPO\Services\Optimization\AdaptiveEngine();
+			}
+			return null;
+		} );
+
+		$this->app->singleton( 'image.gateway', function ( $app ) {
+			return new ImageGateway();
+		} );
+
+		$this->app->singleton( 'advanced.performance', function ( $app ) {
+			return new \VNSPO\Services\Edge\AdvancedPerformance();
+		} );
+
+		$this->app->singleton( 'smart.indexer', function ( $app ) {
+			return new \VNSPO\Services\Database\SmartIndexer();
+		} );
+
+		$this->app->singleton( 'query.optimizer', function ( $app ) {
+			return new \VNSPO\Services\Database\QueryOptimizer();
+		} );
+
+		$this->app->singleton( 'seo.404.monitor', function ( $app ) {
+			return new \VNSPO\Services\SEO\Seo404Monitor();
+		} );
+
+		// â”€â”€ WP Rocket parity: Cache stack â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+		$this->app->singleton( 'htaccess.manager', function ( $app ) {
+			return new \VNSPO\Services\Optimization\System\HtaccessManager();
+		} );
+
+		$this->app->singleton( 'db.cleanup', function ( $app ) {
+			return new \VNSPO\Services\Database\DatabaseCleanup();
+		} );
+
+		$this->app->singleton( 'db.cleanup.process', function ( $app ) {
+			return new \VNSPO\Services\Database\DatabaseCleanupProcess();
+		} );
+
+		$this->app->singleton( 'preload.queue', function ( $app ) {
+			return \VNSPO\Services\Optimization\Preload\PreloadQueue::getInstance();
+		} );
+
+		$this->app->singleton( 'cache.cleaner', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Cache\CacheCleaner();
+		} );
+
+		$this->app->singleton( 'config.generator', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Cache\ConfigGenerator();
+		} );
+
+		$this->app->singleton( 'varnish.purger', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Cache\VarnishPurger();
+		} );
+
+		$this->app->singleton( 'compatibility.manager', function ( $app ) {
+			$compat = new \VNSPO\Services\System\CompatibilityManager();
+			$compat->boot();
+			return $compat;
+		} );
+
+		$this->app->singleton( 'cdn.rewriter', function ( $app ) {
+			return new \VNSPO\Services\Optimization\CDN\CDNRewriter();
+		} );
+
+		$this->app->singleton( 'mobile.cache.manager', function ( $app ) {
+			return \VNSPO\Services\Optimization\Cache\MobileCacheManager::getInstance();
+		} );
+
+		$this->app->singleton( 'cloudflare.advanced', function ( $app ) {
+			$class = '\VNSPO\Services\Cloud\CloudflareAdvanced';
+			return \class_exists( $class ) ? new $class() : null;
+		} );
+
+		$this->app->singleton( 'heartbeat.control', function ( $app ) {
+			return new \VNSPO\Services\System\HeartbeatControl();
+		} );
+
+		$this->app->singleton( 'security.headers', function ( $app ) {
+			return new \VNSPO\Services\System\Security\SecurityHeaders();
+		} );
+
+		$this->app->singleton( 'rest.api_shield', function ( $app ) {
+			return new \VNSPO\Services\Security\RestApiShield();
+		} );
+
+		$this->app->singleton( 'delayjs.exclusions', function ( $app ) {
+			return new \VNSPO\Services\Optimization\Assets\DelayJSExclusions();
+		} );
 	}
 
-	public function boot()
-	{
-		// 1. Run Compatibility Check FIRST
-		$compat = $this->app->make('CompatibilityManager');
+	// =========================================================================
+	// BOOT
+	// =========================================================================
+
+	public function boot() {
+
+		// 1. Compatibility check first (cheap, must run early)
+		$compat = $this->app->make( 'compatibility.manager' );
 		$compat->check_page_builders();
 
-		// 2. Stop here if optimizations are disabled
-		if (defined('VNSPO_DISABLE_OPTIMIZATIONS') && VNSPO_DISABLE_OPTIMIZATIONS) {
+		// 2. Bail if optimizations globally disabled
+		if ( defined( 'VNSPO_DISABLE_OPTIMIZATIONS' ) && VNSPO_DISABLE_OPTIMIZATIONS ) {
 			return;
 		}
 
-		$this->app->make('asset.manager');
-		$this->app->make('auto.seo');
-		$this->app->make('instant.indexing');
-		// DISABLED: Missing table wpmc_vnspo_404_logs - pending migration
-		// $this->app->make('auto.fix.404');
-		$this->app->make('smart.font.loader');
+		$options    = \get_option( 'vnspo_options', array() );
+		$is_opt_on  = static function ( $key ) use ( $options ) {
+			return ! empty( $options[ $key ] );
+		};
 
-		$this->app->make('pagespeed.monitor');
-		$this->app->make('security.enhancer');
-		$this->app->make('smart.asset.manager');
-		$this->app->make('mobile.optimizer');
-		$this->app->make('image.dimensions.fixer');
-		$this->app->make('scheduled.actions');
-		$this->app->make('font.display.swap');
+		// Frontend always-on (cheap)
+		if ( $is_opt_on( 'preconnect' ) ) {
+			$this->app->make( 'preconnect.hints' );
+			$this->app->make( 'dns.prefetch' );
+		}
 
-		// Boot Phase 4 services
-		$this->app->make('lazyload.smilies');
-		$this->app->make('avatar.alt.text');
-		$this->app->make('nojs.fallback');
-		$this->app->make('image.caption.autofill');
-		$this->app->make('disable.core.lazyload');
-		$this->app->make('lazyload.css.backgrounds');
+		if ( $is_opt_on( 'smart_images' ) ) {
+			$this->app->make( 'smart.images' );
+			$this->app->make( 'image.gateway' );
+		}
 
-		// Boot Moat features
-		$this->app->make('disable.emoji.dns');
-		$this->app->make('accessibility.fixer');
-		$this->app->make('query.string.removal');
-		$this->app->make('dns.prefetch');
-		$this->app->make('preconnect.hints');
-		$this->app->make('redirect.logger');
-		$this->app->make('auto.meta.title');
-		$this->app->make('regex.cache.exclusions');
+		if ( $is_opt_on( 'local_gravatar' ) ) {
+			$this->app->make( 'LocalGravatar' );
+		}
 
-		$this->app->make('separate.mobile.cache');
+		if ( $is_opt_on( 'instant_touch' ) ) {
+			$this->app->make( 'instant.touch' );
+		}
 
-		// Boot Competitor Features
-		$this->app->make('smart.facade');
-		$this->app->make('smart.images');
+		if ( $is_opt_on( 'smart_cleanup_head' ) ) {
+			$this->app->make( 'smart.facade' );
+		}
 
-		// Boot Integration Services
-		$this->app->make('ObjectCache');
-		$this->app->make('CloudflareCleaner');
-		$this->app->make('GenericCdn');
-		$this->app->make('CachePreloader');
-		$this->app->make('image.gateway');
+		// Database optimizer (active in admin and during WP-Cron)
+		if ( \is_admin() || ( \function_exists( 'wp_doing_cron' ) && \wp_doing_cron() ) || ( \defined( 'DOING_CRON' ) && DOING_CRON ) ) {
+			$this->app->make( 'db.optimizer' );
+		}
 
-		// Boot Tier 2
-		$this->app->make('WebPConverter');
-		$this->app->make('BloatControl');
+		// Admin-only services
+		if ( \is_admin() ) {
+			$this->app->make( 'advanced.performance' );
+			$this->app->make( 'avatar.alt.text' );
+			$this->app->make( 'image.caption.autofill' );
+			$this->app->make( 'schema.engine' );
+			$this->app->make( 'schema.stacker' )->init();
+			$this->app->make( 'redirect.logger' );
+		}
 
-		$this->app->make('smart.indexer');
-		$this->app->make('query.optimizer');
+		// SEO / Schema (always; hooks self-gate)
+		$this->app->make( 'smart.maps' );
+		$this->app->make( 'smart.schema' );
+		if ( $is_opt_on( 'fix_empty_links' ) || $is_opt_on( 'fix_touch_targets' ) ) {
+			$this->app->make( 'smart.accessibility' );
+		}
+		$this->app->make( 'separate.mobile.cache' );
+		$this->app->make( 'regex.cache.exclusions' );
+		$this->app->make( 'CachePreloader' );
+		if ( defined( 'VNSPO_ALLOW_CUSTOM_CLOUDFLARE' ) && VNSPO_ALLOW_CUSTOM_CLOUDFLARE ) {
+			$this->app->make( 'CloudflareCleaner' );
+		}
+		$this->app->make( 'GenericCdn' );
+		$this->app->make( 'ObjectCache' );
 
-		// Boot Phase 10
-		$this->app->make('seo.404.monitor');
-		$this->app->make('seo.image.auto');
+		// AI features (PRO - self-gate inside constructors)
+		$this->app->make( 'adaptive.engine' );
 
-		// Boot Phase 11
-		$this->app->make('db.optimizer');
-		$this->app->make('asset.preloader');
+		// CWV Adaptive Engine (Optimization namespace)
+		if ( $is_opt_on( 'adaptive_engine_enabled' ) ) {
+			$cwv = $this->app->make( 'cwv.adaptive.engine' );
+			if ( $cwv && method_exists( $cwv, 'boot' ) ) {
+				$cwv->boot();
+			}
+		}
 
-		// Boot Phase 12
-		$this->app->make('schema.engine');
+		// Legacy R2 mirroring is intentionally not booted in the WordPress.org build.
+		// Public sharing runs through PublicAssetSharing after per-file selection and consent.
 
-		// Boot Phase 15
-		$this->app->make('native.lazy_render');
-		$this->app->make('asset.localizer');
-		$this->app->make('interaction.delay');
+		// One-time v2.0 options migration
+		if ( ! \get_option( 'vnspo_options_migrated_v2' ) ) {
+			\VNSPO\Services\Core\OptionsMigration::run();
+		}
 
-		// Boot Phase 16 (Sleeping Giants)
-		$this->app->make('smart.maps');
-		$this->app->make('social.boost');
-		$this->app->make('smart.schema');
-		$this->app->make('smart.accessibility');
-		$this->app->make('instant.touch');
-		// Note: Requires table creation (plugin reactivation)
-		$this->app->make('auto.fix.404');
+		// Htaccess Manager
+		$this->app->make( 'htaccess.manager' );
 
-		// Boot Phase 20
-		$this->app->make('image.gateway'); // Auto-rewrites if enabled
-		$this->app->make('image.cdn.race'); // CDN Performance Testing
+		// Register cleanup cron and async callbacks outside admin too.
+		$this->app->make( 'db.cleanup.process' );
+		if ( \is_admin() ) {
+			$this->app->make( 'db.cleanup' );
+		}
+
+		// Preload Queue
+		if ( $is_opt_on( 'preloader_enabled' ) ) {
+			$this->app->make( 'preload.queue' );
+		}
+
+		// Cache Cleaner
+		$cache_cleaner = $this->app->make( 'cache.cleaner' );
+		$cache_cleaner->registerHooks();
+
+		// Config Generator
+		$config_gen = $this->app->make( 'config.generator' );
+		$config_gen->registerHooks();
+
+		// Varnish Purger
+		$varnish = $this->app->make( 'varnish.purger' );
+		$varnish->registerHooks();
+
+		// Compatibility Manager (full boot)
+		$this->app->make( 'compatibility.manager' );
+
+		// CDN Rewriter
+		if ( $is_opt_on( 'cdn_enabled' ) ) {
+			$this->app->make( 'cdn.rewriter' );
+		}
+
+		// Mobile Cache Manager
+		$this->app->make( 'mobile.cache.manager' );
+
+		// Cloudflare Advanced
+		$cf_options = \get_option( 'vnspo_cloudflare', array() );
+		if ( ! empty( $cf_options['zone_id'] ) ) {
+			$cf_adv = $this->app->make( 'cloudflare.advanced' );
+			if ( $cf_adv && \method_exists( $cf_adv, 'registerHooks' ) ) {
+				$cf_adv->registerHooks();
+			}
+		}
+
+		// Heartbeat Control
+		$this->app->make( 'heartbeat.control' );
+
+		// Preload Queue v2
+		if ( $is_opt_on( 'preload_queue_enabled' ) ) {
+			$this->app->make( 'preload.queue.v2' );
+		}
+
+		// WebP Optimizer
+		if ( $is_opt_on( 'webp_auto_convert' ) || $is_opt_on( 'webp_converter' ) ) {
+			$this->app->make( 'webp.optimizer' );
+		}
+
+		// Security Headers
+		$this->app->make( 'security.headers' );
+
+		// Delay JS Exclusions
+		$this->app->make( 'delayjs.exclusions' );
+
+		// REST API Shield & Resource Protection
+		$this->app->make( 'rest.api_shield' );
 	}
 }

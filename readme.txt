@@ -1,247 +1,120 @@
 === VN Speed Optimizer ===
 Contributors: tranduy258
 Tags: speed, performance, cache, optimization, lcp
-Requires at least: 5.8
-Tested up to: 6.9
-Requires PHP: 7.4
-Stable tag: 1.1.0
+Requires at least: 6.0
+Tested up to: 7.1
+Requires PHP: 8.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: vn-speed-optimizer
+Domain Path: /languages
 
-High-performance optimization suite: Static HTML Cache, Async Assets, LCP Fixer, and Community CDN.
+Local-first WordPress performance tools including page cache, asset controls, lazy loading, and technical diagnostics.
 
 == Description ==
 
-**VN Speed Optimizer** is a comprehensive performance optimization suite designed for high-performance websites worldwide. While it includes specialized routing optimization for challenging network regions (like Vietnam), it delivers lightning-fast speed for any WordPress site globally.
+VN Speed Optimizer Free is a local-first WordPress performance plugin. Its cache and optimization controls work without a VN-Nexus account or Edge contribution. Exact results depend on the web server, theme, plugins, and enabled settings; verify changes on staging.
 
-= Core Features =
+= Free Edition =
 
-* **Static HTML Cache** - Lightning-fast page delivery with intelligent cache management.
-* **Smart Cleanup** - Removes bloat (Emojis, Embeds, Dashicons) and optimizes Heartbeat API.
-* **Social Boost** - Optimized delivery for Facebook, TikTok, and Zalo traffic.
-* **Community CDN (Beta)** - Join the community network to accelerate content delivery.
-* **Instant Touch** - Preloads pages on hover for instant navigation.
-* **Smart SEO & Schema** - Auto-generated JSON-LD and Crawl Control to save crawl budget.
-* **WooCommerce Optimizer** - Unloads heavy Woo scripts on non-shop pages.
-* **Smart Fonts** - Fixes CLS with fallback fonts and localizes Google Fonts.
-* **Smart Media** - Cloud Image CDN and auto-compression.
-* **Asset Optimization** - Async CSS, Defer JS, Smart JS Delay, and Critical CSS.
-* **Security & Access** - Security Headers (XSS protection) and A11Y fixes (Smart Access).
-* **Database Detox** - Auto-schedule cleanup for revisions and transients.
-* **YouTube Lazy Load** - Replaces heavy iframes with lightweight thumbnails.
+* **Page cache and purge controls** - Generate cached HTML and clear affected cache after content changes. Direct web-server delivery depends on compatible hosting rules.
+* **CSS and JavaScript controls** - Configure minification, deferred or delayed loading, and related optimizations where supported. Test exclusions and interactions on the site.
+* **Media and font controls** - Configure lazy loading, image format support, font handling, and preload behavior.
+* **WooCommerce-aware cache rules** - Bypass personalized cart, checkout, account, and other excluded requests.
+* **Database maintenance** - Review and run supported cleanup actions from WordPress administration.
+* **Technical SEO and schema tools** - Inspect technical settings and structured-data output. These tools do not guarantee indexing or rankings.
+* **Optional Global Edge connection** - Local optimization remains available when remote services are unpaired or unavailable.
 
-= Community Acceleration Network (Opt-In Feature) =
+= Community sharing and Pro / Agency =
 
-**Important:** This is a peer-to-peer (P2P) network, NOT a traditional CDN like Cloudflare or AWS. Your site will both receive AND serve cached resources to other community members.
+Community asset sharing is optional and off by default. After pairing, enabling sharing, and confirming redistribution rights, an administrator may select eligible public raster images or WOFF2 files. The origin server uploads only those selected files and basic asset metadata to VN-Nexus Edge; quotas apply. Turning sharing off stops new uploads and queues revocation. This release does not share HTML, CSS, JavaScript, shop/customer/visitor data, or visitor-browser resources, and does not provide browser-to-browser delivery.
 
-When enabled, your site can participate in the VN-Nexus Community Network to share cached resources and help accelerate loading for other community members.
+Pro / Agency will be a separately installed add-on connected to VN-Nexus Global Edge. Paid Pro will not require resource sharing. This WordPress.org plugin does not contain hidden Pro code and does not download, install, or update executable Pro code. The Pro add-on and its account/download service are not available yet. Check the [VN Speed Optimizer product page](https://vn-nexus.com/vnspo-pro) for availability. Edge AI, package delivery, and other remote features remain subject to service terms, explicit setup, and documented data handling.
 
-**Privacy & Transparency:**
-* 100% anonymous participation
-* No personal data collected
-* Requires explicit user opt-in
-* Can be disabled anytime
-* Check your hosting provider's Terms of Service before enabling (some hosts restrict P2P)
+= Compatibility and verification =
 
-**How it works:**
-* Your site announces cached resource availability to the network
-* Other sites in the network can request these resources (typically 1-5MB/day for small sites, 10-20MB/day for medium traffic sites)
-* Everyone benefits from faster loading speeds
-* All communication is encrypted and anonymous
-
-**Note:** This is an experimental community-driven project and not a replacement for commercial CDN services.
+* Page-cache bypass rules are intended to protect logged-in, cart, checkout, account, and other personalized requests.
+* Server-level cache delivery is host-dependent. A plugin cache marker alone does not prove PHP is bypassed.
+* Optimization settings can affect layout or interactions. Change them incrementally and keep a staging copy for verification.
+* Performance gains, search indexing, and ranking changes depend on the site and are not guaranteed.
 
 == Installation ==
 
-1. Upload the plugin files to `/wp-content/plugins/vn-speed-optimizer/`
-2. Activate the plugin through the 'Plugins' menu in WordPress
-3. Navigate to 'VN Speed Optimizer' in the admin menu
-4. Configure your optimization settings
+1. Upload the `vn-speed-optimizer` folder to `/wp-content/plugins/`
+2. Activate through the Plugins menu in WordPress
+3. Follow the Setup Wizard to choose an initial configuration
+4. Or navigate to Settings > VN Speed Optimizer to configure manually
+
+= Setup Wizard =
+
+The Setup Wizard guides you through initial configuration with three presets:
+
+* **Safe** - Minimal optimizations for compatibility
+* **Balanced** - A middle-ground starting point
+* **Aggressive** - More changes; test compatibility carefully
 
 == Frequently Asked Questions ==
 
-= Is this plugin compatible with my theme? =
+= Does Free require Edge pairing or resource sharing? =
 
-Yes, VN Speed Optimizer is compatible with all WordPress themes. However, we recommend testing in a staging environment first.
+No. Local features work without Edge pairing. Community asset sharing stays off until an administrator pairs the site, enables sharing, selects eligible public files, and confirms redistribution rights. The origin server uploads those selected files to Edge; visitor browsers are not used to transfer assets.
 
-= Will this plugin work with other caching plugins? =
+= Why is image conversion unavailable? =
 
-We recommend disabling other caching plugins (like WP Super Cache or W3 Total Cache) to avoid conflicts. VN Speed Optimizer provides comprehensive caching functionality.
+Conversion requires PHP GD or Imagick with support for the selected format. WebP needs WebP support in the image library; AVIF needs GD's imageavif() or Imagick AVIF support. Ask the host to enable the required capability; the plugin cannot install PHP extensions.
 
-= What is Community CDN? =
+= Can this affect the site? =
 
-Community CDN is an optional feature that allows your site to participate in a peer network to accelerate content delivery. It's completely anonymous and requires explicit opt-in. This feature is currently in Beta.
+Yes. Cache and asset settings may interact with themes, plugins, or checkout flows. Start with Safe settings and verify on staging. Disable another page-cache plugin while comparing results.
 
-= Does Community CDN share my personal data? =
+= Where can I get Pro? =
 
-No. Community CDN only shares cached public assets (images, CSS, JS) and uses an anonymous identifier (hashed site URL). No personal data, user information, or private content is ever shared.
-
-= Can I disable Community CDN after enabling it? =
-
-Yes, absolutely! You can enable or disable Community CDN at any time from the plugin settings.
-
-= What does LCP mean? =
-
-LCP stands for "Largest Contentful Paint" - a Core Web Vitals metric that measures how long it takes for the main content of your page to load. Good LCP is under 2.5 seconds.
-
-= What is Critical CSS? =
-
-Critical CSS is the minimum CSS needed to render above-the-fold content. By inlining it, your page can display faster without waiting for external stylesheets to load.
-
-= What does CLS mean? =
-
-CLS stands for "Cumulative Layout Shift" - a metric measuring visual stability. Lower CLS means your page doesn't jump around while loading, creating a better user experience.
-
-== Screenshots ==
-
-1. Main dashboard with performance metrics
-2. Social Boost configuration
-3. Cache management interface
+A separate Pro add-on is planned and is not available yet. See the [product page](https://vn-nexus.com/vnspo-pro).
 
 == Changelog ==
 
-= 1.1.0 =
-*   **New**: Smart Hosting Profiler (Auto-detects CPU/RAM).
-*   **New**: Turbo Mode (5x Speedup with Parallel Processing).
-*   **New**: Redis Object Cache integration (Drop-in).
-*   **New**: Cloudflare API Integration (Auto-Purge).
-*   **New**: Generic CDN Support (Pull Zone).
-*   **New**: Cache Preloader (Sitemap Crawler).
-*   **New**: Auto-Alt Tags (Accessibility & SEO).
-*   **New**: LCP Preload & Preconnect (Core Web Vitals).
-*   **New**: Inline Critical CSS & Query String Removal.
-*   **Fix**: GDPR Compliance (Removed frontend beacon).
-*   **Fix**: Network Stats accuracy.
-* New: Community CDN (Beta) - Join the P2P network to accelerate content delivery.
-* New: Social Boost - Optimized routing for Facebook, TikTok, and Zalo traffic.
-* New: Smart Cleanup - Remove bloat (Emojis, Embeds, Dashicons) & Heartbeat Control.
-* New: Instant Touch - Preload pages on hover for instant navigation.
-* New: Smart SEO - Auto-generated JSON-LD Schema & Crawl Budget control.
-* New: WooCommerce Optimizer - Unload heavy scripts on non-shop pages.
-* New: Smart Fonts - Local Google Fonts & CLS Fixer with fallback fonts.
-* New: Smart Media - Cloud Image CDN integration & auto-compression.
-* New: Smart JS Delay - Delay JavaScript execution until user interaction.
-* New: Security Headers - Added XSS protection & Permissions-Policy.
-* New: Smart Access - A11Y fixes for Viewport Zoom & Missing Alt Text.
-* Improved: CSS Grid layout stability.
-* Improved: Admin User Interface & UX.
+= 1.2.0 - 2026-11-17 =
+* Added local page cache, cache controls, media tools, technical diagnostics, and optional Edge features.
 
-= 1.0.0 =
-* Initial release
-* Static HTML Cache
-* Asset Optimization
-* Database Optimizer
-* YouTube Lazy Load
+== Upgrade Notice ==
+
+= 1.2.0 =
+Local-first performance tools with optional, administrator-initiated remote services.
 
 == External Services ==
 
-This plugin optionally connects to external services when specific features are enabled by the user.
+Local optimization works without remote services. No background Edge policy polling occurs. Remote services run only after the administrator enables a listed feature or starts the described action.
 
-= VN-Nexus Community Network =
+= 1. VN-Nexus Edge (https://edge.vn-nexus.com) =
+* Used for pairing, optional aggregate metrics, selected public assets and admin-requested script rules. It receives standard connection data such as origin IP; policy requests contain no page URL/content.
+* Pairing sends a one-time code, random site reference and version. Asset sharing sends only files an administrator selects and confirms they may redistribute.
+* Privacy: https://vn-nexus.com/vnspo-pro/privacy
 
-**Service URL:** https://edge.vn-nexus.com
+= 2. AloNet administrator workspace (https://alonet.vn-nexus.com) =
+* Opens in a separate tab after an administrator clicks. The plugin sends no Matrix messages or session keys; the browser connects directly to AloNet. Privacy: https://vn-nexus.com/vnspo-pro/privacy
 
-**When Used:**
-1. **Social Boost:** Connects to `edge.vn-nexus.com/boost/facebook` to optimize traffic flow when Social Boost is enabled and social traffic is detected.
-2. **Community CDN:** Connects to `edge.vn-nexus.com` (or configured node) to announce/retrieve public assets when Community CDN is enabled.
+= 3. YouTube embeds (https://www.youtube-nocookie.com) =
+* The browser requests the selected video only after a visitor clicks play. YouTube receives the video ID and ordinary connection metadata. Privacy: https://policies.google.com/privacy
 
-**Data Sent:**
-* Anonymous site identifier (MD5 hash of site URL)
-* Region code (derived from WordPress locale)
-* Public asset URLs (CSS/JS/Images)
-* Timestamp
+= 4. Optional aggregate metrics =
+* Local RUM is off by default. When enabled, configured browser samples go to this WordPress site; URLs are not stored. Edge sharing separately requires consent and pairing, then sends a smoothed site-level LCP summary at most daily. Edge receives standard connection metadata, including origin IP, but no URL, page content, customer data or visitor IP.
+* Turn off Local RUM to stop new samples; turn off Aggregate metrics to stop Edge sends. Previously stored local history remains until retention or uninstall.
 
-**Purpose:**
-To enable peer-to-peer content acceleration and regional traffic optimization.
+= 5. Google Fonts and Analytics (https://fonts.googleapis.com, https://www.googletagmanager.com, https://www.google-analytics.com) =
+* Fonts are requested when an administrator uses a Google Fonts feature. Local Analytics downloads Google's script only when enabled; configured analytics tags may send visitor events to Google. Privacy: https://policies.google.com/privacy
 
-**Privacy:**
-* No personal data is collected or transmitted
-* Participation is 100% voluntary and opt-in
+= 6. Gravatar (https://www.gravatar.com) =
+* With Local Gravatar enabled, this site requests and caches avatars. Gravatar receives the avatar hash and ordinary connection metadata. Privacy: https://automattic.com/privacy/
 
-**Privacy Policy:** https://vn-speed.ttpdn.com/privacy.html
-**Terms of Service:** https://vn-speed.ttpdn.com/terms.html
+= 7. WebPageTest (https://www.webpagetest.org) =
+* A public page URL is sent only when the administrator starts a test. The service returns browser performance results under its own terms. Privacy: https://www.webpagetest.org/privacy.php
 
-= VN-Nexus License API =
+= 8. Google Search Console (https://search.google.com/search-console) =
+* Optional read-only connection. Nothing is sent until an administrator connects an account or requests a property list or URL inspection. The plugin sends the site origin, selected property, and selected public URL to VN-Nexus Edge; Edge calls the Google Search Console API and keeps Google tokens on the Edge service. Google receives the API request for the selected property or URL.
+* Search Console reports are not added to community telemetry or AI prompts. Disconnecting removes this site's stored Edge tokens and reports, but does not revoke a Google application grant shared with other sites. Privacy: https://policies.google.com/privacy
 
-**Service URL:** https://api.vn-nexus.com AND https://edge.vn-nexus.com/license
-
-**Operated By:** VN-Nexus Project Contributors (same team that develops this plugin)
-
-**When Used:**
-When validating PRO features or checking license status in plugin settings.
-
-**Data Sent:**
-* License Key
-* Site URL
-* Plugin Version
-* Timestamp
-
-**Purpose:**
-To validate software licenses and deliver feature updates.
-
-**Privacy:**
-* Only technical data required for validation is sent
-* No personal user data is tracked
-* No content is accessed
-
-**Privacy Policy:** https://vn-speed.ttpdn.com/privacy.html
-**Terms of Service:** https://vn-speed.ttpdn.com/terms.html
-
-= Google Fonts / YouTube =
-* **Google Fonts:** Uses `preconnect` resource hints.
-* **YouTube:** Fetches thumbnails from `i.ytimg.com` for local caching if Lazy Load is enabled.
-
-= Weserv.nl Image CDN =
-
-**Service URL:** https://images.weserv.nl
-
-**When Used:**
-When "Smart Image CDN" is enabled and no custom CDN URL is provided.
-
-**Data Sent:**
-* Image URLs (to be fetched and optimized)
-* Visitor IP (standard HTTP log)
-
-**Purpose:**
-To compress, resize, and serve images in next-gen formats (WebP) via a global edge network.
-
-**Privacy Policy:** https://github.com/weserv/images/blob/5.x/Privacy-Policy.md
-**Terms of Service:** https://github.com/weserv/images/blob/5.x/LICENSE
-
-= VN-Speed Worker API =
-
-**Service URL:** https://edge.vn-nexus.com
-
-**When Used:**
-When "Critical CSS" generation is triggered for the homepage or new posts.
-
-**Data Sent:**
-* Page URL
-* Viewport Dimensions
-* HTML Content (for analysis)
-
-**Purpose:**
-To generate Critical CSS to eliminate Render-Blocking resources and improve FCP/LCP.
-
-**Privacy Policy:** https://vn-speed.ttpdn.com/privacy.html
-**Terms of Service:** https://vn-speed.ttpdn.com/terms.html
-
-== Developer Disclosure ==
-
-**Service Ownership:**
-The VN-Nexus Community Network (edge.vn-nexus.com, api.vn-nexus.com) referenced in this plugin is operated by the same development team that maintains this plugin as an open-source project.
-
-**No Commercial Benefit:**
-The plugin author does not financially benefit from users enabling Community Acceleration. This is a community-driven performance optimization network provided free of charge.
-
-**No Service Lock-In:**
-Users can disable Community Acceleration entirely and still access 100% of the plugin's core optimization features including:
-* Static HTML Cache
-* Asset Optimization (CSS/JS minification, defer, async)
-* Image Lazy Loading
-* Database Cleanup
-* Smart SEO & Schema
-* WooCommerce Optimization
-* And all other performance features
-
-Community Acceleration is a completely optional enhancement and does not restrict access to any core functionality.
+= Privacy Controls =
+* Local features do not require pairing, telemetry, or resource sharing.
+* Remote features are optional and described above; services receive ordinary connection metadata when used.
+* Uninstall removes plugin options, transients, and plugin tables. Shared assets already accepted by Edge may require a separate revocation request.
